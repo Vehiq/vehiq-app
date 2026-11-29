@@ -356,7 +356,7 @@ export default function CreateListing() {
         } catch { /* noop */ }
       }
       toast.success(t("common.success"));
-      navigate(isEdit ? "/marketplace/mine" : (isRental ? "/wynajem" : (isService ? "/marketplace/mine" : "/garage")));
+      navigate(isEdit ? "/marketplace/mine" : (isRental ? "/wynajem" : "/marketplace/mine"));
     } catch (err) {
       const detail = err?.response?.data?.detail;
       if (err?.response?.status === 402 && (detail?.code === "rental_limit_free" || detail?.code === "service_limit_free")) {

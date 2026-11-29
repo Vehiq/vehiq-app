@@ -94,7 +94,7 @@ export default function VehicleProfile() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="vehiq-overline flex items-center gap-2">
-            <span>{vehicle.year || "—"} • {vehicle.fuel ? fuelLabel(vehicle.fuel) : ""}</span>
+            <span>{[vehicle.year, vehicle.fuel && fuelLabel(vehicle.fuel)].filter(Boolean).join(" • ") || "—"}</span>
             {hasActiveListing && (
               <span className="text-[10px] uppercase tracking-widest px-2 py-0.5 rounded bg-vehiq-gold text-vehiq-bg" data-testid="vehicle-for-sale-badge">{t("sell.forSale")}</span>
             )}

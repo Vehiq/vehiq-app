@@ -2362,3 +2362,9 @@ Backend curl E2E — wszystkie zielone (slugify PL, business register, GET/{slug
 - Frontend: WorkshopList (catalog), WorkshopDetails, BusinessProfileForm (shared with onboarding), BusinessDashboard tabs, VehicleWorkshopAccess (code modal + access list), WorkshopStamp, admin businesses columns/actions, settings toggle, middleware OG for /warsztaty/:slug, sitemap entries.
 - scripts/migrate_business_location.py (dry-run default, --apply idempotent).
 - Tests: test_paczka10.py (7), test_paczka12.py (10, self-cleaning).
+
+## Paczka 13+14 (29.11.2026) — status
+**A (UK: mile/GBP):** units.py/units.js; mileage stored in km (1 mi = 1.609344 km), shown and entered in the owner's units; amount + currency stored without FX; sums grouped per currency (P&L, analytics); defaults .pl → km/PLN, .com → mi/GBP; AI context, reminders, public page and listings use units/currency. Idempotent migration: scripts/migrate_paczka13_14.py (dry-run by default; currency := PLN backfill, part category "other" + fits, listing geocoding 50/50).
+**B:** i18n parity test (tests/test_i18n_keys.py), Polish plurals, local dates; Timeline + RichText(Editor) safe; purchase/sale milestones (amount for the owner only); project tasks + "add to history?" modal (skip → history_skipped); marketplace with 4 types, country/currency, geo radius, parts catalogue (make→model→years→category, ?pq= in the URL); PDF export (costs off by default).
+Tests: test_paczka13/14 (13 passed), test_paczka10 passing, iteration_40/41.
+Open: native date inputs (browser locale); hard-coded text in DlaWarsztatow/DlaDealerow/BusinessRegister/MapView; CreateListing.js split; retest the parts catalogue UI in EN/mobile, the sale amount on the timeline, cost/mi.

@@ -60,7 +60,7 @@ function AddToHistoryModal({ task, vehicle, onClose }) {
     onClose();
   };
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center p-4" data-testid="project-history-modal" onClick={onClose}>
+    <div className="fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center p-4" data-testid="project-history-modal" onClick={skip}>
       <div className="vehiq-card w-full max-w-md p-5 space-y-3" onClick={(e) => e.stopPropagation()}>
         <div className="vehiq-display text-xl text-vehiq-text">{t("project.addToHistory")}</div>
         <input value={title} onChange={(e) => setTitle(e.target.value)} className="vehiq-input w-full" data-testid="project-history-title" />
