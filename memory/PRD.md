@@ -2377,3 +2377,9 @@ Open: native date inputs (browser locale); hard-coded text in DlaWarsztatow/DlaD
 - Service book: link on the current domain, 410 link_inactive, POST /timeline/share/regenerate.
 - Migration: scripts/migrate_paczka15a.py (dry-run / --apply). Tests: tests/test_paczka15a.py (6/6), iteration_41 (1/5/8 100%).
 - Open: production cause of the service-book error not confirmed (no access to prod logs); test_iter51 email templates and test_paczka12 geo (old host) failing before this package.
+
+## Paczka 16 (29.11.2026)
+A1 login: establishSession (token → /me → user; epoch guard against a stale fetchMe), redirect from LoginPage only after the user is in the context. A2 delete: vehicle_lifecycle.delete_vehicle = tombstone vehicles_deleted + removal of the doc/reminders/listings in the request, the rest + R2 in the background (purge_related); vehicle_id indexes; frontend cache cleared after writes, the vehicle page shows "Ten pojazd nie jest już dostępny" instead of loading forever. A3: edit/delete reminders (Terms card, garage strip) + edit/disable service reminders (reminder_overrides on the vehicle, PUT/DELETE /service/reminder-rules).
+B1 business pages via i18n (BusinessLanding), B2 DateInput (DD.MM.RRRR / DD/MM/YYYY), B3 profile.show_foreign_listings + flags + foreign-listing notice, B4 purchase-cost types grouped under "Zakup auta", B5 PDF without costs (DejaVu, logo, QR, Page X of Y), B6 forum tabs, B7 automatic part title + fits.engine + part.name, B8 FreeBetaNotice (no admin override), B9 new slogan (i18n landing.heroH1/heroSub, seo/pages.js, index.html OG).
+Migrations: scripts/migrate_paczka16.py (dry-run / --apply / --finish-ids). Tests: tests/test_paczka15a.py (10), iteration_42 (A), iteration_43 (B5/B8).
+Open: 15B pt 7 (marketplace start view), 15C (car handover); business landing pages without a header/language switcher for guests; time inputs in the business panel follow the browser locale.

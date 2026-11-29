@@ -51,7 +51,8 @@ export function partTitle(part, t) {
   const name = (part?.name || "").trim();
   const catName = cat && name ? `${cat}: ${name}` : cat || name;
   const cond = part?.part_condition ? t(CONDS_I18N[part.part_condition]).toLowerCase() : "";
-  const head = [f.make, f.other_model ? "" : f.model, years, (f.engine || "").trim(), catName, cond].filter(Boolean).join(" – ");
+  const core = [f.make, f.other_model ? "" : f.model, years, (f.engine || "").trim(), catName].filter(Boolean);
+  const head = core.length ? [...core, cond].filter(Boolean).join(" – ") : "";
   return head ? `${head}${fits.length > 1 ? ` ${t("mp.andMore")}` : ""}`.slice(0, 140) : "";
 }
 

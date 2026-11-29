@@ -1,0 +1,29 @@
+{
+  "summary": "Paczka 16 part B frontend tests. B5 (history PDF) PASSED: one [data-testid=history-pdf-btn], no costs checkbox. Downloaded PDFs in PL and EN and parsed them with pypdf/pymupdf. Both have 2 pages and the Sharago logo image in the header, and contain no amounts. B8 (business, free testing phase) PASSED on desktop 1920 and mobile 390: no plan frame, prices or plan CTA anywhere, and the free-beta notice shows on the dashboard, onboarding and both landing pages, in PL and EN. B1 PASSED: the EN landing pages have no Polish text left. Smoke checks passed for: landing H1 (PL only), forum tabs, no 'Międzynarodowo' on marketplace, profile toggle, live part title preview.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/dla-warsztatow and /dla-dealerow when logged out", "issues": ["No header, footer or language switcher. A logged-out visitor cannot change language or get back to the home page, except with the CTA or the browser's back button. The pages are only in EN when the language comes from localStorage or detection."]},
+      {"screen": "/business/onboarding (PL)", "issues": ["Opening-hours inputs are native time inputs that show '08:00 AM / 05:00 PM' (12h) in PL. They follow the browser locale, not the app language."]},
+      {"screen": "/marketplace/new?type=parts", "issues": ["With no fields filled, the title preview already shows 'używana' because the condition has a default value. Cosmetic only."]}
+    ]
+  },
+  "test_report_links": ["/app/tests/parse_history_pdf.py", "/app/test_reports/b5_pl.pdf", "/app/test_reports/b5_en.pdf"],
+  "action_items": [
+    "Optional: add a minimal header with logo and language switcher to the logged-out business landing pages",
+    "Optional: use 24h time format for the opening-hours inputs in PL"
+  ],
+  "critical_code_review_comments": [
+    "BusinessDashboard still shows PlanFrame when app_settings.b2b_pricing_visible is true. The admin can bring the pricing back with this flag, by design. Make sure the admin UI is clear about it.",
+    "pdfExport.js: jsPDF puts the QR XObject in the shared resource dict, so page 1 lists 2 images (I0 = logo 373x96, I1 = QR). Not a bug.",
+    "pdfExport.js fetches the two DejaVu TTFs (about 700KB each) on every export with no caching. Consider caching them in a module variable."
+  ],
+  "updated_files": ["/app/tests/parse_history_pdf.py"],
+  "success_rate": {"backend": "skipped (frontend only)", "frontend": "100% of B5/B8 checks; smoke 100% (EN landing H1 not verified because of a Cloudflare challenge)"},
+  "seed_data_creation": "Registered business 'TEST B8 Warsztat' (id 2de0c452-f6ba-44f0-ba63-9792ae8728c0, slug test-b8-warsztat, workshop, Kraków, test_b8@example.com) for smoke-test-vehiq@example.com, as allowed by the brief. Not deleted, because the smoke user now needs it for the B8 dashboard tests.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "B5 PDF details. PL: 'HISTORIA POJAZDU', 'Strona 1 z 2', columns Data/Przebieg/Typ/Opis, 'Wygenerowano', 'zażółć gęślą jaźń' and 'łożyska' render correctly (the phrase wraps across lines in the extracted text), footer note 'Dokument bez kosztów i ceny zakupu.' EN: 'VEHICLE HISTORY', 'Page 1 of 2', Date/Mileage/Type/Description, 'Generated'. Neither has zł/PLN/£/€. Switch language with [data-testid=topbar] [data-testid=language-switcher-button] (2 switchers exist, topbar and footer). Logged-in users are not affected by the localStorage 'sharago_lang' setting; logged-out pages are. Cloudflare starts a bot challenge after about 10 quick navigations in one browser session, so keep runs short. The smoke user now owns business TEST B8 Warsztat (unverified)."
+}
