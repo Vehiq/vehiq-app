@@ -191,7 +191,7 @@
     "emptyAction": "Add your first vehicle",
     "addVehicle": "Add vehicle",
     "totalVehicles": "Vehicles",
-    "totalKm": "Total km",
+    "totalKm": "Total distance",
     "totalSpent": "Total spent",
     "loadMore": "Show more ({{count}})"
   },
@@ -217,9 +217,9 @@
     },
     "color": "Color",
     "plate": "Plate",
-    "mileage": "Mileage (km)",
-    "mileageAtPurchase": "Mileage at purchase (km)",
-    "mileageAtSale": "Mileage at sale (km)",
+    "mileage": "Mileage",
+    "mileageAtPurchase": "Mileage at purchase",
+    "mileageAtSale": "Mileage at sale",
     "purchasePrice": "Purchase price",
     "purchaseDate": "Purchase date",
     "salePrice": "Sale price",
@@ -285,7 +285,7 @@
   "mileage": {
     "title": "Mileage",
     "addLog": "Add reading",
-    "odometer": "Odometer (km)",
+    "odometer": "Odometer",
     "kmDriven": "Km driven",
     "source": "Source",
     "manual": "Manual",
@@ -382,7 +382,7 @@
     "fromGarage": "From my garage",
     "title_field": "Title",
     "description": "Description",
-    "price": "Price (PLN)",
+    "price": "Price",
     "selectMake": "Select make",
     "enterModel": "Enter model...",
     "priceFrom": "Price from",
@@ -421,7 +421,9 @@
       "archived": "Archived"
     },
     "report": "Report",
-    "serviceTitleDescRequired": "Service title and description are required"
+    "serviceTitleDescRequired": "Service title and description are required",
+    "found_one": "{{count}} listing found",
+    "found_other": "{{count}} listings found"
   },
   "forum": {
     "title": "Community Forum",
@@ -732,7 +734,7 @@
     "profileHint": "These settings control what other users see on your public profile (/u/{slug}). Sensitive data (email, phone, VIN, costs, P&L, service history) is ALWAYS hidden.",
     "profileSettings": {
       "profile_public": "Show my profile publicly",
-      "show_total_km": "Show total km driven",
+      "show_total_km": "Show total distance driven",
       "show_forum": "Show my forum posts",
       "show_listings": "Show my marketplace listings",
       "show_garage_card": "Show Garage Card",
@@ -1605,7 +1607,8 @@
     "addPartListing": "Add a part listing",
     "partSearchPh": "Part name or OEM number",
     "backToCatalog": "Back to the catalogue",
-    "partRequired": "Choose a part category and at least one model it fits"
+    "partRequired": "Choose a part category and at least one model it fits",
+    "listingLimit": "Active listing limit reached ({{max}})"
   },
   "reminders": {
     "overdueMsg": "Last done {{months}} months ago (recommended every {{limit}}).",

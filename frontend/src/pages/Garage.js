@@ -10,7 +10,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { SkeletonGarageGrid } from "@/components/Skeleton";
 import EmptyState from "@/components/EmptyState";
 import LazyImage from "@/components/LazyImage";
-import { useUnits } from "@/lib/units";
+import { useUnits, fmtDate } from "@/lib/units";
+import { serviceTypeLabel } from "@/lib/labels";
 
 export default function Dashboard() {
   const { t, i18n } = useTranslation();
@@ -230,7 +231,7 @@ function Stat({ label, value }) {
 }
 
 function RemindersStrip({ reminders, loading }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   if (loading) {
     return <div className="h-20 vehiq-card animate-pulse" />;
   }
@@ -253,7 +254,7 @@ function RemindersStrip({ reminders, loading }) {
             <Calendar size={18} className="text-vehiq-gold flex-shrink-0" />
             <div className="min-w-0 flex-1">
               <div className="text-sm text-vehiq-text font-medium truncate">{r.vehicle_label || r.type}</div>
-              <div className="text-xs text-vehiq-muted">{r.type} • {r.due_date}</div>
+              <div className="text-xs text-vehiq-muted">{t(`notifications.reminderTypes.${r.type}`, { defaultValue: serviceTypeLabel(r.type) })}{r.due_date ? ` • ${fmtDate(r.due_date, i18n.language)}` : ""}</div>
             </div>
             {r.days_until !== null && (
               <span className={`text-xs px-2 py-1 rounded uppercase tracking-wider ${r.days_until <= 7 ? "bg-red-500/15 text-red-400" : r.days_until <= 14 ? "bg-vehiq-gold-dim text-vehiq-gold" : "bg-vehiq-nav text-vehiq-muted"}`}>
@@ -295,7 +296,7 @@ function ActivityFeed({ activity, loading, t }) {
               <div className="min-w-0 flex-1">
                 <div className="text-vehiq-text">{labels[a.action] || a.action}</div>
                 {a.label && <div className="text-xs text-vehiq-muted truncate">{a.label}</div>}
-                <div className="text-[10px] uppercase tracking-widest text-vehiq-muted mt-0.5">{a.ts?.slice(0, 16).replace("T", " ")}</div>
+                <div className="text-[10px] uppercase tracking-widest text-vehiq-muted mt-0.5">{a.ts ? `${fmtDate(a.ts, lang)} ${a.ts.slice(11, 16)}` : ""}</div>
               </div>
             </li>
           ))}
@@ -306,6 +307,7 @@ function ActivityFeed({ activity, loading, t }) {
 }
 
 function FeaturedListings({ items, loading, t }) {
+  const U = useUnits();
   const { i18n } = useTranslation();
   const lang = i18n.language?.startsWith("en") ? "en" : "pl";
 

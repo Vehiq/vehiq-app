@@ -8,7 +8,7 @@ import { Camera, Eye, ExternalLink, Ruler } from "lucide-react";
 import ReferralSection from "@/components/ReferralSection";
 import MyDataSection from "@/components/MyDataSection";
 import BusinessSection from "@/components/BusinessSection";
-import { useUnits } from "@/lib/units";
+import { useUnits, getUnits } from "@/lib/units";
 
 const DEFAULT_PRIVACY = {
   profile_public: true,
@@ -26,7 +26,7 @@ export default function Profile() {
   const { user, updateProfile, refresh } = useAuth();
   const [form, setForm] = useState({ name: "", location: "", language: "pl", bio: "" });
   const [privacy, setPrivacy] = useState({ ...DEFAULT_PRIVACY });
-  const [units, setUnits] = useState({ ...DEFAULT_UNITS });
+  const [units, setUnits] = useState(() => getUnits(null, "pl"));
   const [stats, setStats] = useState(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const avatarInputRef = useRef(null);
@@ -36,7 +36,7 @@ export default function Profile() {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setForm({ name: user.name || "", location: user.location || "", language: user.language || "pl", bio: user.bio || "" });
       setPrivacy({ ...DEFAULT_PRIVACY, ...(user.privacy_settings || {}) });
-      setUnits({ ...DEFAULT_UNITS, ...(user.units || {}) });
+      setUnits(getUnits(user, user.language));
     }
     api.get("/analytics/me").then(r => setStats(r.data)).catch(() => {});
   }, [user]);

@@ -1,0 +1,60 @@
+{
+  "summary": "Frontend-only E2E test of PACZKA 13+14 with Playwright at 1920 and 375px, using the smoke user, plus the demo user for the mark-sold flow. Found and fixed 3 runtime crashes caused by undefined identifiers. The Profile page crashed for every user ('DEFAULT_UNITS is not defined'), so the Units setting could not be reached at all. The other two were 'U' undefined in Garage FeaturedListings and in Onboarding WizardCard (onboarding step 3 for new users). After the fixes most features work: units switch (mi/GBP saved and applied), add/edit vehicle with no mileage drift (10000 mi -> 16093 km -> 10000), history timeline (year groups, summary, filters, purchase/sale milestones, <strong>/<ul> rendering, <script> not executed), the PDF (costs off by default; with costs it lists 800 zl + £1,250), P&L separate currency totals, mark-sold modal (currency select, checkbox on by default, sale milestone), Projects to-do (part cycle to_buy->bought->installed, done section collapsed, 'X z Y zrobione' / 'X of Y done', history modal add/skip, 44px buttons, no horizontal scroll at 375), EN due-date types (MOT, Road tax (VED)) and dd/mm/yyyy dates, marketplace 4 tabs with no jump on mobile, country/International/price/phrase filters, per-type More filters, parts catalogue Make->Model->Years->Category with counts, breadcrumbs, URL params kept on reload, name/OEM search, empty CTA, create listing with 4 types and type-specific fields, and the login demo button above the fold at 360/375/414/1920. Remaining issues are listed below.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/vehicles/{id}/pl", "issue": "cost_per_km is rounded to 2dp before the frontend converts it to per-mile (0.78*1.609 = 1.26 instead of 1.25). Return the unrounded value or a per-mile value."},
+      {"endpoint": "GET /api/vehicles/{id}/timeline (routers/timeline.py L111-127)", "issue": "Done/installed project tasks with no history_entry_id are still added to the timeline as 'planned' events. Pressing 'Nie teraz / Not now' in project-history-modal still puts the task in history, in the summary count and in the PDF, which contradicts the 'Add to vehicle history?' choice."},
+      {"endpoint": "vehicle_milestones() routers/vehicles.py L1017", "issue": "The sale milestone never includes price/currency (the purchase milestone does when include_price), so the owner timeline shows the sale with no amount (3 400 € not shown)."},
+      {"endpoint": "POST /api/marketplace/listings", "issue": "Error 'Max active listings reached (15)' is raw English and is shown as a toast in the Polish UI."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Profile.js", "issue": "FIXED by testing agent: ReferenceError DEFAULT_UNITS -> whole /profile page crashed (ErrorBoundary 'Coś poszło nie tak'). Replaced with getUnits().", "selector": "[data-testid=profile-units]", "priority": "CRITICAL"},
+      {"component": "Garage.js FeaturedListings / Onboarding.js WizardCard", "issue": "FIXED by testing agent: 'U' used but useUnits() not called in these sub-components -> crash when featured listings render / onboarding step 3.", "selector": "[data-testid=featured-listings], [data-testid=onboarding-mileage]", "priority": "CRITICAL"},
+      {"component": "VehicleForm / PublicVehicle / Overview spec table / Listing form", "issue": "Mileage labels say 'PRZEBIEG (KM) (MI)' and 'Przebieg (km)' with a value of '10 000 mi'. The i18n keys vehicle.mileage / mileageAtPurchase / mileageAtSale (and mileage at L1320, odometer, garage.totalKm 'Łącznie km'/'Total km') hardcode '(km)', and the code appends the unit again.", "selector": "[data-testid=vf-mileage-current], [data-testid=listing-mileage]", "priority": "HIGH"},
+      {"component": "CreateListing (type=parts)", "issue": "The new ListingTypeFields part block (listing-part-category with 19 categories + part-fit rows) is rendered together with the legacy listing-parts-fields block (a second 'Kategoria części' select with 8 categories plus 'Marka pasująca/Model pasujący/Rocznik od/do'). The user sees two category selects and two compatibility sections.", "selector": "[data-testid=listing-parts-fields]", "priority": "HIGH"},
+      {"component": "RichTextEditor", "issue": "(1) The list button does not refocus the textarea, so focus stays on the button and each Space/Enter typed afterwards inserts another '- ' ('- - -'). (2) Bold with no selection inserts '**tekst**' with the caret after the closing **, so typed text is not bold. (3) Selecting text then clicking Bold loses the selection when onBlur tidy() changes the value (e.g. first letter capitalised), and the result is 'Hamulce nowe**tekst**'.", "selector": "[data-testid=history-add-notes-bold], [data-testid=history-add-notes-list]", "priority": "MEDIUM"},
+      {"component": "CreateListing price", "issue": "Price label is hardcoded 'CENA (PLN)' even when listing-price-currency is GBP/EUR.", "selector": "[data-testid=listing-price]", "priority": "MEDIUM"},
+      {"component": "Garage RemindersStrip", "issue": "Shows the raw type key and ISO date ('przeglad • 2026-11-29'), also in EN. Use the term type label + fmtDate.", "selector": "Garage.js RemindersStrip L256", "priority": "MEDIUM"},
+      {"component": "Garage stats", "issue": "Stat label 'ŁĄCZNIE KM / TOTAL KM' shows '2,000 mi' when units are miles.", "selector": "Garage.js L130 garage.totalKm", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Parts search", "issue": "The parts-search-input query is not reflected in the URL (stays ?type=part), so reload/back loses the search. It works functionally (Rozrusznik and OEM 12417797510 each return 12 results).", "affected_selectors": ["[data-testid=parts-search-input]"]}
+    ],
+    "design_issues": [
+      {"screen": "Marketplace", "issues": ["Polish plural is wrong: 'Znaleziono 1 ogłoszeń' / '43 ogłoszeń' (should be ogłoszenie/ogłoszenia/ogłoszeń)"]},
+      {"screen": "Parts catalogue", "issues": ["parts-search-btn renders as an empty blue square (the Search icon is barely visible)", "the search input placeholder is truncated ('Nazwa części lub numer OE')"]},
+      {"screen": "Create listing part fits", "issues": ["The 'Rok od'/'Rok do' inputs in a part-fit row are too narrow at 1920 (placeholder cut to 'Rok (')"]},
+      {"screen": "Garage activity / listing vehicle picker", "issues": ["Recent activity dates are ISO ('2026-11-29 06:57') in both PL and EN", "The vehicle picker in create listing shows 'Test Public 20200 mi' (year and mileage run together with no separator when mileage is 0)"]},
+      {"screen": "Forms", "issues": ["Native browser date inputs (mm/dd/yyyy) are used for terms, history, mark-sold and project-history dates instead of a locale-aware/shadcn date picker"]},
+      {"screen": "PDF", "issues": ["Polish diacritics are transliterated (zł -> zl, Montaż -> Montaz) because only the built-in jsPDF fonts are used"]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Remove '(km)' from the i18n keys vehicle.mileage/mileageAtPurchase/mileageAtSale, the L1320 mileage key, odometer and garage.totalKm (PL+EN), and append the dynamic unit everywhere these keys are used (overview spec table, public page, listing form)",
+    "CreateListing type=parts: hide the legacy listing-parts-fields block (category + Marka/Model/Rocznik) now that ListingTypeFields provides category14 + fits",
+    "RichTextEditor: refocus the textarea after a bullet, select the inserted placeholder after bold, and do not run tidy() on blur when it would reset the selection (or use a functional value)",
+    "Make the price label currency-neutral or use the selected currency",
+    "Garage RemindersStrip: translate the type (przeglad -> 'Przegląd techniczny'/'MOT') and format the date with fmtDate",
+    "Decide whether skipped ('Not now') project tasks should appear on the timeline. If not, filter done tasks without history_entry_id out of /timeline",
+    "Include the sale price/currency in the owner sale milestone",
+    "Return cost_per_km unrounded (or a per-mile value) to avoid rounding drift",
+    "Translate the backend 'Max active listings reached' error; fix PL plural for 'Znaleziono N ogłoszeń'",
+    "Review the testing agent's fixes in Profile.js, Garage.js and Onboarding.js (undefined DEFAULT_UNITS / U). Consider adding an eslint no-undef check to CI: Vite does not catch these"
+  ],
+  "critical_code_review_comments": [
+    "Profile.js referenced DEFAULT_UNITS, which was never defined or imported, so the whole page crashed. Garage.js FeaturedListings and Onboarding.js WizardCard used U from the parent component's scope. A no-undef eslint run over src found exactly these 3 issues and no others after the fix.",
+    "RichText.js: escaping before markdown and then DOMPurify with an allowlist is safe. Script tags are escaped to text, so the inner text 'window.__y=1' appears as literal text. That is harmless but could be stripped.",
+    "PLTab cost per mile multiplies a rounded backend value. Compute it from the raw totals."
+  ],
+  "updated_files": ["/app/frontend/src/pages/Profile.js", "/app/frontend/src/pages/Garage.js", "/app/frontend/src/pages/Onboarding.js"],
+  "success_rate": {"backend": "not tested (frontend only)", "frontend": "~85% (all 12 requested flows exercised; 3 crashes fixed; 2 HIGH UI bugs and several medium/minor remain)"},
+  "seed_data_creation": "Smoke user: created vehicle TEST_Ford Focus (3284e049...) with 3 history entries, 2 project tasks and 1 term, then deleted it via UI (GET now 404). Smoke user language/units restored to pl/km/PLN. Demo user: created TEST_Opel Astra + listing a6005c65 (marked sold), both deleted via API. Demo seed listings were left untouched.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Preview ingress returns 429 on Vite module loads if you reload pages too fast. Inject the token via add_init_script (localStorage 'sharago_token') instead of logging in through the UI each time. The smoke user is at the 15 active listing limit, so use the demo user (POST /api/auth/demo; the garage is empty) for any flow that needs a new listing (mark-sold requires an active listing). Vehicle tabs open via /garage/{id}?tab=history|project|pl|fuel. The EN marketplace defaults the country to GB (no listings), and the PL UI defaults to PL. Parts catalogue sample data: BMW > E90 > 2005-2011 > engine (12 'TEST Rozrusznik OEM', OEM 12417797510).",
+  "rca of the issue": "Profile crash: during the Paczka 13 units refactor, Profile.js kept useState({...DEFAULT_UNITS}) after the constant was removed or never added to lib/units.js (which exports defaultUnits/getUnits). Vite does not type-check undefined globals, so it only failed at runtime. Fixed by using getUnits(user, lang)."
+}

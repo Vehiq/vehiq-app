@@ -55,6 +55,10 @@ function AddToHistoryModal({ task, vehicle, onClose }) {
       onClose();
     } catch (e) { toast.error(e?.response?.data?.detail || t("common.error")); } finally { setBusy(false); }
   };
+  const skip = async () => {
+    try { await api.put(`/vehicles/${vehicle.id}/project/items/${task.id}`, { history_skipped: true }); } catch { /* non-blocking */ }
+    onClose();
+  };
   return (
     <div className="fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center p-4" data-testid="project-history-modal" onClick={onClose}>
       <div className="vehiq-card w-full max-w-md p-5 space-y-3" onClick={(e) => e.stopPropagation()}>
@@ -65,7 +69,7 @@ function AddToHistoryModal({ task, vehicle, onClose }) {
           <input type="number" min={0} value={mileage} onChange={(e) => setMileage(e.target.value)} placeholder={t("timeline.mileagePh", { unit: U.unit })} className="vehiq-input" data-testid="project-history-mileage" />
         </div>
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="vehiq-btn-secondary" data-testid="project-history-skip">{t("project.notNow")}</button>
+          <button type="button" onClick={skip} className="vehiq-btn-secondary" data-testid="project-history-skip">{t("project.notNow")}</button>
           <button type="button" onClick={add} disabled={busy || !title.trim()} className="vehiq-btn-primary" data-testid="project-history-add">{t("common.add")}</button>
         </div>
       </div>

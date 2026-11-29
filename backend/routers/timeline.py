@@ -110,7 +110,7 @@ async def get_timeline(
     # future dates).
     if want in ("", "project"):
         proj = await db.project_items.find(
-            {"vehicle_id": vehicle_id, "status": {"$in": ["done", "installed"]}, "history_entry_id": {"$exists": False}}, {"_id": 0}
+            {"vehicle_id": vehicle_id, "status": {"$in": ["done", "installed"]}, "history_entry_id": {"$exists": False}, "history_skipped": {"$ne": True}}, {"_id": 0}
         ).to_list(2000)
         for p in proj:
             events.append({
@@ -150,6 +150,7 @@ class ProjectItemPatch(BaseModel):
     type: Optional[Literal["modification", "repair", "part"]] = None
     status: Optional[Literal["todo", "done", "to_buy", "bought", "installed"]] = None
     history_entry_id: Optional[str] = None
+    history_skipped: Optional[bool] = None
 
 
 def task_is_done(it: dict) -> bool:

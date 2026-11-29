@@ -897,7 +897,7 @@ async def get_pl(vehicle_id: str, user=Depends(get_current_user)):
     if mileages and v.get("mileage_current"):
         mileages.append(int(v["mileage_current"]))
     km_range = (max(mileages) - min(mileages)) if len(mileages) >= 2 else 0
-    cost_per_km = round(total_cost / km_range, 2) if km_range > 0 else 0.0
+    cost_per_km = round(total_cost / km_range, 6) if km_range > 0 else 0.0
 
     # Monthly cost histogram — last 12 months, buckets by YYYY-MM.
     monthly = {}
@@ -1016,6 +1016,8 @@ def vehicle_milestones(v: dict, include_price: bool = False) -> dict:
             out["purchase"].update(price=v["purchase_price"], currency=clean_currency(v.get("purchase_price_currency")))
     if v.get("sale_date") and v.get("sale_in_history", True) and v.get("status") in ("archived", "sold"):
         out["sale"] = {"date": v["sale_date"], "mileage": v.get("mileage_at_sale")}
+        if include_price and v.get("sale_price"):
+            out["sale"].update(price=v["sale_price"], currency=clean_currency(v.get("sale_price_currency") or v.get("purchase_price_currency")))
     return out
 
 

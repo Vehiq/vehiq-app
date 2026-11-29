@@ -327,7 +327,7 @@ export default function CreateListing() {
       if (form.type === "parts") {
         const pr = form.part || {};
         payload.part = {
-          part_category: pr.category14 || null,
+          part_category: pr.category14 || pr.part_category || null,
           fits: (pr.fits || []).filter((x) => x.make && (x.model || x.other_model)).map((x) => ({ ...x, model: x.other_model ? "other" : x.model, year_from: x.year_from ? parseInt(x.year_from) : null, year_to: x.year_to ? parseInt(x.year_to) : null })),
           part_subcategory: form.parts_subcategory || null,
           part_condition: pr.part_condition || null,
@@ -364,6 +364,7 @@ export default function CreateListing() {
         return;
       }
       if (detail?.code === "email_not_verified") return; // verify modal opens via api interceptor
+      if (detail?.code === "listing_limit") { toast.error(t("mp.listingLimit", { max: detail.max })); return; }
       toast.error(apiErrorMessage(err, t("common.error")));
     } finally { setBusy(false); }
   };
@@ -444,7 +445,7 @@ export default function CreateListing() {
                       {v.make} {v.model}
                     </div>
                     <div className="text-[11px] text-vehiq-muted">
-                      {v.year || ""}{v.year && v.mileage_current ? " · " : ""}
+                      {v.year || ""}{v.year && v.mileage_current != null ? " · " : ""}
                       {v.mileage_current != null ? U.dist(v.mileage_current) : ""}
                     </div>
                   </div>
@@ -581,22 +582,6 @@ export default function CreateListing() {
         {/* Parts category tree */}
         {showPartsFields && (
           <div className="space-y-3 pt-2 border-t border-vehiq-border" data-testid="listing-parts-fields">
-            <div>
-              <label className="vehiq-overline mb-2 block">{t("marketplace.partsCategory")}</label>
-              <select required value={form.parts_category} onChange={(e) => setForm({...form, parts_category: e.target.value, parts_subcategory: ""})} className="vehiq-input" data-testid="listing-parts-category">
-                <option value="">—</option>
-                {PARTS_CATEGORIES.map((c) => <option key={c.id} value={c.id}>{t(c.labelKey)}</option>)}
-              </select>
-            </div>
-            {activeCategory && (
-              <div>
-                <label className="vehiq-overline mb-2 block">{t("marketplace.partsSubcategory")}</label>
-                <select required value={form.parts_subcategory} onChange={(e) => setForm({...form, parts_subcategory: e.target.value})} className="vehiq-input" data-testid="listing-parts-subcategory">
-                  <option value="">—</option>
-                  {activeCategory.subs.map((s) => <option key={s.id} value={s.id}>{t(s.labelKey)}</option>)}
-                </select>
-              </div>
-            )}
             {/* Iter 54b — extended part fields */}
             <ListingFormPart form={form} setForm={setForm} />
           </div>

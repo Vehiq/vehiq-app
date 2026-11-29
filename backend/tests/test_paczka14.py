@@ -28,7 +28,7 @@ def test_purchase_and_sale_milestones_public_without_price():
                       json={"sale_price": 18000, "sale_date": "2026-11-29", "add_sale_entry": True})
     assert r.status_code == 200 and r.json()["currency"] == "PLN"
     tl = requests.get(f"{API}/vehicles/{vid}/timeline", headers=u["h"], timeout=15).json()
-    assert tl["milestones"]["sale"] == {"date": "2026-11-29", "mileage": 200000}
+    assert tl["milestones"]["sale"] == {"date": "2026-11-29", "mileage": 200000, "price": 18000.0, "currency": "PLN"}  # owner view includes amount
 
 
 def test_notes_are_tidied_and_html_stripped():

@@ -191,7 +191,7 @@
     "emptyAction": "Dodaj swój pierwszy pojazd",
     "addVehicle": "Dodaj pojazd",
     "totalVehicles": "Pojazdy",
-    "totalKm": "Łącznie km",
+    "totalKm": "Łącznie przejechane",
     "totalSpent": "Wydatki łącznie",
     "loadMore": "Pokaż więcej ({{count}})"
   },
@@ -217,9 +217,9 @@
     },
     "color": "Kolor",
     "plate": "Tablica",
-    "mileage": "Przebieg (km)",
-    "mileageAtPurchase": "Przebieg przy zakupie (km)",
-    "mileageAtSale": "Przebieg przy sprzedaży (km)",
+    "mileage": "Przebieg",
+    "mileageAtPurchase": "Przebieg przy zakupie",
+    "mileageAtSale": "Przebieg przy sprzedaży",
     "purchasePrice": "Cena zakupu",
     "purchaseDate": "Data zakupu",
     "salePrice": "Cena sprzedaży",
@@ -285,7 +285,7 @@
   "mileage": {
     "title": "Przebieg",
     "addLog": "Dodaj odczyt",
-    "odometer": "Stan licznika (km)",
+    "odometer": "Stan licznika",
     "kmDriven": "Km przejechane",
     "source": "Źródło",
     "manual": "Ręcznie",
@@ -381,7 +381,7 @@
     "fromGarage": "Z mojego garażu",
     "title_field": "Tytuł",
     "description": "Opis",
-    "price": "Cena (PLN)",
+    "price": "Cena",
     "selectMake": "Wybierz markę",
     "enterModel": "Wpisz model...",
     "priceFrom": "Cena od",
@@ -420,7 +420,11 @@
       "archived": "Archiwum"
     },
     "report": "Zgłoś",
-    "serviceTitleDescRequired": "Tytuł i opis usługi są wymagane"
+    "serviceTitleDescRequired": "Tytuł i opis usługi są wymagane",
+    "found_one": "Znaleziono {{count}} ogłoszenie",
+    "found_few": "Znaleziono {{count}} ogłoszenia",
+    "found_many": "Znaleziono {{count}} ogłoszeń",
+    "found_other": "Znaleziono {{count}} ogłoszenia"
   },
   "forum": {
     "title": "Forum społeczności",
@@ -1610,7 +1614,8 @@
     "addPartListing": "Dodaj ogłoszenie części",
     "partSearchPh": "Nazwa części lub numer OEM",
     "backToCatalog": "Wróć do katalogu",
-    "partRequired": "Wybierz kategorię części i co najmniej jeden model, do którego pasuje"
+    "partRequired": "Wybierz kategorię części i co najmniej jeden model, do którego pasuje",
+    "listingLimit": "Osiągnięto limit aktywnych ogłoszeń ({{max}})"
   },
   "reminders": {
     "overdueMsg": "Ostatnia usługa {{months}} mies. temu (zalecana co {{limit}}).",

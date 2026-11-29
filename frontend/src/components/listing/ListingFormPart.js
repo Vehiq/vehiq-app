@@ -50,52 +50,6 @@ export default function ListingFormPart({ form, setForm }) {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="vehiq-overline mb-2 block">{i18n.t("lst.fitsMake")}</label>
-          <input
-            value={p.part_make || ""}
-            onChange={(e) => patch({ part_make: e.target.value })}
-            placeholder={i18n.t("lst.egMake")}
-            className="vehiq-input"
-            data-testid="listing-part-make"
-          />
-        </div>
-        <div>
-          <label className="vehiq-overline mb-2 block">{i18n.t("lst.fitsModel")}</label>
-          <input
-            value={p.part_model || ""}
-            onChange={(e) => patch({ part_model: e.target.value })}
-            placeholder={i18n.t("lst.egModel")}
-            className="vehiq-input"
-            data-testid="listing-part-model"
-          />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <label className="vehiq-overline mb-2 block">{i18n.t("lst.yearFrom")}</label>
-          <input
-            type="number" min="1900" max="2035"
-            value={p.part_year_from || ""}
-            onChange={(e) => patch({ part_year_from: e.target.value ? parseInt(e.target.value) : null })}
-            className="vehiq-input"
-            data-testid="listing-part-year-from"
-          />
-        </div>
-        <div>
-          <label className="vehiq-overline mb-2 block">{i18n.t("lst.yearTo")}</label>
-          <input
-            type="number" min="1900" max="2035"
-            value={p.part_year_to || ""}
-            onChange={(e) => patch({ part_year_to: e.target.value ? parseInt(e.target.value) : null })}
-            className="vehiq-input"
-            data-testid="listing-part-year-to"
-          />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
           <label className="vehiq-overline mb-2 block">{i18n.t("lst.oem")}</label>
           <input
             value={p.part_oem || ""}

@@ -585,7 +585,7 @@ async def create_listing(payload: ListingIn, user=Depends(get_current_user)):
     max_l = int(settings["value"]) if settings else 10
     count = await db.listings.count_documents({"user_id": user["id"], "status": "active"})
     if max_l > 0 and count >= max_l:
-        raise HTTPException(status_code=400, detail=f"Max active listings reached ({max_l})")
+        raise HTTPException(status_code=400, detail={"code": "listing_limit", "max": max_l, "message": f"Max active listings reached ({max_l})"})
 
     doc = payload.model_dump()
     doc.update(await normalize_listing(doc, user))

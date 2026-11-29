@@ -18,7 +18,7 @@ function FitsEditor({ fits, onChange }) {
     <div className="space-y-2" data-testid="part-fits">
       <span className="vehiq-overline block">{t("mp.fitsTo")}</span>
       {list.map((f, i) => (
-        <div key={i} className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_80px_80px_auto] gap-2 items-center">
+        <div key={i} className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_110px_110px_auto] gap-2 items-center">
           <select value={f.make} onChange={(e) => upd(i, { make: e.target.value })} className="vehiq-input" data-testid={`part-fit-make-${i}`}>
             <option value="">{t("vehicle.make")}</option>{ALL_MAKES.map((m) => <option key={m} value={m}>{m}</option>)}
           </select>

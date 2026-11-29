@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ChevronRight, Plus, Search } from "lucide-react";
 import api from "@/lib/api";
@@ -12,7 +12,9 @@ export function PartsCatalog({ path, setPath, country, international }) {
   const { t } = useTranslation();
   const [tree, setTree] = useState(null);
   const [items, setItems] = useState(null);
-  const [q, setQ] = useState("");
+  const [params, setParams] = useSearchParams();
+  const pq = params.get("pq") || "";
+  const [q, setQ] = useState(pq);
   const [hits, setHits] = useState(null);
   const label = (lvl, key) => (lvl === "category" ? t(`mp.partCat.${key}`) : lvl === "model" && key === "other" ? t("mp.otherModel") : key);
 
@@ -27,11 +29,13 @@ export function PartsCatalog({ path, setPath, country, international }) {
     }).catch(() => setTree({ level: "make", options: [] }));
   }, [path.make, path.model, path.years, path.category, country, international]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const searchParts = (e) => {
-    e.preventDefault();
-    if (!q.trim()) { setHits(null); return; }
-    api.get("/marketplace/listings", { params: { type: "part", q: q.trim(), country, international, limit: 20 } }).then((r) => setHits(r.data.items)).catch(() => setHits([]));
-  };
+  useEffect(() => {
+    setQ(pq);
+    if (!pq) { setHits(null); return; }
+    api.get("/marketplace/listings", { params: { type: "part", q: pq, country, international, limit: 20 } }).then((r) => setHits(r.data.items)).catch(() => setHits([]));
+  }, [pq, country, international]);
+  const setPq = (val) => { const next = new URLSearchParams(params); if (val) next.set("pq", val); else next.delete("pq"); setParams(next); };
+  const searchParts = (e) => { e.preventDefault(); setPq(q.trim()); };
   const crumbs = LEVELS.filter((l) => path[l]);
   const go = (lvl, key) => setPath({ ...Object.fromEntries(LEVELS.slice(0, LEVELS.indexOf(lvl)).map((l) => [l, path[l]])), [lvl]: key });
   const upTo = (idx) => setPath(Object.fromEntries(LEVELS.slice(0, idx).map((l) => [l, path[l]])));
@@ -42,15 +46,15 @@ export function PartsCatalog({ path, setPath, country, international }) {
     </div>
   );
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-4" data-testid="parts-catalog">
+    <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-4" data-testid="parts-catalog">
       <form onSubmit={searchParts} className="lg:order-2 flex gap-2 h-fit" data-testid="parts-search-form">
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("mp.partSearchPh")} className="vehiq-input flex-1 min-w-0" data-testid="parts-search-input" />
-        <button className="vehiq-btn-primary w-11 inline-flex items-center justify-center" aria-label={t("common.search")} data-testid="parts-search-btn"><Search size={14} /></button>
+        <button type="submit" className="vehiq-btn-primary !px-0 w-11 h-11 shrink-0 inline-flex items-center justify-center" aria-label={t("common.search")} data-testid="parts-search-btn"><Search size={18} strokeWidth={2.5} /></button>
       </form>
       <div className="lg:order-1 min-w-0 space-y-3">
         {hits ? (
           <>
-            <button type="button" onClick={() => { setHits(null); setQ(""); }} className="text-xs text-vehiq-gold" data-testid="parts-search-clear">← {t("mp.backToCatalog")}</button>
+            <button type="button" onClick={() => setPq("")} className="text-xs text-vehiq-gold" data-testid="parts-search-clear">← {t("mp.backToCatalog")}</button>
             {hits.length ? <div className="grid grid-cols-2 md:grid-cols-3 gap-3">{hits.map((l) => <ListingCard key={l.id} l={l} />)}</div> : empty}
           </>
         ) : (

@@ -159,6 +159,7 @@ function WelcomeScreen({ onAdd, onSkip, t }) {
 /* ---------- 2-step wizard (Iter 50 Change 20: photo step removed —
    photos added later from the vehicle profile page) ---------- */
 function WizardCard({ stage, setStage, form, setForm, handlePhoto, submitVehicle, busy, t }) {
+  const U = useUnits();
   const totalSteps = 2;
   const progress = (stage / totalSteps) * 100;
 
