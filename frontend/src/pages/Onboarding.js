@@ -10,6 +10,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import api from "@/lib/api";
 import { toast } from "sonner";
 import { Car, Wrench, Sparkles, Store, ArrowRight, ArrowLeft, Upload, CheckCircle2, X } from "lucide-react";
+import DateInput from "@/components/DateInput";
 
 const POPULAR_MAKES = ["Audi", "BMW", "Mercedes-Benz", "Porsche", "Volkswagen", "Toyota", "Honda", "Ford", "Mazda", "Volvo", "Skoda", "Tesla", "Lexus", "Land Rover"];
 
@@ -221,7 +222,7 @@ function WizardCard({ stage, setStage, form, setForm, handlePhoto, submitVehicle
             </div>
             <div>
               <label className="vehiq-overline mb-2 block">{t("vehicle.purchaseDate")}</label>
-              <input data-testid="onboarding-purchase-date" type="date" value={form.purchase_date} onChange={(e) => setForm({ ...form, purchase_date: e.target.value })} className="vehiq-input text-lg py-3" />
+              <DateInput testId="onboarding-purchase-date" value={form.purchase_date} onChange={(v) => setForm({ ...form, purchase_date: v })} className="vehiq-input text-lg py-3" />
             </div>
           </div>
           <NavRow

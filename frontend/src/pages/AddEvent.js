@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { MapPin, Loader2 } from "lucide-react";
 import { useUnits } from "@/lib/units";
 import { MoneyInput } from "@/components/MoneyInput";
+import DateInput from "@/components/DateInput";
 
 const TYPES = ["meet", "track", "show", "rally", "other"];
 
@@ -71,8 +72,8 @@ export default function AddEvent() {
         <Field label={t("services.description")}><textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={4} className="vehiq-input" data-testid="evt-desc"/></Field>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label={t("events.dateStart")}><input required type="date" value={form.date_start} onChange={(e) => setForm({ ...form, date_start: e.target.value })} className="vehiq-input" data-testid="evt-date-start"/></Field>
-          <Field label={t("events.dateEnd")}><input type="date" value={form.date_end} onChange={(e) => setForm({ ...form, date_end: e.target.value })} className="vehiq-input"/></Field>
+          <Field label={t("events.dateStart")}><DateInput required value={form.date_start} onChange={(v) => setForm({ ...form, date_start: v })} className="vehiq-input" testId="evt-date-start"/></Field>
+          <Field label={t("events.dateEnd")}><DateInput value={form.date_end} onChange={(v) => setForm({ ...form, date_end: v })} className="vehiq-input" testId="evt-date-end" /></Field>
           <Field label={t("events.price")}><MoneyInput amount={form.price} currency={form.currency || U.currency} onAmount={(v) => setForm({ ...form, price: v })} onCurrency={(c) => setForm({ ...form, currency: c })} testId="event-price" /></Field>
           <Field label={t("events.maxParticipants")}><input type="number" inputMode="numeric" min={0} value={form.max_participants} onChange={(e) => setForm({ ...form, max_participants: e.target.value })} className="vehiq-input"/></Field>
         </div>

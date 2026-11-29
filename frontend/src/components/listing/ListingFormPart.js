@@ -17,36 +17,6 @@ export default function ListingFormPart({ form, setForm }) {
     <div className="space-y-4 pt-2 border-t border-vehiq-border" data-testid="listing-part-extras">
       <div className="vehiq-overline">{i18n.t("lst.partDetails")}</div>
 
-      <div>
-        <label className="vehiq-overline mb-2 block">{i18n.t("lst.condition")}</label>
-        <div className="grid grid-cols-3 gap-2">
-          {[
-            { v: "new", label: i18n.t("lst.condNew") },
-            { v: "used", label: i18n.t("lst.condUsed") },
-            { v: "refurbished", label: i18n.t("lst.condRefurb") },
-          ].map((c) => (
-            <label
-              key={c.v}
-              className={`flex items-center justify-center px-3 py-2 rounded border cursor-pointer text-xs transition-colors ${
-                p.part_condition === c.v
-                  ? "border-vehiq-gold bg-vehiq-gold-dim text-vehiq-gold"
-                  : "border-vehiq-border text-vehiq-muted hover:text-vehiq-text"
-              }`}
-            >
-              <input
-                type="radio"
-                name="part_condition"
-                value={c.v}
-                checked={p.part_condition === c.v}
-                onChange={(e) => patch({ part_condition: e.target.value })}
-                className="hidden"
-                data-testid={`listing-part-cond-${c.v}`}
-              />
-              <span>{c.label}</span>
-            </label>
-          ))}
-        </div>
-      </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>

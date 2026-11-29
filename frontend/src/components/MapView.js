@@ -84,14 +84,14 @@ export default function MapView({ items = [], linkPrefix = "/services", center =
               <Popup>
                 <div style={{ minWidth: 180 }}>
                   <div style={{ fontWeight: 600, marginBottom: 4 }}>{it.name}</div>
-                  <div style={{ fontSize: 11, color: "#666", textTransform: "uppercase", letterSpacing: 1, marginBottom: 4 }}>{k}</div>
+                  <div style={{ fontSize: 11, color: "#666", textTransform: "uppercase", letterSpacing: 1, marginBottom: 4 }}>{i18n.t(`map.cat.${k}`, { defaultValue: k })}</div>
                   {it.location.city && <div style={{ fontSize: 12 }}>{it.location.city}</div>}
-                  {typeof it.distance_km === "number" && <div style={{ fontSize: 12, color: "#888" }}>{it.distance_km} km</div>}
+                  {typeof it.distance_km === "number" && <div style={{ fontSize: 12, color: "#888" }}>{i18n.language?.startsWith("en") ? `${Math.round(it.distance_km / 1.609344)} mi` : `${it.distance_km} km`}</div>}
                   {typeof it.rating_avg === "number" && it.rating_avg > 0 && (
                     <div style={{ fontSize: 12, marginTop: 4 }}>⭐ {it.rating_avg.toFixed(1)} ({it.rating_count || 0})</div>
                   )}
                   <Link to={`${linkPrefix}/${it.slug || it.id}`} style={{ display: "inline-block", marginTop: 8, color: "#2B7FE8", fontWeight: 600, fontSize: 12 }} data-testid={`map-popup-link-${it.id}`}>
-                    Zobacz →
+                    {i18n.t("map.view")} →
                   </Link>
                 </div>
               </Popup>

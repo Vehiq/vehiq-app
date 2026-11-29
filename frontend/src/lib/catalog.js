@@ -25,5 +25,13 @@ export const DOCUMENTS = ["registered", "unregistered", "unclear"];
 export const COUNTRIES = ["PL", "GB", "DE", "IE", "FR", "NL", "CZ", "LT", "UA"];
 export const SORTS = ["newest", "price_asc", "price_desc", "mileage_asc"];
 export const RADII = [5, 10, 25, 50, 100];
-export const userCountry = (lang) => (lang === "en" ? "GB" : "PL");
+// Paczka 16 B3: viewer's home country — the domain decides (.pl → PL, .com → GB); the UI language otherwise.
+export const userCountry = (lang) => {
+  const h = (typeof window !== "undefined" && window.location.hostname) || "";
+  if (h === "sharago.pl" || h.endsWith(".sharago.pl")) return "PL";
+  if (h === "sharago.com" || h.endsWith(".sharago.com")) return "GB";
+  return lang === "en" ? "GB" : "PL";
+};
+// Two-letter code → flag emoji (regional indicators).
+export const countryFlag = (cc) => (cc && cc.length === 2 ? String.fromCodePoint(...[...cc.toUpperCase()].map((c) => 0x1f1a5 + c.charCodeAt(0))) : "");
 export const normModel = (m) => String(m || "").trim().replace(/\s+/g, " ").replace(/^./, (c) => c.toUpperCase());

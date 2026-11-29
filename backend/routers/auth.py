@@ -62,6 +62,7 @@ class UpdateProfileIn(BaseModel):
     bio: Optional[str] = None
     privacy_settings: Optional[dict] = None  # {profile_public, show_total_km, show_forum, show_listings, show_garage_card, searchable}
     units: Optional[dict] = None  # {distance: "km"|"mile", currency: "PLN"|"EUR"|"GBP"}
+    show_foreign_listings: Optional[bool] = None  # Paczka 16 B3: marketplace shows all countries
 
 
 def _public_user(u: dict) -> dict:
@@ -95,6 +96,7 @@ def _public_user(u: dict) -> dict:
         "slug": u.get("slug"),
         "privacy_settings": u.get("privacy_settings") or DEFAULT_PRIVACY,
         "units": normalize_units(u.get("units"), u.get("language")),
+        "show_foreign_listings": bool(u.get("show_foreign_listings", False)),
         "is_demo": bool(u.get("is_demo", False)),
         "plan": u.get("plan") or ("premium" if u.get("is_demo") else "free"),
         # Iter 47: referral + founding member surface for the profile UI.

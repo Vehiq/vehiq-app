@@ -11,7 +11,6 @@ from pydantic import BaseModel, Field
 
 from auth_utils import get_current_user
 from db_helper import get_db
-from plan_limits import is_admin_user
 from rate_guard import rate_limit
 from routers.business import (
     PUBLIC_BIZ_Q, PUBLIC_FIELDS, _get_business_for_user, _viewer, is_member, verified_business_for_user,
@@ -151,7 +150,8 @@ async def my_business_overview(user=Depends(get_current_user)):
     db = get_db()
     entries = await db.service_entries.count_documents({"business_id": biz["id"]})
     return {"stats": await stats_30d(db, biz["id"]), "checklist": profile_checklist(biz, entries),
-            "b2b_pricing_visible": await b2b_pricing_visible(db) or is_admin_user(user),
+            # Paczka 16 B8: the switch alone decides — admins see the same "testing phase" panel as businesses.
+            "b2b_pricing_visible": await b2b_pricing_visible(db),
             "pricing_hidden_for_businesses": not await b2b_pricing_visible(db)}
 
 

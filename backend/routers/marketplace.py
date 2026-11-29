@@ -191,12 +191,14 @@ class PartFit(BaseModel):
     model: str = Field(min_length=1, max_length=60)
     year_from: Optional[int] = Field(default=None, ge=1900, le=2100)
     year_to: Optional[int] = Field(default=None, ge=1900, le=2100)
+    engine: Optional[str] = Field(default=None, max_length=30)  # Paczka 16 B7, e.g. 2.0 TFSI / OM602
     other_model: bool = False
 
 
 class PartDetails(BaseModel):
     """Iter 54b — part-listing fields (type='parts'). Paczka 14: fits[] builds the catalogue tree."""
     fits: Optional[List[PartFit]] = None
+    name: Optional[str] = Field(default=None, max_length=80)  # Paczka 16 B7: what the part is
     part_category: Optional[str] = None      # engine | transmission | ...
     part_subcategory: Optional[str] = None
     part_condition: Optional[str] = None     # new | used | refurbished

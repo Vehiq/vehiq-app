@@ -4,11 +4,13 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { KeyRound, CheckCircle2, Circle, Plus, ExternalLink } from "lucide-react";
 import api from "@/lib/api";
+import { FreeBetaNotice } from "@/components/BusinessLanding";
 import { useAuth } from "@/contexts/AuthContext";
 import { trackEvent } from "@/hooks/usePageTracking";
 import BusinessProfileForm from "@/components/BusinessProfileForm";
 import { SERVICE_TYPE_KEYS, serviceTypeLabel } from "@/lib/labels";
 import { useUnits } from "@/lib/units";
+import DateInput from "@/components/DateInput";
 
 const TABS = ["overview", "profile", "cars", "entries"];
 
@@ -70,7 +72,7 @@ function Overview({ ov, biz }) {
           <div key={k} className={`text-sm inline-flex items-center gap-2 w-full ${done ? "text-emerald-400" : "text-vehiq-muted"}`} data-testid={`dash-ck-${k}`}>{done ? <CheckCircle2 size={14} /> : <Circle size={14} />} {t(`bizp.dash.ck.${k}`)}</div>
         ))}
       </div>
-      {ov.b2b_pricing_visible && <PlanFrame biz={biz} hiddenForBiz={ov.pricing_hidden_for_businesses} />}
+      {ov.b2b_pricing_visible ? <PlanFrame biz={biz} hiddenForBiz={false} /> : <FreeBetaNotice />}
     </div>
   );
 }
@@ -146,7 +148,7 @@ function QuickEntry({ vehicle, onDone }) {
         <select value={f.service_type} onChange={(e) => setF({ ...f, service_type: e.target.value })} className="vehiq-input" data-testid="dash-entry-type">
           {SERVICE_TYPE_KEYS.map((k) => <option key={k} value={k}>{serviceTypeLabel(k, i18n.language)}</option>)}
         </select>
-        <input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} className="vehiq-input" required data-testid="dash-entry-date" />
+        <DateInput value={f.date} onChange={(v) => setF({ ...f, date: v })} className="vehiq-input" required testId="dash-entry-date" />
         <input type="number" inputMode="numeric" min={0} placeholder={t("bizp.dash.mileage")} value={f.mileage} onChange={(e) => setF({ ...f, mileage: e.target.value })} className="vehiq-input" data-testid="dash-entry-mileage" />
       </div>
       <input placeholder={t("bizp.dash.note")} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} className="vehiq-input w-full" data-testid="dash-entry-note" />

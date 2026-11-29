@@ -7,9 +7,10 @@ import { RichTextEditor } from "@/components/RichTextEditor";
 import { MoneyInput } from "@/components/MoneyInput";
 import api from "@/lib/api";
 import { useUnits } from "@/lib/units";
-import { serviceTypeLabel, normalizeServiceType, SERVICE_TYPE_KEYS } from "@/lib/labels";
+import { serviceTypeLabel, normalizeServiceType, SERVICE_TYPE_KEYS, PURCHASE_TYPE_KEYS } from "@/lib/labels";
 import { toast } from "sonner";
 import { trackEvent } from "@/hooks/usePageTracking";
+import DateInput from "@/components/DateInput";
 
 // Paczka 14 B5/B10: year-grouped timeline (purchase → entries → sale), filter, summary, PDF export (owner only).
 export default function HistoryTab({ vehicle, isOwner = true }) {
@@ -19,7 +20,6 @@ export default function HistoryTab({ vehicle, isOwner = true }) {
   const [showForm, setShowForm] = useState(false);
   const [showShare, setShowShare] = useState(false);
   const [editing, setEditing] = useState(null);
-  const [pdfCosts, setPdfCosts] = useState(false);
 
   const load = () => {
     api.get(`/vehicles/${vehicle.id}/timeline`)
@@ -35,8 +35,9 @@ export default function HistoryTab({ vehicle, isOwner = true }) {
   };
   const downloadPdf = async () => {
     const { exportServicePdf } = await import("@/lib/pdfExport");
-    exportServicePdf({ vehicle, events: data.events, milestones: data.milestones, units: U.units, lang: U.lang, showCosts: pdfCosts });
-    trackEvent("history_pdf_downloaded", { with_costs: pdfCosts });
+    try { await exportServicePdf({ vehicle, events: data.events, milestones: data.milestones, units: U.units, lang: U.lang }); }
+    catch { toast.error(t("common.error")); return; }
+    trackEvent("history_pdf_downloaded");
   };
 
   const actions = (ev) => {
@@ -66,9 +67,6 @@ export default function HistoryTab({ vehicle, isOwner = true }) {
       {isOwner && data && (
         <div className="flex items-center gap-3 flex-wrap text-xs" data-testid="history-pdf">
           <button type="button" onClick={downloadPdf} className="vehiq-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs" data-testid="history-pdf-btn"><FileDown size={12} /> {t("timeline.pdf")}</button>
-          <label className="inline-flex items-center gap-2 text-vehiq-muted cursor-pointer">
-            <input type="checkbox" checked={pdfCosts} onChange={(e) => setPdfCosts(e.target.checked)} className="accent-vehiq-gold" data-testid="history-pdf-costs" /> {t("timeline.pdfCosts")}
-          </label>
         </div>
       )}
       {isOwner && showForm && <AddEntryForm vehicleId={vehicle.id} odometerUnit={vehicle.odometer_unit} onDone={() => { setShowForm(false); load(); }} />}
@@ -86,7 +84,7 @@ export function AddEntryForm({ vehicleId, odometerUnit, onDone, initial = null, 
   const U = useUnits({ odometer_unit: odometerUnit });
   const base = initial || preset;
   const [form, setForm] = useState({
-    service_type: base ? (SERVICE_TYPE_KEYS.includes(normalizeServiceType(base.type)) ? normalizeServiceType(base.type) : "other") : "oil_change",
+    service_type: base ? ([...SERVICE_TYPE_KEYS, ...PURCHASE_TYPE_KEYS].includes(normalizeServiceType(base.type)) ? normalizeServiceType(base.type) : "other") : "oil_change",
     date: (base?.date || new Date().toISOString()).slice(0, 10),
     mileage: base?.mileage != null ? U.fromKm(base.mileage) : "",
     notes: base?.notes || "",
@@ -121,9 +119,10 @@ export function AddEntryForm({ vehicleId, odometerUnit, onDone, initial = null, 
     <form onSubmit={submit} className="rounded-lg border border-vehiq-border bg-vehiq-nav/30 p-4 space-y-3 mt-2" data-testid={initial ? "history-edit-entry-form" : "history-add-entry-form"}>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <select value={form.service_type} onChange={(e) => setForm({ ...form, service_type: e.target.value })} className="vehiq-input text-sm" data-testid="history-add-type">
-          {SERVICE_TYPE_KEYS.map((k) => (<option key={k} value={k}>{serviceTypeLabel(k, U.lang)}</option>))}
+          <optgroup label={t("timeline.filters.service")}>{SERVICE_TYPE_KEYS.map((k) => (<option key={k} value={k}>{serviceTypeLabel(k, U.lang)}</option>))}</optgroup>
+          <optgroup label={t("timeline.filters.purchase")}>{PURCHASE_TYPE_KEYS.map((k) => (<option key={k} value={k}>{serviceTypeLabel(k, U.lang)}</option>))}</optgroup>
         </select>
-        <input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} className="vehiq-input text-sm" data-testid="history-add-date" required />
+        <DateInput value={form.date} onChange={(v) => setForm({ ...form, date: v })} className="vehiq-input text-sm w-full" testId="history-add-date" required />
         <input type="number" inputMode="numeric" min={0} placeholder={t("timeline.mileagePh", { unit: U.unit })} value={form.mileage} onChange={(e) => setForm({ ...form, mileage: e.target.value })} className="vehiq-input text-sm" data-testid="history-add-mileage" />
         <MoneyInput amount={form.cost} currency={form.currency} onAmount={(v) => setForm({ ...form, cost: v })} onCurrency={(c) => setForm({ ...form, currency: c })} placeholder={t("timeline.costPh")} testId="history-add-cost" />
       </div>

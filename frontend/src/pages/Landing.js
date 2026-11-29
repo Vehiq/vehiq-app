@@ -89,9 +89,6 @@ export default function Landing() {
 
   const tx = {
     pl: {
-      heroH1: "Nadszedł czas oddzielić motoryzację od chaosu.",
-      heroH1Sub: "Historia serwisowa auta online – za darmo",
-      heroSub: "Uporządkuj swoje pojazdy. Twoje auto wreszcie ma swoje miejsce w sieci.",
       heroJoin: "Dołącz do pierwszych 100 kierowców którzy budują Sharago razem z nami.",
       tryDemo: "Zobacz demo",
       register: "Wypróbuj za darmo",
@@ -116,8 +113,6 @@ export default function Landing() {
       navForWorkshops: "Dla warsztatów",
     },
     en: {
-      heroH1: "Time to separate your cars from the noise.",
-      heroSub: "Organise your vehicles. Your car finally has its place online.",
       heroJoin: "Join the first 100 drivers building Sharago together with us.",
       tryDemo: "See the demo",
       register: "Try for free",
@@ -177,13 +172,13 @@ export default function Landing() {
         <div className="max-w-3xl mx-auto px-6 pt-16 pb-20 text-center">
           <img src="/logo-stacked.png" alt="Sharago — Wirtualny Garaż" className="h-28 md:h-36 w-auto mx-auto mb-8 object-contain" data-testid="landing-hero-logo" />
           <h1 className="mb-6" data-testid="landing-hero-h1">
-            <span className="block text-4xl sm:text-5xl lg:text-6xl font-semibold leading-tight">{tx.heroH1}</span>
+            <span className="block text-4xl sm:text-5xl lg:text-6xl font-semibold leading-tight">{t("landing.heroH1")}</span>
             {tx.heroH1Sub && (
               <span className="block mt-4 text-lg sm:text-xl font-medium text-vehiq-gold" data-testid="landing-hero-h1-sub">{tx.heroH1Sub}</span>
             )}
           </h1>
           <p className="text-base sm:text-lg text-vehiq-muted max-w-2xl mx-auto mb-4 leading-relaxed">
-            {tx.heroSub}
+            {t("landing.heroSub")}
           </p>
           <p className="text-sm sm:text-base text-vehiq-gold/90 max-w-2xl mx-auto mb-10 leading-relaxed">
             {tx.heroJoin}

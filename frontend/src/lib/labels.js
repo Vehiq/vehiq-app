@@ -5,6 +5,10 @@ export const SERVICE_TYPE_KEYS = [
   "oil_change", "timing_belt", "brake_pads", "brake_discs", "tires",
   "inspection", "insurance", "battery", "suspension", "repair", "modification", "other",
 ];
+// Paczka 16 B4: purchase & paperwork costs (date + amount + currency, mileage optional).
+export const PURCHASE_TYPE_KEYS = [
+  "transport", "excise", "import_duty", "registration_fees", "registration_inspection", "doc_translation", "purchase_insurance", "formal_other",
+];
 
 // Legacy / free-text keys found in the database → canonical type (Paczka 14 B2).
 const TYPE_ALIASES = {
@@ -24,6 +28,7 @@ export const TYPE_GROUPS = {
   repairs: ["brake_pads", "brake_discs", "suspension", "repair"],
   modifications: ["modification"],
   inspections: ["inspection", "insurance"],
+  purchase: PURCHASE_TYPE_KEYS,
 };
 export const groupOfType = (k) => Object.keys(TYPE_GROUPS).find((g) => TYPE_GROUPS[g].includes(normalizeServiceType(k))) || "service";
 

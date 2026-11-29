@@ -11,6 +11,7 @@ import { photoThumb, photoId } from "@/lib/photos";
 import { toast } from "sonner";
 import { ArrowLeft, Upload, X, Star } from "lucide-react";
 import PlateBlurDialog from "@/components/PlateBlurDialog";
+import DateInput from "@/components/DateInput";
 
 // All popular brands. Pinned (Polish market) first, alphabetical rest.
 // "other" is a free-form option translated via i18n.
@@ -269,7 +270,7 @@ export default function VehicleForm({ initial, onSaved }) {
             <MoneyInput amount={form.purchase_price || ""} currency={form.purchase_price_currency} onAmount={(v) => setForm({ ...form, purchase_price: v })} onCurrency={(c) => setForm({ ...form, purchase_price_currency: c })} testId="vf-purchase-price" />
           </Field>
           <Field label={t("vehicle.purchaseDate")}>
-            <input type="date" value={form.purchase_date || ""} onChange={(e) => setForm({ ...form, purchase_date: e.target.value })} className="vehiq-input" data-testid="vf-purchase-date" />
+            <DateInput value={form.purchase_date || ""} onChange={(v) => setForm({ ...form, purchase_date: v })} className="vehiq-input" testId="vf-purchase-date" />
             <div className="text-[11px] text-vehiq-muted mt-1">{t("timeline.purchaseHint")}</div>
           </Field>
           <fieldset className="sm:col-span-2" data-testid="vf-visibility">
@@ -293,7 +294,7 @@ export default function VehicleForm({ initial, onSaved }) {
                 <MoneyInput amount={form.sale_price || ""} currency={form.sale_price_currency} onAmount={(v) => setForm({ ...form, sale_price: v })} onCurrency={(c) => setForm({ ...form, sale_price_currency: c })} testId="vf-sale-price" />
               </Field>
               <Field label={t("vehicle.saleDate")}>
-                <input type="date" value={form.sale_date || ""} onChange={(e) => setForm({ ...form, sale_date: e.target.value })} className="vehiq-input" />
+                <DateInput value={form.sale_date || ""} onChange={(v) => setForm({ ...form, sale_date: v })} className="vehiq-input" testId="vf-sale-date" />
               </Field>
               <Field label={`${t("vehicle.mileageAtSale")} (${U.unit})`}>
                 <input type="number" inputMode="numeric" value={form.mileage_at_sale ?? ""} onChange={(e) => setForm({ ...form, mileage_at_sale: e.target.value })} className="vehiq-input" placeholder={String(form.mileage_current || 0)} data-testid="vf-mileage-at-sale" />

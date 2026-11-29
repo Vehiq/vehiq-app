@@ -4,6 +4,7 @@ import { Check, ChevronDown, ChevronRight, Trash2, ShoppingCart, Package } from 
 import api from "@/lib/api";
 import { toast } from "sonner";
 import { useUnits } from "@/lib/units";
+import DateInput from "@/components/DateInput";
 
 // Paczka 14 B6: one to-do list. Tap the box to advance status; done tasks move to a collapsed section.
 const TYPES = ["modification", "repair", "part"];
@@ -65,7 +66,7 @@ function AddToHistoryModal({ task, vehicle, onClose }) {
         <div className="vehiq-display text-xl text-vehiq-text">{t("project.addToHistory")}</div>
         <input value={title} onChange={(e) => setTitle(e.target.value)} className="vehiq-input w-full" data-testid="project-history-title" />
         <div className="grid grid-cols-2 gap-2">
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="vehiq-input" data-testid="project-history-date" />
+          <DateInput value={date} onChange={setDate} className="vehiq-input" testId="project-history-date" />
           <input type="number" min={0} value={mileage} onChange={(e) => setMileage(e.target.value)} placeholder={t("timeline.mileagePh", { unit: U.unit })} className="vehiq-input" data-testid="project-history-mileage" />
         </div>
         <div className="flex justify-end gap-2">

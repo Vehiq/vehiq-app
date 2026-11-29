@@ -13,11 +13,11 @@ import { useAuth } from "@/contexts/AuthContext";
  */
 
 const BUSINESS_TYPES = [
-  { v: "workshop",   label: "Warsztat",  Icon: Wrench },
-  { v: "dealer",     label: "Komis",     Icon: Store },
-  { v: "detailing",  label: "Detailing", Icon: Sparkles },
-  { v: "towing",     label: "Laweta",    Icon: Truck },
-  { v: "other",      label: "Inne",      Icon: MoreHorizontal },
+  { v: "workshop",   Icon: Wrench },
+  { v: "dealer",     Icon: Store },
+  { v: "detailing",  Icon: Sparkles },
+  { v: "towing",     Icon: Truck },
+  { v: "other",      Icon: MoreHorizontal },
 ];
 
 export default function BusinessRegister() {
@@ -92,7 +92,7 @@ export default function BusinessRegister() {
         <div>
           <label className="vehiq-overline mb-2 block">{t("bizReg.type")}</label>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-            {BUSINESS_TYPES.map(({ v, label, Icon }) => {
+            {BUSINESS_TYPES.map(({ v, Icon }) => {
               const on = form.type === v;
               return (
                 <button
@@ -105,7 +105,7 @@ export default function BusinessRegister() {
                   data-testid={`business-type-${v}`}
                 >
                   <Icon size={16} />
-                  {label}
+                  {t(`bizReg.types.${v}`)}
                 </button>
               );
             })}

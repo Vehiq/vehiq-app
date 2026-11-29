@@ -78,11 +78,12 @@ export default function Forum() {
         </div>
       </form>
 
-      <div className="flex flex-wrap gap-2">
+      {/* Paczka 16 B6: one even row (desktop) / horizontal scroll strip (phone), like the vehicle tabs. */}
+      <div className="flex gap-1 overflow-x-auto no-scrollbar -mx-1 px-1 border-b border-vehiq-border" role="tablist" data-testid="forum-tabs">
         {CATS.map(c => (
-          <button key={c} onClick={() => { setCat(c); const n=new URLSearchParams(params); if (c==="all") n.delete("category"); else n.set("category", c); setParams(n, {replace:true}); load(c, make, model); }} data-testid={`forum-cat-${c}`}
-            className={`px-4 py-2 rounded-md text-sm uppercase tracking-wider transition-colors ${
-              cat === c ? "bg-vehiq-gold text-vehiq-bg" : "bg-vehiq-card text-vehiq-muted hover:text-vehiq-text border border-vehiq-border"
+          <button key={c} type="button" role="tab" aria-selected={cat === c} onClick={() => { setCat(c); const n=new URLSearchParams(params); if (c==="all") n.delete("category"); else n.set("category", c); setParams(n, {replace:true}); load(c, make, model); }} data-testid={`forum-cat-${c}`}
+            className={`shrink-0 whitespace-nowrap h-11 px-4 text-sm border-b-2 -mb-px transition-colors ${
+              cat === c ? "border-vehiq-gold text-vehiq-gold font-medium" : "border-transparent text-vehiq-muted hover:text-vehiq-text"
             }`}>{t(`forum.categories.${c}`)}</button>
         ))}
       </div>

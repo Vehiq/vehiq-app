@@ -19,6 +19,7 @@ import FuelTab from "./vehicle-tabs/FuelTab";
 import PLTab from "./vehicle-tabs/PLTab";
 import AITab from "./vehicle-tabs/AITab";
 import Confetti from "@/components/Confetti";
+import DateInput from "@/components/DateInput";
 
 const TABS = [
   { id: "overview", key: "vehicle.tabs.overview" },
@@ -259,7 +260,7 @@ function VehicleActionsRow({ vehicle, isActive, hasActiveListing, onSell, onMark
       )}
       <ShareMenu vehicle={vehicle} reload={reload} />
       <button onClick={onPrintQr} className="vehiq-btn-secondary inline-flex items-center gap-2" data-testid="vehicle-print-qr-btn" title={t("ui.printQrHint")}>
-        <QrCode size={14} /> Drukuj QR
+        <QrCode size={14} /> {t("qr.printQr")}
       </button>
       <button onClick={onEdit} className="vehiq-btn-secondary inline-flex items-center gap-2" data-testid="vehicle-edit-btn"><Edit2 size={14} /> {t("common.edit")}</button>
       <button onClick={onDelete} className="vehiq-btn-secondary inline-flex items-center gap-2 !border-red-500/40 !text-red-400 hover:!bg-red-500/10" data-testid="vehicle-delete-btn"><Trash2 size={14} /> {t("common.delete")}</button>
@@ -420,7 +421,7 @@ function MarkSoldModal({ vehicle, onClose, onSold }) {
           </div>
           <div>
             <label className="vehiq-overline mb-1 block">{t("sell.saleDate")}</label>
-            <input type="date" value={saleDate} onChange={(e) => setSaleDate(e.target.value)} className="vehiq-input py-2.5" data-testid="mark-sold-date" />
+            <DateInput value={saleDate} onChange={setSaleDate} className="vehiq-input py-2.5" testId="mark-sold-date" />
           </div>
           <label className="flex items-start gap-2 text-sm text-vehiq-text cursor-pointer" data-testid="mark-sold-add-entry">
             <input type="checkbox" checked={addEntry} onChange={(e) => setAddEntry(e.target.checked)} className="accent-vehiq-gold mt-1" data-testid="mark-sold-add-entry-checkbox" />

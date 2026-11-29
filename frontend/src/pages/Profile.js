@@ -233,6 +233,16 @@ export default function Profile() {
         </div>
       </div>
 
+      {/* Paczka 16 B3: marketplace country scope */}
+      <div className="vehiq-card p-6" data-testid="profile-foreign-listings">
+        <label className="flex items-start gap-3 cursor-pointer">
+          <input type="checkbox" checked={!!user?.show_foreign_listings} className="accent-vehiq-gold w-4 h-4 mt-0.5"
+            onChange={async (e) => { try { await updateProfile({ show_foreign_listings: e.target.checked }); toast.success(t("common.saved")); } catch { toast.error(t("common.error")); } }}
+            data-testid="profile-foreign-listings-toggle" />
+          <span><span className="text-sm text-vehiq-text block">{t("mp.showForeign")}</span><span className="text-xs text-vehiq-muted">{t("mp.showForeignHint")}</span></span>
+        </label>
+      </div>
+
       {stats && (
         <div className="vehiq-card p-6 space-y-3">
           <div className="vehiq-overline">{t("stats.lifetime")}</div>

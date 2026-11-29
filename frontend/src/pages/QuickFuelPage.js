@@ -6,6 +6,7 @@ import { CurrencySelect } from "@/components/MoneyInput";
 import api, { apiErrorMessage } from "@/lib/api";
 import { toast } from "sonner";
 import { Fuel, ArrowLeft, CheckCircle2 } from "lucide-react";
+import DateInput from "@/components/DateInput";
 
 /**
  * QuickFuelPage (Iter 50) — fuel-cap QR sticker landing.
@@ -148,13 +149,7 @@ export default function QuickFuelPage() {
       <form onSubmit={submit} className="rounded-lg border border-vehiq-border bg-vehiq-card p-4 space-y-3" data-testid="quickfuel-form">
         <div>
           <label className="vehiq-overline mb-1 block">{t("quickFuel.date")}</label>
-          <input
-            type="date" required
-            value={form.date}
-            onChange={(e) => setForm({ ...form, date: e.target.value })}
-            className="vehiq-input"
-            data-testid="quickfuel-date"
-          />
+          <DateInput required value={form.date} onChange={(v) => setForm({ ...form, date: v })} className="vehiq-input" testId="quickfuel-date" />
         </div>
         <div>
           <label className="vehiq-overline mb-1 block">{t("timeline.mileagePh", { unit: U.unit })}</label>

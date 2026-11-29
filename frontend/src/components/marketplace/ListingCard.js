@@ -1,3 +1,4 @@
+import { userCountry, countryFlag } from "@/lib/catalog";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { MapPin } from "lucide-react";
@@ -34,7 +35,7 @@ export function ListingCard({ l, eager }) {
         <div className="text-vehiq-gold font-medium text-sm sm:text-base" data-testid="mp-card-price">{U.money(l.price, l.currency, { dp: 0 })}</div>
         <KeyFacts l={l} />
         <div className="text-[10px] text-vehiq-muted inline-flex items-center gap-1 line-clamp-1" data-testid="mp-card-place">
-          <MapPin size={10} /> {l.location || "—"}{l.country ? ` · ${t(`mp.countries.${l.country}`, { defaultValue: l.country })}` : ""}
+          <MapPin size={10} /> {l.location || "—"}{l.country && l.country !== userCountry(U.lang) ? <span className="ml-1" title={t(`mp.countries.${l.country}`, { defaultValue: l.country })} data-testid={`listing-flag-${l.id}`}>{countryFlag(l.country)} {l.country}</span> : null}
         </div>
       </div>
     </Link>

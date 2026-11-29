@@ -8,8 +8,8 @@ export const DEFAULT_OG_IMAGE_EN = "https://sharago.com/og-image-en.jpg";
 
 export const SEO_PL = {
   [ROUTES.home]: {
-    title: "Sharago – historia serwisowa auta i przypomnienia o przeglądzie",
-    description: "Wirtualny garaż: zapisuj serwisy, ustaw przypomnienia o przeglądzie i OC, pokaż historię przy sprzedaży. Za darmo.",
+    title: "Sharago – Buduj. Naprawiaj. Sprzedawaj. Historia zostaje.",
+    description: "Twój darmowy garaż online – historia serwisowa, przypomnienia o przeglądzie i OC oraz giełda dla ludzi od aut.",
   },
   [ROUTES.blog]: {
     title: "Blog Sharago – porady dla kierowców",
@@ -39,8 +39,8 @@ export const SEO_PL = {
 
 export const SEO_EN = {
   [ROUTES.home]: {
-    title: "Sharago – your car's service history and MOT reminders",
-    description: "Your virtual garage: log every service, get reminders for MOT, inspection and insurance, and show the full history when you sell. Free.",
+    title: "Sharago – Build it. Fix it. Sell it. Keep the story.",
+    description: "Your free online garage – service history, MOT & insurance reminders and a marketplace for car people.",
   },
   [ROUTES.blog]: {
     title: "Sharago Blog – tips for drivers",

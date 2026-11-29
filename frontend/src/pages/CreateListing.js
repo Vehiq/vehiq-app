@@ -107,6 +107,7 @@ export default function CreateListing() {
           rental: data.rental || f.rental,
           service: data.service || f.service,
           part: data.part ? { ...data.part, category14: data.part.part_category } : f.part,
+          title_manual: true,
           promo_consent: !!data.promo_consent,
         }));
       })
@@ -332,7 +333,8 @@ export default function CreateListing() {
         const pr = form.part || {};
         payload.part = {
           part_category: pr.category14 || pr.part_category || null,
-          fits: (pr.fits || []).filter((x) => x.make && (x.model || x.other_model)).map((x) => ({ ...x, model: x.other_model ? "other" : x.model, year_from: x.year_from ? parseInt(x.year_from) : null, year_to: x.year_to ? parseInt(x.year_to) : null })),
+          fits: (pr.fits || []).filter((x) => x.make && (x.model || x.other_model)).map((x) => ({ ...x, model: x.other_model ? "other" : x.model, year_from: x.year_from ? parseInt(x.year_from) : null, year_to: x.year_to ? parseInt(x.year_to) : null, engine: (x.engine || "").trim().slice(0, 30) || null })),
+          name: (pr.name || "").trim() || null,
           part_subcategory: form.parts_subcategory || null,
           part_condition: pr.part_condition || null,
           part_make: s(pr.part_make) || null,
@@ -521,7 +523,10 @@ export default function CreateListing() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="vehiq-overline mb-2 block">{t("marketplace.title_field")}</label>
-            <input required value={form.title} onChange={(e) => setForm({...form, title: e.target.value})} className="vehiq-input" data-testid="listing-title" />
+            <input required value={form.title} onChange={(e) => setForm({...form, title: e.target.value, title_manual: form.type === "parts" ? true : form.title_manual})} className="vehiq-input" data-testid="listing-title" />
+            {form.type === "parts" && form.title_manual && (
+              <button type="button" onClick={() => setForm({ ...form, title_manual: false })} className="text-xs text-vehiq-gold mt-1" data-testid="listing-title-restore">{t("mp.titleRestore")}</button>
+            )}
           </div>
         </div>
 

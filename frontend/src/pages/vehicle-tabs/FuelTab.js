@@ -6,6 +6,7 @@ import { Plus, X, Fuel, Trash2, QrCode } from "lucide-react";
 import PrintQrDialog from "@/components/PrintQrDialog";
 import { useUnits, KM_PER_MILE } from "@/lib/units";
 import { CurrencySelect } from "@/components/MoneyInput";
+import DateInput from "@/components/DateInput";
 
 /**
  * FuelTab (Iter 50) — fuel log dashboard.
@@ -66,7 +67,7 @@ function AddFuelForm({ vehicleId, odometerUnit, lastLog, onDone, onCancel }) {
         <button type="button" onClick={onCancel} className="text-vehiq-muted hover:text-vehiq-text"><X size={14} /></button>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} className="vehiq-input text-sm" data-testid="fuel-date" required />
+        <DateInput value={form.date} onChange={(v) => setForm({ ...form, date: v })} className="vehiq-input text-sm w-full" testId="fuel-date" required />
         <input type="number" inputMode="numeric" min={0} placeholder={t("timeline.mileagePh", { unit: U.unit })} value={form.mileage} onChange={(e) => setForm({ ...form, mileage: e.target.value })} className="vehiq-input text-sm" data-testid="fuel-mileage" />
         <input type="number" inputMode="decimal" step="0.01" min={0} placeholder={t("fuel.litres")} value={form.liters} onChange={(e) => setForm({ ...form, liters: e.target.value })} className="vehiq-input text-sm" data-testid="fuel-liters" required />
         <div className="flex gap-2">

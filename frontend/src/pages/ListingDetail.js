@@ -7,6 +7,7 @@ import { ArrowLeft, Send, Flag, ShieldAlert, Building2, User as UserIcon, Calend
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { useUnits } from "@/lib/units";
+import { userCountry, countryFlag } from "@/lib/catalog";
 
 export default function ListingDetail() {
   const { t } = useTranslation();
@@ -52,6 +53,11 @@ export default function ListingDetail() {
       <button onClick={() => navigate(-1)} className="text-sm text-vehiq-muted hover:text-vehiq-gold inline-flex items-center gap-1">
         <ArrowLeft size={14}/> {t("common.back")}
       </button>
+      {listing.country && listing.country !== userCountry(U.lang) && (
+        <div className="vehiq-card p-4 border-l-2 border-l-vehiq-gold text-sm text-vehiq-text flex gap-3" data-testid="listing-foreign-notice">
+          <span className="text-lg leading-none">{countryFlag(listing.country)}</span><span>{t("mp.foreignNotice")}</span>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-4">
@@ -83,6 +89,16 @@ export default function ListingDetail() {
               </div>
             )}
             <div className="text-vehiq-text mt-6 whitespace-pre-wrap">{listing.description || "—"}</div>
+            {listing.part?.fits?.length > 0 && (
+              <div className="mt-4" data-testid="listing-fits-list">
+                <div className="vehiq-overline mb-1">{t("mp.fitsAll")}</div>
+                <ul className="text-sm text-vehiq-text list-disc pl-5 space-y-0.5">
+                  {listing.part.fits.map((f, i) => (
+                    <li key={i}>{[f.make, f.model === "other" ? t("mp.otherModel") : f.model, [f.year_from, f.year_to].filter(Boolean).join("–"), f.engine].filter(Boolean).join(" – ")}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
 
           {(listing.category === "rental_car" || listing.category === "rental_garage") && listing.rental && (

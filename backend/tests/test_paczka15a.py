@@ -197,3 +197,29 @@ def test_p16_reminder_edit_delete_and_service_rule():
     assert requests.delete(f"{API}/service/reminder-rules/{vid}/oil_change", headers=u["h"], timeout=15).status_code == 200
     assert st() == []
     requests.delete(f"{API}/vehicles/{vid}", headers=u["h"], timeout=15)
+
+
+def test_p16_profile_foreign_flag_and_part_engine_name():
+    u = make_user("test_p16")
+    assert requests.get(f"{API}/auth/me", headers=u["h"], timeout=15).json()["show_foreign_listings"] is False
+    r = requests.put(f"{API}/auth/me", headers=u["h"], timeout=15, json={"show_foreign_listings": True})
+    assert r.json()["show_foreign_listings"] is True
+    r = requests.post(f"{API}/marketplace/listings", headers=u["h"], timeout=15, json={
+        "type": "parts", "title": "Audi – A4 B7 – 2004–2008 – 2.0 TFSI – Hamulce: klocki hamulcowe przód – nowe", "description": "x", "price": 200,
+        "location": "Kraków", "part": {"part_category": "brakes", "name": "klocki hamulcowe przód", "part_condition": "new",
+                                       "fits": [{"make": "Audi", "model": "A4 B7", "year_from": 2004, "year_to": 2008, "engine": "2.0 TFSI"}]}})
+    assert r.status_code in (200, 201), r.text
+    lst = requests.get(f"{API}/marketplace/listings/{r.json()['id']}", timeout=15).json()
+    assert lst["part"]["fits"][0]["engine"] == "2.0 TFSI" and lst["part"]["name"] == "klocki hamulcowe przód"
+    found = requests.get(f"{API}/marketplace/listings", params={"type": "part", "q": "2.0 TFSI"}, timeout=15).json()
+    assert r.json()["id"] in [i["id"] for i in found["items"]]
+    assert requests.post(f"{API}/marketplace/listings", headers=u["h"], timeout=15, json={
+        "type": "parts", "title": "x", "price": 1, "location": "K", "part": {"part_category": "brakes", "fits": [{"make": "Audi", "model": "A4", "engine": "x" * 31}]}}).status_code == 422
+    DB.listings.delete_one({"id": r.json()["id"]})
+
+
+def test_p16_business_overview_hides_pricing_for_admin_too():
+    import inspect
+    from routers import business_geo
+    src = inspect.getsource(business_geo)
+    assert '"b2b_pricing_visible": await b2b_pricing_visible(db),' in src and "is_admin_user(user)" not in src

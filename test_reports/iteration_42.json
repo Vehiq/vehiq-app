@@ -1,0 +1,34 @@
+{
+  "summary": "PACZKA 16A browser retest of A1, A2 and A3 on the production build (vite preview). All three pass. A1: 12 real email/password logins went from /login to /garage with ONE click on login-submit in a new context each time: 5 at 360x740, 5 at 1920x800, plus a stale garbage sharago_token at each size. Each took about 0.4-0.55 s. In the stale run, /auth/refresh and /auth/me returned 401 first, then login gave 200 and the page went to /garage. Demo login (login-demo-button) worked with one click at 1920 and at 360 and went to /garage. The Google button goes to /api/auth/google?next=%2Fgarage&origin=... (not completed). A2: created TESTA2Zonda TEST_A2model, added a due date of 15.12.2026 and a history entry, and confirmed the reminder showed in the garage reminders strip. Deleting it went to /garage in 0.13 s with the toast 'Pojazd usunięty'. The car was gone from the garage grid, from /search?q=TESTA2Zonda ('Brak wyników') and from the reminders strip. Opening the old /garage/<id> showed public-status-not-found 'Ten pojazd nie jest już dostępny' in 0.18 s, both by in-app navigation and by full reload. The database shows the vehicle doc, its reminders and its references in all collections purged. Photo upload and the marketplace listing (both optional) were skipped. A3 on f9d17048: added 10.12.2026, edited it to 20.12.2026 (saved), deleted it after the confirm dialog ('Usunąć to przypomnienie? Nie wyślemy już maili o tym terminie.'), and it was still gone after reload. reminder-strip-delete on /garage works the same, also after reload. EN: labels DUE DATES / MOT / Insurance / Road tax (VED) / Add date, placeholder DD/MM/YYYY, date shown as 21/12/2026, aria-labels Edit/Delete/Save/Cancel, confirm text 'Delete this reminder? We won't send any more e-mails about it.' Edit in EN saved correctly.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/dashboard (activity_log)", "issue": "After a vehicle is deleted, the Recent Activity feed still shows 'Dodano pojazd TESTA2Zonda TEST_A2model' (activity_log entry action=vehicle.create target_id=<deleted id>). No vehicle.delete entry is logged. This is cosmetic, but a user may read it as the car still existing. Fix: purge activity_log rows for the vehicle, or log a 'vehicle.delete' entry, in delete_vehicle."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "VehicleProfile overview actions", "issue": "The 'Drukuj QR' button label is hardcoded Polish (VehicleProfile.js:262) and stays Polish in EN mode", "selector": "VehicleProfile.js line 262", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Garage reminders strip (EN)", "issues": ["The days badge shows '22D' because the class is uppercase. In EN, '22d' or '22 days' would read better (cosmetic)."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Optional: in delete_vehicle, clean up or annotate the activity_log entries for the deleted vehicle so the Recent Activity feed does not list a car that no longer exists",
+    "Optional: translate the hardcoded 'Drukuj QR' label in VehicleProfile.js:262"
+  ],
+  "critical_code_review_comments": [
+    "The slowapi limit of 5/minute per IP on /auth/login is shared by everyone behind the same NAT or ingress IP. During testing, 6 logins in a row returned 429 and the page stayed on /login. That is expected limiter behaviour, not the A1 bug, but on production a busy shared IP (office, mobile carrier CGNAT) could hit it. Check that the 429 toast text is clear to users.",
+    "On mobile (390) the language switcher is not visible in the header; it is only in the drawer/footer. This is expected, noted only for test-writers."
+  ],
+  "updated_files": ["/app/test_reports/iteration_42.json"],
+  "success_rate": {"backend": "not tested (frontend-only request)", "frontend": "100% (A1, A2, A3 all pass)"},
+  "seed_data_creation": "Created and then deleted the vehicle TESTA2Zonda TEST_A2model (id 9eb1a5e8-08d6-476b-8579-64eb159a3fe2), which is purged from the DB. Created 4 temporary reminders on f9d17048 and deleted all of them (0 left). The smoke user's UI language was switched to EN and back to PL through the switcher.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "/auth/login is limited by slowapi to 5/minute per IP. Space login runs at least 13 s apart or you get 429 and the page stays on /login, which looks like the A1 bug but is not. On the logged-in user, the profile field user.language overrides localStorage sharago_lang. To switch to EN, use [data-testid=language-switcher-button]:visible then lang-option-en at desktop; on mobile the switcher is not visible in the header. VehicleForm needs vf-mileage-current (required). The photo input only exists when editing, not on /garage/new. DateInput takes typed digits (e.g. '15122026'), which become 15.12.2026. The garage reminders strip only lists reminders due within 60 days. One leftover activity_log entry 'Dodano pojazd TESTA2Zonda' remains in the smoke user's activity feed (backend does not clean it up).",
+  "rca of the issue": "A1: no longer reproducible; one click goes to /garage on a clean context, with a stale token, and with demo. The only failures came from the slowapi 429 limit (confirmed in the backend log). A2: delete now tombstones the vehicle and redirects immediately (0.13 s); the old URL resolves to 404 and shows PublicStatus not-found instead of loading forever. A3: edit and delete exist in both VehicleTerms and the Garage RemindersStrip, with a localized confirm."
+}

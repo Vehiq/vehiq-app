@@ -1047,7 +1047,8 @@
     "print": "Print",
     "downloadPng": "Download PNG",
     "fuelTitle": "Fuel cap QR code",
-    "printTitle": "Printable QR code"
+    "printTitle": "Printable QR code",
+    "printQr": "Print QR"
   },
   "offers": {
     "title": "Open to offers",
@@ -1056,9 +1057,22 @@
     "emptyDesc": "Nobody has marked their car as open to offers yet."
   },
   "map": {
-    "view": "View listing →",
+    "view": "View",
     "geocoding": "Locating addresses...",
-    "perDay": "day"
+    "perDay": "day",
+    "cat": {
+      "workshop": "Workshop",
+      "dealer": "Dealer",
+      "detailing": "Detailing",
+      "tuning": "Tuning",
+      "rental": "Rental",
+      "tow": "Towing",
+      "track": "Track",
+      "other": "Other",
+      "meet": "Meet",
+      "show": "Show",
+      "rally": "Rally"
+    }
   },
   "blogUi": {
     "ctaGarage": "Create your garage",
@@ -1222,7 +1236,15 @@
     "mot": "MOT",
     "modification": "Modification",
     "purchase": "Car purchased",
-    "sale": "Car sold"
+    "sale": "Car sold",
+    "transport": "Transport",
+    "excise": "Excise duty",
+    "import_duty": "Import duty & VAT",
+    "registration_fees": "DVLA registration",
+    "registration_inspection": "MOT",
+    "doc_translation": "Document translation",
+    "purchase_insurance": "Insurance",
+    "formal_other": "Other fees"
   },
   "history": {
     "edit": "Edit",
@@ -1438,7 +1460,8 @@
       "service": "Service",
       "repairs": "Repairs",
       "modifications": "Modifications",
-      "inspections": "MOT & checks"
+      "inspections": "MOT & checks",
+      "purchase": "Purchase & paperwork"
     },
     "editor": {
       "bold": "Bold",
@@ -1523,7 +1546,7 @@
       "LT": "Lithuania",
       "UA": "Ukraine"
     },
-    "country": "Listing country",
+    "country": "Country",
     "international": "International",
     "phrasePh": "Make, model or part…",
     "maxPrice": "Max price",
@@ -1620,7 +1643,18 @@
     "partSearchPh": "Part name or OEM number",
     "backToCatalog": "Back to the catalogue",
     "partRequired": "Choose a part category and at least one model it fits",
-    "listingLimit": "Active listing limit reached ({{max}})"
+    "listingLimit": "Active listing limit reached ({{max}})",
+    "showForeign": "Show listings from other countries",
+    "showForeignHint": "Off: the marketplace and parts catalogue show your country only. On: all countries, with a flag on each listing.",
+    "allCountries": "All countries",
+    "foreignNotice": "Listing from another country. Sharago is not part of the sale – you deal directly with the seller (transport, paperwork and payment are agreed between you).",
+    "enginePh": "Engine (e.g. 2.0 TFSI)",
+    "andMore": "and more",
+    "titlePreview": "Listing title (automatic)",
+    "titleRestore": "Restore automatic",
+    "partName": "Part name",
+    "partNameHint": "What is the part, e.g. front brake pads",
+    "fitsAll": "Fits"
   },
   "reminders": {
     "overdueMsg": "Last done {{months}} months ago (recommended every {{limit}}).",
@@ -1642,7 +1676,14 @@
     "phone": "Phone",
     "email": "Email *",
     "nip": "Tax ID / VAT number (optional)",
-    "address": "Address (optional)"
+    "address": "Address (optional)",
+    "types": {
+      "workshop": "Workshop",
+      "dealer": "Dealer",
+      "detailing": "Detailing",
+      "towing": "Towing",
+      "other": "Other"
+    }
   },
   "lifecycle": {
     "listingClosed": "Listing has been closed",
@@ -1651,5 +1692,62 @@
     "linkInactive": "Link inactive",
     "regenerate": "Generate a new link",
     "regenerateConfirm": "Generate a new link? The old link will stop working."
+  },
+  "bizland": {
+    "freeBeta": "Testing phase – all business features are free.",
+    "ws": {
+      "badge": "For workshops",
+      "h1a": "Your customers have their service history online.",
+      "h1b": "You get more returning customers.",
+      "lead": "Scan the QR code on your customer's windscreen. Add service entries. The customer sees them instantly — full transparency builds trust and loyalty.",
+      "ctaOpen": "Open workshop dashboard",
+      "ctaRegister": "Register your workshop for free",
+      "note": "No card. No commitment. No time limit.",
+      "how": "How it works",
+      "s1t": "1. Register",
+      "s1b": "Enter your name, town and phone. Takes 60 seconds.",
+      "s2t": "2. Scan the QR",
+      "s2b": "The customer shows the QR code on the windscreen or fuel cap.",
+      "s3t": "3. Add an entry",
+      "s3b": "The entry appears in the vehicle's history right away.",
+      "s4t": "4. Get found",
+      "s4b": "Your workshop appears in Sharago search.",
+      "why": "Why workshops choose Sharago",
+      "b1": "More returning customers — service history builds loyalty",
+      "b2": "Visibility in Sharago's workshop search",
+      "b3": "Zero cost — every feature is free during the testing phase",
+      "b4": "Dashboard with your customers and their service history",
+      "b5": "No commitment — leave whenever you like",
+      "ready": "Ready?",
+      "readyLead": "Sign up without a card. Activated automatically after your first QR scan."
+    },
+    "dl": {
+      "badge": "For dealers",
+      "h1a": "Sell cars with a full service history.",
+      "h1b": "Buyers trust cars with paperwork.",
+      "lead": "Every car on your forecourt gets a Sharago digital service book. Buyers see the full history before they call — more confident customers, shorter sales talks.",
+      "cta": "Register your dealership for free",
+      "note": "No card. No commitment.",
+      "how": "How it works",
+      "s1t": "1. Register",
+      "s1b": "Name, company number, town. Account in 2 minutes.",
+      "s2t": "2. Add cars",
+      "s2b": "Give every car a digital service book.",
+      "s3t": "3. Publish listings",
+      "s3b": "Cars with full history appear on the Marketplace.",
+      "s4t": "4. Sell faster",
+      "s4b": "Transparency = fewer doubts for buyers.",
+      "gain": "What you get",
+      "b1": "A digital service book for every car you sell",
+      "b2": "A 'Verified dealer' badge on your listings",
+      "b3": "Higher conversion — history builds buyer trust",
+      "b4": "Dashboard with your cars and view statistics",
+      "b5": "No commitment — every feature is free during the testing phase",
+      "start": "Start today"
+    }
+  },
+  "landing": {
+    "heroH1": "Build it. Fix it. Sell it. Keep the story.",
+    "heroSub": "Your free online garage – service history, MOT & insurance reminders and a marketplace for car people."
   }
 }

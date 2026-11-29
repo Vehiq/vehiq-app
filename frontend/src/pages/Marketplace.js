@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useAuth } from "@/contexts/AuthContext";
 import api, { apiErrorMessage } from "@/lib/api";
 import { toast } from "sonner";
 import { Plus, MessageCircle, Store, Search, X, Loader2, SlidersHorizontal } from "lucide-react";
@@ -9,7 +10,7 @@ import { SkeletonListingGrid } from "@/components/Skeleton";
 import usePageSeo from "@/hooks/usePageSeo";
 import { ROUTES } from "@/routes/paths";
 import { useUnits } from "@/lib/units";
-import { LISTING_TYPES, COUNTRIES, FUEL_OPTIONS, TRANSMISSIONS, BODY_TYPES, PART_CONDITIONS, PART_CATEGORIES, DOCUMENTS, SORTS, RADII, userCountry } from "@/lib/catalog";
+import { LISTING_TYPES, COUNTRIES, FUEL_OPTIONS, TRANSMISSIONS, BODY_TYPES, PART_CONDITIONS, PART_CATEGORIES, DOCUMENTS, SORTS, RADII, userCountry, countryFlag } from "@/lib/catalog";
 import { ListingCard } from "@/components/marketplace/ListingCard";
 import { PartsCatalog } from "@/components/marketplace/PartsCatalog";
 
@@ -61,8 +62,12 @@ export default function Marketplace() {
   const [params, setParams] = useSearchParams();
   const p = Object.fromEntries(params.entries());
   const type = LISTING_TYPES.includes(p.type) ? p.type : "vehicle";
-  const country = p.country || userCountry(U.lang);
-  const international = p.intl === "1";
+  const { user } = useAuth();
+  // Paczka 16 B3: "show listings from other countries" lives in the profile. Off → viewer's country only;
+  // on → all countries, optional country filter under "More filters".
+  const home = userCountry(U.lang);
+  const international = !!user?.show_foreign_listings && !p.country;
+  const country = user?.show_foreign_listings ? (p.country || home) : home;
   const [form, setForm] = useState(p);
   const [more, setMore] = useState(ADV.some((k) => p[k]));
   const [data, setData] = useState(null);
@@ -93,10 +98,10 @@ export default function Marketplace() {
   };
   const push = (next) => setParams(Object.fromEntries(Object.entries(next).filter(([, v]) => v !== "" && v != null && v !== false)));
   const setF = (k, v) => setForm((f) => ({ ...f, [k]: v }));
-  const tab = (k) => push({ type: k, country: p.country, intl: p.intl });
+  const tab = (k) => push({ type: k, country: p.country });
   const submit = (e) => { e.preventDefault(); push({ ...form, type }); };
   const partPath = { make: p.make, model: p.model, years: p.years, category: p.cat };
-  const setPartPath = (pp) => push({ type: "part", country: p.country, intl: p.intl, make: pp.make, model: pp.model, years: pp.years, cat: pp.category });
+  const setPartPath = (pp) => push({ type: "part", country: p.country, make: pp.make, model: pp.model, years: pp.years, cat: pp.category });
 
   return (
     <div className="space-y-5 animate-fade-in max-w-full overflow-x-hidden" data-testid="marketplace-page">
@@ -118,15 +123,9 @@ export default function Marketplace() {
         ))}
       </div>
       <form onSubmit={submit} className="vehiq-card p-4 space-y-3" data-testid="mp-filters">
-        <div className="grid grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto] gap-3 items-end">
+        <div className="grid grid-cols-2 lg:grid-cols-[2fr_1fr] gap-3 items-end">
           {type !== "part" && <input value={form.q || ""} onChange={(e) => setF("q", e.target.value)} placeholder={t("mp.phrasePh")} className="vehiq-input col-span-2 lg:col-span-1" data-testid="mp-filter-q" />}
-          <select value={form.country || country} onChange={(e) => push({ ...form, type, country: e.target.value })} disabled={international} className="vehiq-input" data-testid="mp-filter-country">
-            {COUNTRIES.map((c) => <option key={c} value={c}>{t(`mp.countries.${c}`)}</option>)}
-          </select>
           {type !== "part" && <input type="number" min={0} value={form.max_price || ""} onChange={(e) => setF("max_price", e.target.value)} placeholder={t("mp.maxPrice")} className="vehiq-input" data-testid="mp-filter-price-max" />}
-          <label className="inline-flex items-center gap-2 text-sm text-vehiq-text h-11 cursor-pointer" data-testid="mp-filter-intl">
-            <input type="checkbox" checked={international} onChange={(e) => push({ ...form, type, intl: e.target.checked ? "1" : "" })} className="accent-vehiq-gold w-4 h-4" data-testid="mp-filter-intl-checkbox" /> {t("mp.international")}
-          </label>
         </div>
         {type !== "part" && (
           <>
@@ -137,6 +136,13 @@ export default function Marketplace() {
                 <button type="submit" className="vehiq-btn-primary inline-flex items-center gap-2" data-testid="mp-search-btn"><Search size={14} /> {t("common.search")}</button>
               </div>
             </div>
+            {more && user?.show_foreign_listings && (
+              <label className="block max-w-xs"><span className="vehiq-overline mb-1 block">{t("mp.country")}</span>
+                <select value={form.country || ""} onChange={(e) => setF("country", e.target.value)} className="vehiq-input w-full" data-testid="mp-filter-country">
+                  <option value="">{t("mp.allCountries")}</option>
+                  {COUNTRIES.map((c) => <option key={c} value={c}>{countryFlag(c)} {t(`mp.countries.${c}`)}</option>)}
+                </select></label>
+            )}
             {more && <MoreFilters type={type} f={form} set={setF} />}
           </>
         )}

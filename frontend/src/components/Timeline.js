@@ -14,8 +14,13 @@ export const FILTERS = ["all", ...Object.keys(TYPE_GROUPS)];
 
 // Build one list: purchase (start) + entries + sale (end). Costs only when showCosts.
 export function buildTimeline(events, milestones) {
-  const out = (events || []).map((e) => ({ ...e, type: normalizeServiceType(e.type) }));
-  if (milestones?.purchase) out.push({ id: "purchase", type: "purchase", milestone: true, ...milestones.purchase });
+  let out = (events || []).map((e) => ({ ...e, type: normalizeServiceType(e.type) }));
+  if (milestones?.purchase) {
+    // Paczka 16 B4: purchase & paperwork costs are grouped under "Car purchased".
+    const children = out.filter((e) => TYPE_GROUPS.purchase.includes(e.type));
+    out = out.filter((e) => !TYPE_GROUPS.purchase.includes(e.type));
+    out.push({ id: "purchase", type: "purchase", milestone: true, children, ...milestones.purchase });
+  }
   if (milestones?.sale) out.push({ id: "sale", type: "sale", milestone: true, ...milestones.sale });
   const rank = (e) => (e.type === "sale" ? 2 : e.type === "purchase" ? 0 : 1);
   return out.sort((a, b) => (b.date || "").localeCompare(a.date || "") || rank(b) - rank(a));
@@ -72,6 +77,16 @@ function TimelineItem({ ev, lang, units, showCosts, renderExtra }) {
           {cost ? <span className="text-xs text-vehiq-gold mt-1" data-testid="timeline-item-cost">{fmtMoney(cost, ev.currency, lang)}</span> : null}
           {ev.business_name && ev.business_verified && <WorkshopStamp name={ev.business_name} slug={ev.business_slug} />}
         </div>
+        {ev.children?.length > 0 && (
+          <ul className="mt-2 space-y-1 border-t border-vehiq-border pt-2" data-testid="timeline-purchase-costs">
+            {ev.children.map((c) => (
+              <li key={c.id} className="flex items-baseline justify-between gap-2 text-xs" data-testid={`timeline-purchase-cost-${c.type}`}>
+                <span className="text-vehiq-text">{c.title || serviceTypeLabel(c.type, lang)} <span className="text-vehiq-muted">· {fmtDate(c.date, lang)}</span></span>
+                {showCosts && c.cost ? <span className="text-vehiq-gold">{fmtMoney(c.cost, c.currency, lang)}</span> : null}
+              </li>
+            ))}
+          </ul>
+        )}
         {ev.edited_at && <div className="text-[10px] text-vehiq-muted mt-1" data-testid="timeline-item-edited">{editedLabel(ev.edited_at, lang)}</div>}
         {renderExtra && renderExtra(ev)}
       </div>
@@ -84,7 +99,9 @@ export function Timeline({ events, milestones, units, showCosts = false, renderE
   const lang = i18n.language?.startsWith("en") ? "en" : "pl";
   const [filter, setFilter] = useState("all");
   const items = useMemo(() => buildTimeline(events, milestones), [events, milestones]);
-  const visible = filter === "all" ? items : items.filter((e) => !e.milestone && groupOfType(e.type) === filter);
+  const visible = filter === "all" ? items
+    : filter === "purchase" ? items.filter((e) => e.type === "purchase" || groupOfType(e.type) === "purchase")
+    : items.filter((e) => !e.milestone && groupOfType(e.type) === filter);
   const years = [];
   visible.forEach((e) => {
     const y = String(e.date || "").slice(0, 4) || "—";

@@ -1050,7 +1050,8 @@
     "print": "Drukuj",
     "downloadPng": "Pobierz PNG",
     "fuelTitle": "Kod QR wlewu paliwa",
-    "printTitle": "Kod QR do druku"
+    "printTitle": "Kod QR do druku",
+    "printQr": "Drukuj QR"
   },
   "offers": {
     "title": "Chętnie odkupię",
@@ -1059,9 +1060,22 @@
     "emptyDesc": "Jeszcze nikt nie zaznaczył swojego auta jako otwarte na oferty."
   },
   "map": {
-    "view": "Zobacz ogłoszenie →",
+    "view": "Zobacz",
     "geocoding": "Geokodowanie adresów...",
-    "perDay": "doba"
+    "perDay": "doba",
+    "cat": {
+      "workshop": "Warsztat",
+      "dealer": "Komis",
+      "detailing": "Detailing",
+      "tuning": "Tuning",
+      "rental": "Wynajem",
+      "tow": "Laweta",
+      "track": "Tor",
+      "other": "Inne",
+      "meet": "Spot",
+      "show": "Wystawa",
+      "rally": "Rajd"
+    }
   },
   "blogUi": {
     "ctaGarage": "Załóż garaż",
@@ -1225,7 +1239,15 @@
     "mot": "Badanie techniczne",
     "modification": "Modyfikacja",
     "purchase": "Zakup auta",
-    "sale": "Sprzedaż auta"
+    "sale": "Sprzedaż auta",
+    "transport": "Transport / laweta",
+    "excise": "Akcyza",
+    "import_duty": "Cło i VAT (import)",
+    "registration_fees": "Opłaty rejestracyjne i tablice",
+    "registration_inspection": "Badanie techniczne przy rejestracji",
+    "doc_translation": "Tłumaczenia dokumentów",
+    "purchase_insurance": "Ubezpieczenie",
+    "formal_other": "Inne koszty formalne"
   },
   "history": {
     "edit": "Edytuj",
@@ -1445,7 +1467,8 @@
       "service": "Serwis",
       "repairs": "Naprawy",
       "modifications": "Modyfikacje",
-      "inspections": "Przeglądy"
+      "inspections": "Przeglądy",
+      "purchase": "Zakup i formalności"
     },
     "editor": {
       "bold": "Pogrubienie",
@@ -1530,7 +1553,7 @@
       "LT": "Litwa",
       "UA": "Ukraina"
     },
-    "country": "Kraj ogłoszenia",
+    "country": "Kraj",
     "international": "Międzynarodowo",
     "phrasePh": "Marka, model lub część…",
     "maxPrice": "Cena do",
@@ -1627,7 +1650,18 @@
     "partSearchPh": "Nazwa części lub numer OEM",
     "backToCatalog": "Wróć do katalogu",
     "partRequired": "Wybierz kategorię części i co najmniej jeden model, do którego pasuje",
-    "listingLimit": "Osiągnięto limit aktywnych ogłoszeń ({{max}})"
+    "listingLimit": "Osiągnięto limit aktywnych ogłoszeń ({{max}})",
+    "showForeign": "Pokazuj ogłoszenia z innych krajów",
+    "showForeignHint": "Wyłączone: giełda i katalog części pokazują tylko Twój kraj. Włączone: wszystkie kraje, z flagą przy ogłoszeniu.",
+    "allCountries": "Wszystkie kraje",
+    "foreignNotice": "Ogłoszenie z innego kraju. Sharago nie bierze udziału w sprzedaży – kontaktujesz się bezpośrednio ze sprzedającym (transport, formalności i płatność ustalacie między sobą).",
+    "enginePh": "Silnik (np. 2.0 TFSI)",
+    "andMore": "i inne",
+    "titlePreview": "Tytuł ogłoszenia (automatyczny)",
+    "titleRestore": "Przywróć automatyczny",
+    "partName": "Nazwa części",
+    "partNameHint": "Wpisz, co to za część, np. klocki hamulcowe przód",
+    "fitsAll": "Pasuje do"
   },
   "reminders": {
     "overdueMsg": "Ostatnia usługa {{months}} mies. temu (zalecana co {{limit}}).",
@@ -1649,7 +1683,14 @@
     "phone": "Telefon",
     "email": "E-mail *",
     "nip": "NIP (opcjonalnie)",
-    "address": "Adres (opcjonalnie)"
+    "address": "Adres (opcjonalnie)",
+    "types": {
+      "workshop": "Warsztat",
+      "dealer": "Komis",
+      "detailing": "Detailing",
+      "towing": "Laweta",
+      "other": "Inne"
+    }
   },
   "lifecycle": {
     "listingClosed": "Ogłoszenie zostało zakończone",
@@ -1658,5 +1699,62 @@
     "linkInactive": "Link nieaktywny",
     "regenerate": "Wygeneruj nowy link",
     "regenerateConfirm": "Wygenerować nowy link? Stary link przestanie działać."
+  },
+  "bizland": {
+    "freeBeta": "Faza testów – wszystkie funkcje dla firm są bezpłatne.",
+    "ws": {
+      "badge": "Dla warsztatów",
+      "h1a": "Twoi klienci mają historię serwisową online.",
+      "h1b": "Ty masz więcej powracających klientów.",
+      "lead": "Skanuj kod QR z szyby auta klienta. Dodawaj wpisy serwisowe. Klient widzi je natychmiast — pełna transparentność buduje zaufanie i lojalność.",
+      "ctaOpen": "Otwórz panel warsztatu",
+      "ctaRegister": "Zarejestruj warsztat bezpłatnie",
+      "note": "Bez karty. Bez zobowiązań. Bez limitu czasu.",
+      "how": "Jak to działa",
+      "s1t": "1. Zarejestruj",
+      "s1b": "Podaj nazwę, miasto i telefon. Zajmuje 60 sekund.",
+      "s2t": "2. Skanuj QR",
+      "s2b": "Klient pokazuje QR z szyby lub wlewu paliwa.",
+      "s3t": "3. Dodaj wpis",
+      "s3b": "Wpis pojawia się natychmiast w historii pojazdu.",
+      "s4t": "4. Bądź widoczny",
+      "s4b": "Twój warsztat pojawia się w wyszukiwarce Sharago.",
+      "why": "Dlaczego warsztaty wybierają Sharago",
+      "b1": "Więcej powracających klientów — historia serwisowa buduje lojalność",
+      "b2": "Widoczność w wyszukiwarce warsztatów Sharago",
+      "b3": "Zero kosztów — wszystkie funkcje bezpłatne w fazie testów",
+      "b4": "Panel z listą klientów i historią serwisów",
+      "b5": "Bez zobowiązań — możesz w każdej chwili zrezygnować",
+      "ready": "Gotowy?",
+      "readyLead": "Rejestracja bez karty. Aktywacja automatyczna po pierwszym skanie QR."
+    },
+    "dl": {
+      "badge": "Dla dealerów i komisów",
+      "h1a": "Sprzedawaj auta z pełną historią serwisową.",
+      "h1b": "Kupujący ufają autom z dokumentacją.",
+      "lead": "Każde auto w Twoim komisie ma cyfrową książkę serwisową Sharago. Kupujący widzi pełną historię przed rozmową — więcej pewnych klientów, krótsze rozmowy handlowe.",
+      "cta": "Zarejestruj komis bezpłatnie",
+      "note": "Bez karty. Bez zobowiązań.",
+      "how": "Jak to działa",
+      "s1t": "1. Zarejestruj komis",
+      "s1b": "Nazwa, NIP, miasto. Konto w 2 minuty.",
+      "s2t": "2. Dodaj auta",
+      "s2b": "Każdemu autu przypisz cyfrową książkę serwisową.",
+      "s3t": "3. Publikuj oferty",
+      "s3b": "Auta z pełną historią pojawiają się w Giełdzie.",
+      "s4t": "4. Sprzedawaj szybciej",
+      "s4b": "Transparentność = mniej wątpliwości kupujących.",
+      "gain": "Co zyskujesz",
+      "b1": "Cyfrowa książka serwisowa dla każdego auta w komisie",
+      "b2": "Odznaka „Weryfikowany dealer” przy Twoich ogłoszeniach",
+      "b3": "Wyższa konwersja — historia buduje zaufanie kupujących",
+      "b4": "Panel z listą aut i statystykami wyświetleń",
+      "b5": "Bez zobowiązań — wszystkie funkcje bezpłatne w fazie testów",
+      "start": "Zacznij dziś"
+    }
+  },
+  "landing": {
+    "heroH1": "Buduj. Naprawiaj. Sprzedawaj. Historia zostaje.",
+    "heroSub": "Twój darmowy garaż online – historia serwisowa, przypomnienia o przeglądzie i OC oraz giełda dla ludzi od aut."
   }
 }
