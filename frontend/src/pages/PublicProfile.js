@@ -114,7 +114,7 @@ export default function PublicProfile() {
                   </div>
                   <div className="text-sm vehiq-display text-vehiq-text">{v.make} {v.model}</div>
                   <div className="text-[11px] text-vehiq-muted uppercase tracking-wider">
-                    {v.year}{typeof v.mileage_current === "number" ? ` · ${U.dist(v.mileage_current)}` : ""}
+                    {v.year}{typeof v.mileage_current === "number" ? ` · ${U.dual(v.mileage_current, v.odometer_unit)}` : ""}
                     {is_owner && !previewMode && ` · ${v.status === "sold" ? t("pp.sold") : v.visibility === "public" ? t("share.public") : t("share.private")}`}
                   </div>
                 </Link>

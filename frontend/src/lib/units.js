@@ -72,11 +72,22 @@ export function fmtDate(d, lang) {
   return lang === "en" ? `${day}/${m}/${y}` : `${day}.${m}.${y}`;
 }
 
-export function useUnits() {
+// Paczka 15A #6/#7: odometer unit of a vehicle/listing ("km" | "mile") overrides the profile distance.
+export const withDistance = (units, dist) => (dist === "mile" || dist === "mi" ? { ...units, distance: "mile" } : dist === "km" ? { ...units, distance: "km" } : units);
+
+// "62,000 mi (99,779 km)" — viewer's unit first, original odometer unit in brackets when different.
+export function fmtDistanceDual(km, viewerUnits, originalDist, lang) {
+  const main = fmtDistance(km, viewerUnits, lang);
+  if (!originalDist || km == null || km === "" || withDistance(viewerUnits, originalDist).distance === viewerUnits.distance) return main;
+  return `${main} (${fmtDistance(km, withDistance(viewerUnits, originalDist), lang)})`;
+}
+
+export function useUnits(vehicle) {
   const { user } = useAuth() || {};
   const { i18n } = useTranslation();
   const lang = (i18n.language || "pl").startsWith("en") ? "en" : "pl";
-  const units = getUnits(user, lang);
+  const profileUnits = getUnits(user, lang);
+  const units = withDistance(profileUnits, vehicle?.odometer_unit);
   return {
     units, lang, currency: units.currency, unit: distUnit(units),
     dist: (km, u = units) => fmtDistance(km, u, lang),
@@ -86,6 +97,9 @@ export function useUnits() {
     num: (n, dp) => fmtNumber(n, lang, dp),
     toKm: (v) => displayToKm(v, units),
     fromKm: (km) => kmToDisplay(km, units),
+    profile: profileUnits,
+    distProfile: (km) => fmtDistance(km, profileUnits, lang),
+    dual: (km, originalDist) => fmtDistanceDual(km, profileUnits, originalDist, lang),
   };
 }
 

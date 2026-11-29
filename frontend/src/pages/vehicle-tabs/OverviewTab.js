@@ -11,7 +11,7 @@ import { useUnits } from "@/lib/units";
 
 export default function OverviewTab({ vehicle, reload, actions = null }) {
   const { t } = useTranslation();
-  const U = useUnits();
+  const U = useUnits(vehicle);
   const [active, setActive] = useState(0);
   const [uploading, setUploading] = useState(false);
   const [showPhotoLimit, setShowPhotoLimit] = useState(false);
@@ -106,8 +106,8 @@ export default function OverviewTab({ vehicle, reload, actions = null }) {
       {actions}
       {/* Iter 53: photo waitlist modal — opens when backend returns 402 */}
       <PremiumLimitModal kind="photos" open={showPhotoLimit} onClose={() => setShowPhotoLimit(false)} vehicleId={vehicle.id} limit={photoLimit} />
-      <ServiceReminders vehicleId={vehicle.id} />
-      <VehicleTerms vehicleId={vehicle.id} />
+      <ServiceReminders vehicleId={vehicle.id} odometerUnit={vehicle.odometer_unit} />
+      <VehicleTerms vehicleId={vehicle.id} odometerUnit={vehicle.odometer_unit} />
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <div className="vehiq-card overflow-hidden">
         <div className="aspect-[16/10] bg-vehiq-bg relative">

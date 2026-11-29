@@ -77,7 +77,7 @@ export default function ListingDetail() {
             {(listing.year || listing.mileage || listing.condition) && (
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-4 pt-4 border-t border-vehiq-border" data-testid="listing-specs">
                 {listing.year && <Spec label={t("vehicle.year")} value={listing.year} />}
-                {listing.mileage != null && <Spec label={t("vehicle.mileage")} value={U.dist(listing.mileage)} />}
+                {listing.mileage != null && <Spec label={t("vehicle.mileage")} value={U.dual(listing.mileage, listing.mileage_unit)} />}
                 {listing.condition && <Spec label={t("marketplace.conditionLabel")} value={t(`marketplace.conditions.${listing.condition}`, { defaultValue: listing.condition })} />}
                 {listing.steering && <Spec label={t("marketplace.steeringLabel")} value={t(`marketplace.steering.${listing.steering}`, { defaultValue: listing.steering })} />}
               </div>

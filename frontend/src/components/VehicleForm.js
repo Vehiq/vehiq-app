@@ -31,16 +31,18 @@ export default function VehicleForm({ initial, onSaved }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const isEdit = !!initial?.id;
-  const U = useUnits();
-  const disp = (km) => (km == null || km === "" ? "" : U.fromKm(km));
-  const [form, setForm] = useState(initial ? { ...initial, mileage_current: disp(initial.mileage_current), mileage_at_purchase: disp(initial.mileage_at_purchase), mileage_at_sale: disp(initial.mileage_at_sale), visibility: initial.visibility || (initial.public ? "public" : "private"),
-    purchase_price_currency: initial.purchase_price_currency || U.currency, sale_price_currency: initial.sale_price_currency || U.currency } : {
-    purchase_price_currency: U.currency, sale_price_currency: U.currency,
+  const U0 = useUnits(initial);
+  const disp = (km) => (km == null || km === "" ? "" : U0.fromKm(km));
+  const [form, setForm] = useState(initial ? { ...initial, odometer_unit: U0.units.distance, mileage_current: disp(initial.mileage_current), mileage_at_purchase: disp(initial.mileage_at_purchase), mileage_at_sale: disp(initial.mileage_at_sale), visibility: initial.visibility || (initial.public ? "public" : "private"),
+    purchase_price_currency: initial.purchase_price_currency || U0.currency, sale_price_currency: initial.sale_price_currency || U0.currency } : {
+    purchase_price_currency: U0.currency, sale_price_currency: U0.currency, odometer_unit: U0.units.distance,
     make: "", model: "", year: "", vin: "", engine: "", fuel: "petrol_95", color: "", plate: "",
     mileage_current: "", mileage_at_purchase: "", visibility: "private", mileage_at_sale: "",
     purchase_price: "", purchase_date: "", status: "active", condition: "",
     photos: [], cover_photo_index: 0,
   });
+  // Paczka 15A #7: numbers are typed in THIS car's odometer unit; stored in km.
+  const U = useUnits({ odometer_unit: form.odometer_unit });
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   // Iter 32: blur dialog queue — files picked but not yet reviewed/base64-encoded.
@@ -168,6 +170,7 @@ export default function VehicleForm({ initial, onSaved }) {
       let resp;
       if (initial?.id) {
         resp = await api.put(`/vehicles/${initial.id}`, payload);
+        if (resp?.data?.lifecycle?.listings_closed) toast.info(t("lifecycle.listingClosed"));
       } else {
         resp = await api.post("/vehicles", payload);
         // Iter 41: GA4 conversion event — only for NEW vehicles.
@@ -245,6 +248,16 @@ export default function VehicleForm({ initial, onSaved }) {
               <option value="">—</option>
               {CONDITION_OPTIONS.map(c => <option key={c} value={c}>{t(`vehicle.conditions.${c}`)}</option>)}
             </select>
+          </Field>
+          <Field label={t("vehicle.odometerIn")}>
+            <div className="inline-flex rounded-md border border-vehiq-border p-1" role="radiogroup" data-testid="vf-odometer-unit">
+              {["km", "mile"].map((u) => (
+                <button key={u} type="button" role="radio" aria-checked={form.odometer_unit === u} onClick={() => setForm({ ...form, odometer_unit: u })}
+                  className={`px-4 py-1.5 text-sm rounded ${form.odometer_unit === u ? "bg-vehiq-gold text-vehiq-bg font-medium" : "text-vehiq-muted hover:text-vehiq-text"}`} data-testid={`vf-odometer-${u}`}>
+                  {u === "mile" ? "mi" : "km"}
+                </button>
+              ))}
+            </div>
           </Field>
           <Field label={`${t("vehicle.mileage")} (${U.unit})`}>
             <input type="text" inputMode="numeric" pattern="[0-9 ]*" value={form.mileage_current ?? ""} placeholder={t("forms.mileagePh")} onChange={(e) => setForm({ ...form, mileage_current: e.target.value.replace(/[^0-9]/g, "") })} className="vehiq-input" data-testid="vf-mileage-current" />

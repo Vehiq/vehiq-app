@@ -20,7 +20,10 @@ import re
 
 from fastapi import APIRouter, HTTPException, Request
 
+from urllib.parse import urlparse
+
 from db_helper import get_db
+from units import default_units
 from auth_utils import user_token
 
 
@@ -155,6 +158,43 @@ SEED_LISTINGS = [
     },
 ]
 
+SEED_LISTINGS_EN = [
+    {
+        "type": "rental", "category": "rental_car",
+        "title": "BMW M3 E92 for weekend hire — London",
+        "description": "Manual M3 E92 coupé available at weekends. Minimum age 28, experience with powerful cars. Deposit £1,000.",
+        "price": 250, "currency": "GBP", "country": "GB",
+        "make": "BMW", "model": "M3 E92", "year": 2010, "mileage": 92000,
+        "location": "London", "city": "London",
+        "rental": {
+            "price_per_day": 250, "price_per_week": 1400, "price_per_month": None, "currency": "GBP",
+            "availability_text": "Friday 4 pm — Sunday 8 pm", "pickup_location": "London, Richmond",
+            "requirements": "Age 28+, full UK licence for 5+ years, £1,000 deposit", "owner_type": "private",
+        },
+    },
+    {
+        "type": "rental", "category": "rental_garage",
+        "title": "Lock-up garage — Manchester (10 m²)",
+        "description": "Dry, heated in winter, 24/7 CCTV, automatic door, 24h access. Ideal for a classic car or a motorbike over winter.",
+        "price": 95, "currency": "GBP", "country": "GB",
+        "location": "Manchester", "city": "Manchester",
+        "rental": {
+            "price_per_day": None, "price_per_week": None, "price_per_month": 95, "currency": "GBP",
+            "availability_text": "Available now, minimum 3 months", "garage_address": "Manchester, Didsbury, 47 Elm Road",
+            "requirements": "Simple licence agreement, one month's deposit", "owner_type": "private",
+        },
+    },
+]
+
+SEED_THREAD_EN = {
+    "title": "Welcome to the Sharago demo!",
+    "content": (
+        "This is a sample forum thread. In the full version you can start new topics, comment, "
+        "like other threads and build your garage community. Start by adding your car!"
+    ),
+    "category": "general",
+}
+
 SEED_THREAD = {
     "title": "Witajcie w wersji demo Sharago!",
     "content": (
@@ -228,6 +268,17 @@ async def _rate_limit_check(db) -> None:
 # ─────────────────────────────────────────────────────────────────────────────
 # Endpoint
 # ─────────────────────────────────────────────────────────────────────────────
+def _demo_lang(request: Request) -> str:
+    """Paczka 15A #2: the domain decides (sharago.com → EN, sharago.pl → PL); Accept-Language only as a fallback."""
+    host = urlparse(request.headers.get("origin") or request.headers.get("referer") or "").hostname or ""
+    if host == "sharago.com" or host.endswith(".sharago.com"):
+        return "en"
+    if host == "sharago.pl" or host.endswith(".sharago.pl"):
+        return "pl"
+    lang = (request.headers.get("x-ui-lang") or request.headers.get("accept-language") or "pl").split(",")[0][:2].lower()
+    return lang if lang in {"pl", "en"} else "pl"
+
+
 @router.post("/demo")
 async def create_demo_account(request: Request):
     """Spin up a throwaway demo account, seed sample data, return a JWT."""
@@ -245,9 +296,9 @@ async def create_demo_account(request: Request):
     user_id = str(uuid.uuid4())
     short = user_id.split("-")[0]
     email = f"demo_{short}{DEMO_EMAIL_SUFFIX}"
-    lang = (request.headers.get("accept-language") or "pl").split(",")[0][:2].lower()
-    if lang not in {"pl", "en"}:
-        lang = "pl"
+    lang = _demo_lang(request)
+    seed_listings = SEED_LISTINGS_EN if lang == "en" else SEED_LISTINGS
+    seed_thread = SEED_THREAD_EN if lang == "en" else SEED_THREAD
 
     profile = {
         "id": user_id,
@@ -256,9 +307,10 @@ async def create_demo_account(request: Request):
         "slug": f"demo-{short}",
         "password_hash": None,  # cannot log in via password
         "avatar": None,
-        "location": "Warszawa",
+        "location": "London" if lang == "en" else "Warszawa",
         "bio": None,
         "language": lang,
+        "units": default_units(lang),
         "role": "user",
         "suspended": False,
         "marketing_consent": False,
@@ -322,7 +374,7 @@ async def create_demo_account(request: Request):
             })
 
     # 5. Seed rental listings (kept hidden from public marketplace via is_demo).
-    for spec in SEED_LISTINGS:
+    for spec in seed_listings:
         await db.listings.insert_one({
             **spec,
             "id": str(uuid.uuid4()),
@@ -339,9 +391,9 @@ async def create_demo_account(request: Request):
     await db.forum_threads.insert_one({
         "id": thread_id,
         "user_id": user_id,
-        "title": SEED_THREAD["title"],
-        "content": SEED_THREAD["content"],
-        "category": SEED_THREAD["category"],
+        "title": seed_thread["title"],
+        "content": seed_thread["content"],
+        "category": seed_thread["category"],
         "pinned": False,
         "comments_count": 0,
         "likes_count": 0,
@@ -359,6 +411,7 @@ async def create_demo_account(request: Request):
             "email": email,
             "name": profile["name"],
             "language": lang,
+            "units": profile["units"],
             "role": "user",
             "is_demo": True,
             "plan": "premium",
@@ -369,7 +422,7 @@ async def create_demo_account(request: Request):
         },
         "seeded": {
             "vehicles": 0,  # Iter 40: demo garage starts empty
-            "listings": len(SEED_LISTINGS),
+            "listings": len(seed_listings),
             "threads": 1,
         },
         "cleanup": {"expired_demos_deleted": deleted},

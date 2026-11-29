@@ -78,6 +78,8 @@ async def get_public_vehicle_short(short_id: str, user=Depends(get_current_user_
     is_owner = bool(user and user.get("id") == v.get("user_id"))
     # Unverified business accounts are treated exactly like guests.
     biz = None if is_owner else await verified_business_for_user(user)
+    if not is_owner and v.get("status") in ("archived", "sold"):
+        raise HTTPException(status_code=410, detail="vehicle_unavailable")
     is_public = is_vehicle_public(v)
     if not is_public and not is_owner and not await has_approved_access(db, biz, v["id"]):
         if not biz:
@@ -123,6 +125,7 @@ async def get_public_vehicle_short(short_id: str, user=Depends(get_current_user_
         "condition": v.get("condition"),
         "status": v.get("status"),
         "mileage_current": v.get("mileage_current") if privacy.get("show_mileage") is not False else None,
+        "odometer_unit": v.get("odometer_unit"),
         "photos": photos,
         "cover_photo_index": v.get("cover_photo_index") or 0,
         "owner_name": (v.get("owner_name") or "").strip() or None,

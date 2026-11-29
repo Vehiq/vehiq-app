@@ -21,14 +21,14 @@ class ReminderIn(BaseModel):
 @router.get("")
 async def list_reminders(user=Depends(get_current_user)):
     db = get_db()
-    items = await db.reminders.find({"user_id": user["id"]}, {"_id": 0}).sort("due_date", 1).to_list(500)
+    items = await db.reminders.find({"user_id": user["id"], "paused": {"$ne": True}}, {"_id": 0}).sort("due_date", 1).to_list(500)
     return items
 
 
 @router.get("/by-vehicle/{vehicle_id}")
 async def by_vehicle(vehicle_id: str, user=Depends(get_current_user)):
     db = get_db()
-    items = await db.reminders.find({"user_id": user["id"], "vehicle_id": vehicle_id}, {"_id": 0}).sort("due_date", 1).to_list(500)
+    items = await db.reminders.find({"user_id": user["id"], "vehicle_id": vehicle_id, "paused": {"$ne": True}}, {"_id": 0}).sort("due_date", 1).to_list(500)
     return items
 
 

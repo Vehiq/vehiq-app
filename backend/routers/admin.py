@@ -537,8 +537,8 @@ async def list_all_vehicles(q: Optional[str] = None, admin=Depends(get_admin)):
 @router.delete("/vehicles/{vehicle_id}")
 async def admin_delete_vehicle(vehicle_id: str, admin=Depends(get_admin)):
     db = get_db()
-    await db.vehicles.delete_one({"id": vehicle_id})
-    return {"ok": True}
+    from vehicle_lifecycle import purge_vehicle
+    return {"ok": True, "removed": await purge_vehicle(db, vehicle_id)}
 
 
 @router.get("/listings")

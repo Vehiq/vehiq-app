@@ -26,6 +26,7 @@ async def upcoming_reminders(user_id: str, days: int = 60, limit: int = 5):
     horizon = (today + timedelta(days=days)).isoformat()
     items = await db.reminders.find({
         "user_id": user_id,
+        "paused": {"$ne": True},
         "due_date": {"$gte": today.isoformat(), "$lte": horizon},
     }, {"_id": 0}).sort("due_date", 1).limit(limit).to_list(limit)
     # attach vehicle label

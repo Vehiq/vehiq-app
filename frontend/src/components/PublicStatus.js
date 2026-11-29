@@ -1,11 +1,13 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Car, Lock, WifiOff } from "lucide-react";
+import { Car, Lock, WifiOff, Link2Off } from "lucide-react";
 
 export const PUBLIC_TIMEOUT = 15000;
 
 export function errorKind(err) {
   const st = err?.response?.status;
+  const code = err?.response?.data?.detail;
+  if (st === 410) return code === "link_inactive" ? "link-inactive" : "unavailable";
   if (st === 403) return "private";
   if (st === 404) return "not-found";
   return "error";
@@ -14,9 +16,11 @@ export function errorKind(err) {
 // Shared message for public pages: private / not found / server or network error (with retry).
 export default function PublicStatus({ kind, onRetry, entity = "vehicle" }) {
   const { t } = useTranslation();
-  const Icon = kind === "private" ? Lock : kind === "error" ? WifiOff : Car;
+  const Icon = kind === "private" ? Lock : kind === "error" ? WifiOff : kind === "link-inactive" ? Link2Off : Car;
   const title = kind === "private" ? t(entity === "profile" ? "pp.private" : "pv.privateTitle")
-    : kind === "not-found" ? t("pst.notFound") : t("pst.error");
+    : kind === "not-found" ? t(entity === "vehicle" ? "lifecycle.gone" : "pst.notFound")
+    : kind === "unavailable" ? t("lifecycle.unavailable")
+    : kind === "link-inactive" ? t("lifecycle.linkInactive") : t("pst.error");
   return (
     <div className="min-h-[70vh] flex items-center justify-center bg-vehiq-bg text-center px-4" data-testid={`public-status-${kind}`}>
       <div>

@@ -11,9 +11,9 @@ const TYPES = { pl: ["przeglad", "OC", "AC", "olej", "opony", "timing_belt", "se
   en: ["mot", "insurance", "road_tax", "service", "olej", "timing_belt", "opony", "other"] };
 
 // Due dates stored in /api/reminders → the daily job e-mails once, 7 days (or less) before.
-export default function VehicleTerms({ vehicleId }) {
+export default function VehicleTerms({ vehicleId, odometerUnit }) {
   const { t } = useTranslation();
-  const U = useUnits();
+  const U = useUnits({ odometer_unit: odometerUnit });
   const types = TYPES[U.lang];
   const [items, setItems] = useState([]);
   const [form, setForm] = useState({ type: types[0], due_date: "" });

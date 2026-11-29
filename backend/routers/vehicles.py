@@ -2,7 +2,7 @@ from rate_guard import rate_limit
 """Vehicles router — CRUD, photos."""
 from fastapi import APIRouter, HTTPException, Depends, Body, UploadFile, File, Response
 from pydantic import BaseModel, Field, field_validator
-from typing import Optional, List
+from typing import Optional, List, Literal
 from datetime import datetime, timezone
 import uuid
 import re
@@ -17,7 +17,7 @@ MONEY_CURRENCY_FIELDS = ("purchase_price_currency", "sale_price_currency", "curr
 from db_helper import get_db
 from auth_utils import get_current_user, get_optional_user
 import storage as r2_storage
-from visibility import public_vehicle_q, is_vehicle_public, vehicle_visibility, is_profile_public
+from visibility import public_vehicle_q, is_vehicle_public, vehicle_visibility, is_profile_public, HIDDEN_STATUSES
 
 
 def _app_url() -> str:
@@ -238,6 +238,7 @@ class VehicleIn(BaseModel):
     purchase_price_currency: Optional[str] = None
     sale_price_currency: Optional[str] = None
     current_value_currency: Optional[str] = None
+    odometer_unit: Optional[Literal["km", "mile"]] = None  # Paczka 15A #7: unit of THIS car's odometer (storage stays km)
     status: Optional[str] = "active"  # active | sold | archived
     condition: Optional[str] = None  # running|needs_repair|renovation|project|damaged|for_parts
     photos: Optional[List[str]] = []  # base64 data URLs
@@ -279,6 +280,7 @@ class VehicleUpdateIn(BaseModel):
     purchase_price_currency: Optional[str] = None
     sale_price_currency: Optional[str] = None
     current_value_currency: Optional[str] = None
+    odometer_unit: Optional[Literal["km", "mile"]] = None
     status: Optional[str] = None
     condition: Optional[str] = None
     photos: Optional[List[str]] = None
@@ -538,6 +540,7 @@ async def create_vehicle(payload: VehicleIn, user=Depends(get_current_user)):
     doc = payload.model_dump()
     doc["photos"] = photos
     ucur = user_units(user)["currency"]
+    doc["odometer_unit"] = doc.get("odometer_unit") or user_units(user)["distance"]
     for k in MONEY_CURRENCY_FIELDS:
         doc[k] = clean_currency(doc.get(k), ucur)
     vis = doc.get("visibility") if doc.get("visibility") in ("public", "private") else ("public" if doc.get("public") else "private")
@@ -586,14 +589,14 @@ async def get_timeline_share(share_token: str):
     financial data, NO fuel logs)."""
     db = get_db()
     # length gate — reject obviously malformed tokens without hitting the DB
+    # Paczka 15A #8: disabled / regenerated-away / unknown token → 410 link_inactive; archived or sold → 410 vehicle_unavailable.
     if not share_token or len(share_token) < 16 or len(share_token) > 64:
-        raise HTTPException(status_code=404, detail="Nie znaleziono historii")
-    v = await db.vehicles.find_one(
-        {"share_token": share_token, "share_enabled": True},
-        {"_id": 0},
-    )
-    if not v:
-        raise HTTPException(status_code=404, detail="Nie znaleziono historii")
+        raise HTTPException(status_code=410, detail="link_inactive")
+    v = await db.vehicles.find_one({"share_token": share_token}, {"_id": 0})
+    if not v or not v.get("share_enabled"):
+        raise HTTPException(status_code=410, detail="link_inactive")
+    if v.get("status") in HIDDEN_STATUSES:
+        raise HTTPException(status_code=410, detail="vehicle_unavailable")
 
     photos = v.get("photos") or []
     idx = v.get("cover_photo_index") or 0
@@ -624,6 +627,7 @@ async def get_timeline_share(share_token: str):
         "fuel": v.get("fuel"),
         "color": v.get("color"),
         "mileage_current": v.get("mileage_current"),
+        "odometer_unit": v.get("odometer_unit"),
         "photos": [_photo_full(p) for p in photos],
         "cover_photo": cover,
         "owner": owner,
@@ -706,6 +710,18 @@ async def toggle_timeline_share(
     }
 
 
+@router.post("/{vehicle_id}/timeline/share/regenerate")
+async def regenerate_timeline_share(vehicle_id: str, user=Depends(get_current_user)):
+    """Owner-only. New token, enabled; the previous link stops working (shows 'Link inactive')."""
+    db = get_db()
+    if not await db.vehicles.find_one({"id": vehicle_id, "user_id": user["id"]}, {"_id": 1}):
+        raise HTTPException(status_code=404, detail="Vehicle not found")
+    token = _generate_share_token()
+    await db.vehicles.update_one({"id": vehicle_id}, {"$set": {
+        "share_token": token, "share_enabled": True, "share_created_at": datetime.now(timezone.utc).isoformat()}})
+    return {"share_token": token, "share_enabled": True, "share_url": f"{_app_url()}/historia/{token}"}
+
+
 @router.get("/{vehicle_id}/timeline/share")
 async def get_timeline_share_status(vehicle_id: str, user=Depends(get_current_user)):
     """Owner-only. Returns current token + enabled state (used by the modal
@@ -779,7 +795,10 @@ async def update_vehicle(vehicle_id: str, payload: VehicleUpdateIn, user=Depends
         base_slug = _slugify(f"{update.get('make') or v.get('make')}-{update.get('model') or v.get('model')}-{update.get('year') or v.get('year') or ''}")
         update["slug"] = await _unique_slug(db, base_slug, exclude_id=vehicle_id)
     await db.vehicles.update_one({"id": vehicle_id}, {"$set": update})
+    from vehicle_lifecycle import apply_status_change
+    lifecycle = await apply_status_change(db, vehicle_id, v.get("status"), update.get("status"))
     fresh = await db.vehicles.find_one({"id": vehicle_id}, {"_id": 0})
+    fresh["lifecycle"] = lifecycle
     photos = fresh.get("photos") or []
     idx = fresh.get("cover_photo_index") or 0
     fresh["cover_photo"] = _cover(photos, idx)
@@ -792,12 +811,8 @@ async def delete_vehicle(vehicle_id: str, user=Depends(get_current_user)):
     v = await db.vehicles.find_one({"id": vehicle_id, "user_id": user["id"]})
     if not v:
         raise HTTPException(status_code=404, detail="Vehicle not found")
-    await db.vehicles.delete_one({"id": vehicle_id})
-    await db.service_entries.delete_many({"vehicle_id": vehicle_id})
-    await db.mileage_logs.delete_many({"vehicle_id": vehicle_id})
-    await db.reminders.delete_many({"vehicle_id": vehicle_id})
-    await db.ai_chats.delete_many({"vehicle_id": vehicle_id})
-    return {"ok": True}
+    from vehicle_lifecycle import purge_vehicle
+    return {"ok": True, "removed": await purge_vehicle(db, vehicle_id)}
 
 
 @router.post("/{vehicle_id}/service")
@@ -948,6 +963,8 @@ async def get_public_vehicle(slug: str, user=Depends(get_optional_user)):
     if not v:
         raise HTTPException(status_code=404, detail="Vehicle not found")
     is_owner = bool(user and user.get("id") == v.get("user_id"))
+    if not is_owner and v.get("status") in HIDDEN_STATUSES:
+        raise HTTPException(status_code=410, detail="vehicle_unavailable")
     if not is_owner and not is_vehicle_public(v):
         # Private / sold: only a verified business with approved, active access sees it.
         from routers.business import verified_business_for_user, has_approved_access
@@ -980,6 +997,7 @@ async def get_public_vehicle(slug: str, user=Depends(get_optional_user)):
         "fuel": v.get("fuel"),
         "color": v.get("color"),
         "mileage_current": v.get("mileage_current") if (is_owner or privacy.get("show_mileage", True)) else None,
+        "odometer_unit": v.get("odometer_unit"),
         "photos": [_photo_full(p) for p in photos],
         "cover_photo": cover,
         "status": v.get("status"),
@@ -1203,11 +1221,9 @@ async def mark_sold(vehicle_id: str, payload: MarkSoldIn, user=Depends(get_curre
             "updated_at": datetime.now(timezone.utc).isoformat(),
         }},
     )
-    # Close any active listing for this vehicle
-    await db.listings.update_many(
-        {"vehicle_id": vehicle_id, "status": "active"},
-        {"$set": {"status": "sold", "sold_at": datetime.now(timezone.utc).isoformat()}},
-    )
+    # Paczka 15A #4: one lifecycle path — pause reminders, close active listings.
+    from vehicle_lifecycle import deactivate_vehicle
+    lifecycle = await deactivate_vehicle(db, vehicle_id)
     # Compute P&L
     sale_cur = clean_currency(payload.sale_price_currency, user_units(user)["currency"])
     services = await db.service_entries.find({"vehicle_id": vehicle_id}, {"_id": 0, "cost": 1, "currency": 1}).to_list(2000)
@@ -1228,6 +1244,7 @@ async def mark_sold(vehicle_id: str, payload: MarkSoldIn, user=Depends(get_curre
         "net_result": net,
         "currency": sale_cur,
         "purchase_price_currency": clean_currency(v.get("purchase_price_currency")),
+        "lifecycle": lifecycle,
     }
 
 

@@ -254,7 +254,7 @@ function RemindersStrip({ reminders, loading }) {
             <Calendar size={18} className="text-vehiq-gold flex-shrink-0" />
             <div className="min-w-0 flex-1">
               <div className="text-sm text-vehiq-text font-medium truncate">{r.vehicle_label || r.type}</div>
-              <div className="text-xs text-vehiq-muted">{t(`notifications.reminderTypes.${r.type}`, { defaultValue: serviceTypeLabel(r.type) })}{r.due_date ? ` • ${fmtDate(r.due_date, i18n.language)}` : ""}</div>
+              <div className="text-xs text-vehiq-muted">{t(`terms.types.${r.type}`, { defaultValue: t(`notifications.reminderTypes.${r.type}`, { defaultValue: serviceTypeLabel(r.type) }) })}{r.due_date ? ` • ${fmtDate(r.due_date, i18n.language)}` : ""}</div>
             </div>
             {r.days_until !== null && (
               <span className={`text-xs px-2 py-1 rounded uppercase tracking-wider ${r.days_until <= 7 ? "bg-red-500/15 text-red-400" : r.days_until <= 14 ? "bg-vehiq-gold-dim text-vehiq-gold" : "bg-vehiq-nav text-vehiq-muted"}`}>

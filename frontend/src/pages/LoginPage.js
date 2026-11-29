@@ -18,11 +18,19 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [demoBusy, setDemoBusy] = useState(false);
 
+  // Paczka 15A #1: read values from the DOM — browser/password-manager autofill may not fire onChange,
+  // and native `required` bubbles swallowed the first click. Validate here instead (form is noValidate).
   const submit = async (e) => {
     e.preventDefault();
+    if (busy) return;
+    const fd = new FormData(e.currentTarget);
+    const em = String(fd.get("email") || email).trim();
+    const pw = String(fd.get("password") || password);
+    if (!em || !pw) { toast.error(t("auth.fillCredentials")); return; }
+    setEmail(em); setPassword(pw);
     setBusy(true);
     try {
-      await login(email, password);
+      await login(em, pw);
       toast.success(t("common.success"));
       navigate(next || "/garage");
     } catch (err) {
@@ -112,14 +120,14 @@ export default function LoginPage() {
             <div className="h-px flex-1 bg-vehiq-border" />
           </div>
 
-          <form onSubmit={submit} className="space-y-4">
+          <form onSubmit={submit} noValidate className="space-y-4" data-testid="login-form">
             <div>
               <label className="vehiq-overline mb-2 block">{t("auth.email")}</label>
-              <input data-testid="login-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="vehiq-input" autoComplete="email" />
+              <input data-testid="login-email" name="email" type="email" inputMode="email" autoCapitalize="none" required value={email} onChange={(e) => setEmail(e.target.value)} className="vehiq-input" autoComplete="email" />
             </div>
             <div>
               <label className="vehiq-overline mb-2 block">{t("auth.password")}</label>
-              <input data-testid="login-password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className="vehiq-input" autoComplete="current-password" />
+              <input data-testid="login-password" name="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className="vehiq-input" autoComplete="current-password" />
             </div>
             <button type="submit" disabled={busy} className="vehiq-btn-primary w-full" data-testid="login-submit">
               {busy ? t("common.loading") : t("auth.loginButton")}

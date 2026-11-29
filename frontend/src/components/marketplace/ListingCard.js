@@ -13,7 +13,7 @@ function KeyFacts({ l }) {
   const type = canon(l.type);
   const fit = l.part?.fits?.[0];
   const facts = {
-    vehicle: [l.year, l.mileage != null ? U.dist(l.mileage) : null],
+    vehicle: [l.year, l.mileage != null ? U.dual(l.mileage, l.mileage_unit) : null],
     part: [l.part?.part_condition ? t(`mp.partCondition.${l.part.part_condition}`) : null, fit ? `${t("mp.fits")}: ${fit.make} ${fit.model === "other" ? "" : fit.model}`.trim() : null],
     for_parts: [l.year, l.engine],
     project: [l.year, l.stage != null ? t("mp.stageValue", { pct: l.stage }) : null],

@@ -161,7 +161,8 @@
     "demoHint": "Pełny dostęp do platformy. Dane czyszczone po 24h.",
     "demoStarted": "Demo gotowe! Twój wirtualny garaż czeka.",
     "demoFailed": "Nie udało się utworzyć demo. Spróbuj za chwilę.",
-    "demoRateLimited": "Zbyt wiele kont demo. Spróbuj ponownie za godzinę."
+    "demoRateLimited": "Zbyt wiele kont demo. Spróbuj ponownie za godzinę.",
+    "fillCredentials": "Wpisz e-mail i hasło"
   },
   "demo": {
     "bannerText": "To wersja demo — Twoje zmiany nie są zapisywane na stałe.",
@@ -258,7 +259,8 @@
     "deleteConfirm": "Czy na pewno chcesz usunąć ten pojazd? Operacji nie można cofnąć.",
     "deleteTitle": "Usunąć pojazd?",
     "saveSuccess": "Zapisano pojazd",
-    "title": "Pojazd"
+    "title": "Pojazd",
+    "odometerIn": "Licznik w"
   },
   "service": {
     "title": "Historia serwisowa",
@@ -417,7 +419,8 @@
     "status": {
       "active": "Aktywne",
       "sold": "Sprzedane",
-      "archived": "Archiwum"
+      "archived": "Archiwum",
+      "ended": "Zakończone"
     },
     "report": "Zgłoś",
     "serviceTitleDescRequired": "Tytuł i opis usługi są wymagane",
@@ -1040,7 +1043,12 @@
     "glassHint": "Wydrukuj na przezroczystej folii i naklej od <b>wewnętrznej</b> strony szyby. Kod jest lustrzanie odbity — po naklejeniu będzie czytelny od zewnątrz.",
     "stickFuel": "Naklej przy wlewie paliwa",
     "stickGlass": "Naklej od wewnątrz szyby",
-    "popup": "Przeglądarka zablokowała okno — zezwól na wyskakujące okna"
+    "popup": "Przeglądarka zablokowała okno — zezwól na wyskakujące okna",
+    "zoom": "Powiększ kod QR",
+    "print": "Drukuj",
+    "downloadPng": "Pobierz PNG",
+    "fuelTitle": "Kod QR wlewu paliwa",
+    "printTitle": "Kod QR do druku"
   },
   "offers": {
     "title": "Chętnie odkupię",
@@ -1636,5 +1644,13 @@
     "email": "E-mail *",
     "nip": "NIP (opcjonalnie)",
     "address": "Adres (opcjonalnie)"
+  },
+  "lifecycle": {
+    "listingClosed": "Ogłoszenie zostało zakończone",
+    "unavailable": "Pojazd niedostępny",
+    "gone": "Ten pojazd nie jest już dostępny",
+    "linkInactive": "Link nieaktywny",
+    "regenerate": "Wygeneruj nowy link",
+    "regenerateConfirm": "Wygenerować nowy link? Stary link przestanie działać."
   }
 }

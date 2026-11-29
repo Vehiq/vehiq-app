@@ -167,7 +167,7 @@ def test_timeline_share_lifecycle(auth_headers):
 
     # Public GET now 404
     pub2 = requests.get(f"{API}/vehicles/historia/{token}", timeout=30)
-    assert pub2.status_code == 404
+    assert pub2.status_code == 410  # Paczka 15A: link_inactive
 
     # Re-enable — same token
     r4 = requests.patch(f"{API}/vehicles/{VEHICLE_ID}/timeline/share",

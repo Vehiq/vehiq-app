@@ -28,6 +28,12 @@ def user_units(user: Optional[dict]) -> dict:
     return normalize_units(user.get("units"), user.get("language"))
 
 
+def vehicle_units(vehicle: Optional[dict], base: dict) -> dict:
+    """Paczka 15A #7: per-vehicle odometer unit overrides the profile distance (storage stays km)."""
+    unit = (vehicle or {}).get("odometer_unit")
+    return {**base, "distance": "mile" if unit in ("mile", "mi") else "km"} if unit else dict(base)
+
+
 def clean_currency(value: Optional[str], fallback: str = DEFAULT_CURRENCY) -> str:
     v = (value or "").upper()
     return v if v in CURRENCIES else fallback

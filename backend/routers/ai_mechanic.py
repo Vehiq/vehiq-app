@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from typing import Optional, List
 
 from db_helper import get_db
-from units import default_units, user_units, fmt_distance, fmt_money
+from units import default_units, user_units, vehicle_units, fmt_distance, fmt_money
 from auth_utils import get_current_user
 from security import limiter
 import anthropic
@@ -199,7 +199,7 @@ async def ask(payload: AskIn, request: Request, user=Depends(get_current_user)):
         raise HTTPException(status_code=503, detail=UNAVAILABLE[language])
 
     services = await db.service_entries.find({"vehicle_id": payload.vehicle_id}, {"_id": 0}).sort("date", -1).to_list(5)
-    system_prompt = _build_system_prompt(vehicle, services, language, user_units(user))
+    system_prompt = _build_system_prompt(vehicle, services, language, vehicle_units(vehicle, user_units(user)))
 
     # Replay last few turns for continuity (Anthropic native messages format)
     existing = await db.ai_chats.find_one({"vehicle_id": payload.vehicle_id, "user_id": user["id"]}, {"_id": 0})
@@ -353,7 +353,7 @@ async def describe_listing(payload: DescribeIn, user=Depends(get_current_user)):
     proj = {"_id": 0, "date": 1, "mileage": 1, "title": 1, "service_type": 1, "type": 1}
     total = await db.service_entries.count_documents({"vehicle_id": v["id"]})
     entries = await db.service_entries.find({"vehicle_id": v["id"]}, proj).sort("date", -1).to_list(5)
-    facts = _desc_facts(v, entries, total, payload.note, payload.price, user_units(user), lang, payload.currency)
+    facts = _desc_facts(v, entries, total, payload.note, payload.price, vehicle_units(v, user_units(user)), lang, payload.currency)
     try:
         client = anthropic.AsyncAnthropic(api_key=ANTHROPIC_API_KEY)
         resp = await client.messages.create(model=MODEL_NAME, max_tokens=DESC_MAX_TOKENS, system=DESC_INSTRUCTIONS[lang],

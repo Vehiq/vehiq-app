@@ -14,7 +14,7 @@ import { trackEvent } from "@/hooks/usePageTracking";
 // Paczka 14 B5/B10: year-grouped timeline (purchase → entries → sale), filter, summary, PDF export (owner only).
 export default function HistoryTab({ vehicle, isOwner = true }) {
   const { t } = useTranslation();
-  const U = useUnits();
+  const U = useUnits(vehicle);
   const [data, setData] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [showShare, setShowShare] = useState(false);
@@ -41,7 +41,7 @@ export default function HistoryTab({ vehicle, isOwner = true }) {
 
   const actions = (ev) => {
     if (!isOwner || !ev.editable) return null;
-    if (editing === ev.ref_id) return <AddEntryForm vehicleId={vehicle.id} initial={ev} onDone={() => { setEditing(null); load(); }} />;
+    if (editing === ev.ref_id) return <AddEntryForm vehicleId={vehicle.id} odometerUnit={vehicle.odometer_unit} initial={ev} onDone={() => { setEditing(null); load(); }} />;
     return (
       <div className="flex gap-3 mt-2">
         <button type="button" onClick={() => setEditing(ev.ref_id)} className="text-[11px] text-vehiq-gold inline-flex items-center gap-1 hover:underline min-h-[32px]" data-testid={`history-edit-${ev.ref_id}`}><Pencil size={11} /> {t("history.edit")}</button>
@@ -71,7 +71,7 @@ export default function HistoryTab({ vehicle, isOwner = true }) {
           </label>
         </div>
       )}
-      {isOwner && showForm && <AddEntryForm vehicleId={vehicle.id} onDone={() => { setShowForm(false); load(); }} />}
+      {isOwner && showForm && <AddEntryForm vehicleId={vehicle.id} odometerUnit={vehicle.odometer_unit} onDone={() => { setShowForm(false); load(); }} />}
       {isOwner && showShare && <ServiceBookShareModal vehicle={vehicle} onClose={() => setShowShare(false)} />}
       {data === null ? <div className="text-sm text-vehiq-muted py-8 text-center">…</div> : (
         <Timeline events={data.events} milestones={data.milestones} units={U.units} showCosts={isOwner} renderExtra={actions} emptyText={t("timeline.empty")} />
@@ -81,9 +81,9 @@ export default function HistoryTab({ vehicle, isOwner = true }) {
   );
 }
 
-export function AddEntryForm({ vehicleId, onDone, initial = null, preset = null }) {
+export function AddEntryForm({ vehicleId, odometerUnit, onDone, initial = null, preset = null }) {
   const { t } = useTranslation();
-  const U = useUnits();
+  const U = useUnits({ odometer_unit: odometerUnit });
   const base = initial || preset;
   const [form, setForm] = useState({
     service_type: base ? (SERVICE_TYPE_KEYS.includes(normalizeServiceType(base.type)) ? normalizeServiceType(base.type) : "other") : "oil_change",
@@ -177,8 +177,21 @@ function ServiceBookShareModal({ vehicle, onClose }) {
     finally { setLoading(false); }
   };
 
+  // Link always on the domain the owner is using (sharago.pl / sharago.com), not the backend's APP_URL.
+  const shareUrl = status?.share_token ? `${window.location.origin}/historia/${status.share_token}` : "";
+  const regenerate = async () => {
+    if (!window.confirm(t("lifecycle.regenerateConfirm"))) return;
+    setLoading(true);
+    try {
+      const { data } = await api.post(`/vehicles/${vehicle.id}/timeline/share/regenerate`);
+      setStatus(data);
+      toast.success(t("timeline.linkGenerated"));
+    } catch { toast.error(t("ui.generateError")); }
+    finally { setLoading(false); }
+  };
+
   const copy = async () => {
-    const url = status?.share_url || (status?.share_token ? `${window.location.origin}/historia/${status.share_token}` : "");
+    const url = shareUrl;
     if (!url) return;
     try {
       await navigator.clipboard.writeText(url);
@@ -220,7 +233,7 @@ function ServiceBookShareModal({ vehicle, onClose }) {
               <input
                 type="text"
                 readOnly
-                value={status.share_url || `${window.location.origin}/historia/${status.share_token}`}
+                value={shareUrl}
                 className="flex-1 bg-vehiq-bg px-3 py-2 text-xs text-vehiq-text font-mono truncate"
                 data-testid="service-book-url"
                 onFocus={(e) => e.target.select()}
@@ -249,7 +262,7 @@ function ServiceBookShareModal({ vehicle, onClose }) {
               </label>
               {status.share_enabled && (
                 <a
-                  href={status.share_url}
+                  href={shareUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-vehiq-muted hover:text-vehiq-gold underline"
@@ -261,7 +274,8 @@ function ServiceBookShareModal({ vehicle, onClose }) {
             </div>
           </>
         )}
-        <div className="pt-2 flex justify-end">
+        <div className="pt-2 flex justify-between gap-2">
+          {status?.share_token ? <button type="button" onClick={regenerate} disabled={loading} className="text-xs text-vehiq-muted hover:text-vehiq-gold underline" data-testid="service-book-regenerate">{t("lifecycle.regenerate")}</button> : <span />}
           <button onClick={onClose} className="vehiq-btn-secondary" data-testid="service-book-close">{t("common.close")}</button>
         </div>
       </div>

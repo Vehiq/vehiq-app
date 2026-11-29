@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useUnits } from "@/lib/units";
+import { useUnits, kmToDisplay, withDistance } from "@/lib/units";
 import { CurrencySelect } from "@/components/MoneyInput";
 import api, { apiErrorMessage } from "@/lib/api";
 import { toast } from "sonner";
@@ -23,10 +23,9 @@ export default function QuickFuelPage() {
   const { shortId } = useParams();
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const U = useUnits();
-
   const [loading, setLoading] = useState(true);
   const [ctx, setCtx] = useState(null); // { vehicle, last_log }
+  const U = useUnits(ctx?.vehicle);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -51,12 +50,12 @@ export default function QuickFuelPage() {
         setCtx(data);
         setForm((f) => ({
           ...f,
-          mileage: data.vehicle?.mileage_current ? U.fromKm(data.vehicle.mileage_current) : "",
+          mileage: data.vehicle?.mileage_current ? kmToDisplay(data.vehicle.mileage_current, withDistance(U.profile, data.vehicle.odometer_unit)) : "",
           price_per_liter: data.last_log?.price_per_liter ?? "",
           currency: data.last_log?.currency || f.currency,
         }));
       })
-      .catch((err) => setError(apiErrorMessage(err, t("quickFuel.notFound"))))
+      .catch((err) => setError(err?.response?.status === 410 ? t("lifecycle.unavailable") : err?.response?.status === 404 ? t("lifecycle.gone") : apiErrorMessage(err, t("quickFuel.notFound"))))
       .finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shortId]);

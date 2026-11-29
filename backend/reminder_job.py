@@ -79,7 +79,7 @@ async def run_reminders(db, *, today: str | None = None, user_id: str | None = N
         except DuplicateKeyError:
             logger.info("reminders run: skipped (already ran automatically for %s)", day)
             return {"skipped": "already_ran_today", "day": day}
-    q = {}
+    q = {"paused": {"$ne": True}}  # Paczka 15A: archived/sold vehicles → paused, no e-mails
     if user_id:
         q["user_id"] = user_id
     if vehicle_id:

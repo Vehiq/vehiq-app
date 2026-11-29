@@ -2,7 +2,7 @@ from rate_guard import rate_limit
 """Marketplace router — listings + messaging."""
 from fastapi import APIRouter, HTTPException, Depends, Query, Header
 from pydantic import BaseModel, Field, field_validator, model_validator
-from typing import Optional, List
+from typing import Optional, List, Literal
 from datetime import datetime, timezone
 import uuid
 import asyncio
@@ -237,7 +237,8 @@ class ListingIn(BaseModel):
     model: Optional[str] = None
     # Sell-vehicle / project / rental
     condition: Optional[str] = None  # running | damaged_runs | damaged_dead | restoration
-    mileage: Optional[int] = None
+    mileage: Optional[int] = None  # always km
+    mileage_unit: Optional[Literal["km", "mile"]] = None  # Paczka 15A #6: unit the seller entered (original odometer unit)
     steering: Optional[str] = None  # left | right
     year: Optional[int] = None
     # Parts

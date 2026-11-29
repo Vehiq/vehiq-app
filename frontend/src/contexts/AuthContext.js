@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, useCallback } from "react";
 import api from "@/lib/api";
+import i18n from "@/i18n";
 import { cacheClear } from "@/lib/apiCache";
 import { trackEvent } from "@/hooks/usePageTracking";
 
@@ -116,7 +117,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const loginAsDemo = async () => {
-    const { data } = await api.post("/auth/demo");
+    const { data } = await api.post("/auth/demo", null, { headers: { "X-UI-Lang": (i18n.language || "pl").slice(0, 2) } });
     localStorage.setItem("sharago_token", data.token);
     // Hydrate full user from /auth/me so we get all fields the provider expects
     const me = await api.get("/auth/me");

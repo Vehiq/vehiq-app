@@ -10,7 +10,7 @@ import { ArrowLeft, Plus, X } from "lucide-react";
 import BulkPhotoUploader from "@/components/BulkPhotoUploader";
 import ListingTypeFields from "@/components/listing/ListingTypeFields";
 import { MoneyInput } from "@/components/MoneyInput";
-import { useUnits } from "@/lib/units";
+import { useUnits, kmToDisplay, displayToKm, withDistance } from "@/lib/units";
 import { COUNTRIES, userCountry } from "@/lib/catalog";
 import ListingFormRentalCar from "@/components/listing/ListingFormRentalCar";
 import ListingFormRentalGarage from "@/components/listing/ListingFormRentalGarage";
@@ -98,7 +98,8 @@ export default function CreateListing() {
           model: data.model || "",
           year: data.year || "",
           condition: data.condition || "",
-          mileage: data.mileage != null ? U.fromKm(data.mileage) : "",
+          mileage_unit: data.mileage_unit || U.units.distance,
+          mileage: data.mileage != null ? kmToDisplay(data.mileage, withDistance(U.units, data.mileage_unit)) : "",
           steering: data.steering || "left",
           parts_category: data.parts_category || "",
           parts_subcategory: data.parts_subcategory || "",
@@ -144,7 +145,8 @@ export default function CreateListing() {
               make: v.make || "",
               model: v.model || "",
               year: v.year || "",
-              mileage: v.mileage_current ? U.fromKm(v.mileage_current) : "",
+              mileage_unit: v.odometer_unit || U.units.distance,
+              mileage: v.mileage_current ? kmToDisplay(v.mileage_current, withDistance(U.units, v.odometer_unit)) : "",
               photos: capPhotos(full), // Paczka 8: max photo limit (7) from the garage
             }));
             applyDraft(v.id);
@@ -191,7 +193,8 @@ export default function CreateListing() {
       make: v.make || "",
       model: v.model || "",
       year: v.year || "",
-      mileage: v.mileage_current ? U.fromKm(v.mileage_current) : "",
+      mileage_unit: v.odometer_unit || U.units.distance,
+      mileage: v.mileage_current ? kmToDisplay(v.mileage_current, withDistance(U.units, v.odometer_unit)) : "",
       photos: seed,
     }));
     applyDraft(vid);
@@ -234,7 +237,8 @@ export default function CreateListing() {
         photos: Array.isArray(form.photos) ? form.photos.filter(Boolean) : [],
         desired_swaps: Array.isArray(form.desired_swaps) ? form.desired_swaps : [],
         price: parseFloat(form.price) || 0,
-        mileage: form.mileage ? U.toKm(parseInt(form.mileage)) : null,
+        mileage: form.mileage ? displayToKm(parseInt(form.mileage), withDistance(U.units, form.mileage_unit)) : null,
+        mileage_unit: form.mileage ? (form.mileage_unit || U.units.distance) : null,
         year: form.year ? parseInt(form.year) : null,
         promo_consent: !!form.promo_consent,
         country: form.country, currency: form.currency,
@@ -446,7 +450,7 @@ export default function CreateListing() {
                     </div>
                     <div className="text-[11px] text-vehiq-muted">
                       {v.year || ""}{v.year && v.mileage_current != null ? " · " : ""}
-                      {v.mileage_current != null ? U.dist(v.mileage_current) : ""}
+                      {v.mileage_current != null ? U.dist(v.mileage_current, withDistance(U.units, v.odometer_unit)) : ""}
                     </div>
                   </div>
                 </button>
@@ -555,8 +559,14 @@ export default function CreateListing() {
                 <input type="number" inputMode="numeric" min="1900" max="2030" value={form.year} onChange={(e) => setForm({...form, year: e.target.value})} className="vehiq-input" data-testid="listing-year" />
               </div>
               <div>
-                <label className="vehiq-overline mb-2 block">{t("vehicle.mileage")} ({U.unit})</label>
-                <input type="number" inputMode="numeric" min="0" value={form.mileage} onChange={(e) => setForm({...form, mileage: e.target.value})} className="vehiq-input" data-testid="listing-mileage" />
+                <label className="vehiq-overline mb-2 block">{t("vehicle.mileage")}</label>
+                <div className="flex gap-2">
+                  <input type="number" inputMode="numeric" min="0" value={form.mileage} onChange={(e) => setForm({...form, mileage: e.target.value})} className="vehiq-input flex-1 min-w-0" data-testid="listing-mileage" />
+                  <select value={form.mileage_unit || U.units.distance} onChange={(e) => setForm({ ...form, mileage_unit: e.target.value })} className="vehiq-input w-20" aria-label={t("vehicle.odometerIn")} data-testid="listing-mileage-unit">
+                    <option value="km">km</option>
+                    <option value="mile">mi</option>
+                  </select>
+                </div>
               </div>
               <div>
                 <label className="vehiq-overline mb-2 block">{t("marketplace.steeringLabel")}</label>

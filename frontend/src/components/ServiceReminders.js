@@ -13,7 +13,7 @@ import api from "@/lib/api";
  * REMINDER_RULES on the server). Hidden entirely when there is nothing to
  * remind about — the widget must not add empty-state noise to the dashboard.
  */
-export default function ServiceReminders({ vehicleId }) {
+export default function ServiceReminders({ vehicleId, odometerUnit }) {
   const { t } = useTranslation();
   const [reminders, setReminders] = useState(null);
 
@@ -40,7 +40,7 @@ export default function ServiceReminders({ vehicleId }) {
       </div>
       <div className="space-y-2">
         {reminders.map((r) => (
-          <ReminderItem key={r.service_type} r={r} />
+          <ReminderItem key={r.service_type} r={r} odometerUnit={odometerUnit} />
         ))}
       </div>
     </div>
@@ -49,9 +49,9 @@ export default function ServiceReminders({ vehicleId }) {
 
 const isOverdueKey = (r) => (r.status === "overdue" ? "reminders.overdueMsg" : "reminders.soonMsg");
 
-function ReminderItem({ r }) {
+function ReminderItem({ r, odometerUnit }) {
   const { t } = useTranslation();
-  const U = useUnits();
+  const U = useUnits({ odometer_unit: odometerUnit });
   const limit = r.rule?.months;
   const msg = limit != null ? t(isOverdueKey(r), { months: r.months_since, limit }) : null;
   const kmRule = r.rule?.km ? t("reminders.everyDistance", { dist: U.dist(r.rule.km) }) : null;

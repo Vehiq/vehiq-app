@@ -27,7 +27,7 @@ async def list_notifications(user=Depends(get_current_user)):
     """
     db = get_db()
     out = []
-    async for r in db.reminders.find({"user_id": user["id"]}, {"_id": 0}):
+    async for r in db.reminders.find({"user_id": user["id"], "paused": {"$ne": True}}, {"_id": 0}):
         out.append({
             "type": "reminder",
             "reminder_type": r.get("type"),     # e.g. "service" / "insurance"

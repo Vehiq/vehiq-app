@@ -20,9 +20,9 @@ import { CurrencySelect } from "@/components/MoneyInput";
  * reading, so we skip them for l/100km but still count them in cost totals.
  */
 
-function AddFuelForm({ vehicleId, lastLog, onDone, onCancel }) {
+function AddFuelForm({ vehicleId, odometerUnit, lastLog, onDone, onCancel }) {
   const { t } = useTranslation();
-  const U = useUnits();
+  const U = useUnits({ odometer_unit: odometerUnit });
   const [form, setForm] = useState({
     currency: lastLog?.currency || U.currency,
     date: new Date().toISOString().slice(0, 10),
@@ -94,7 +94,7 @@ function AddFuelForm({ vehicleId, lastLog, onDone, onCancel }) {
 
 export default function FuelTab({ vehicle }) {
   const { t } = useTranslation();
-  const U = useUnits();
+  const U = useUnits(vehicle);
   const [logs, setLogs] = useState(null);
   const [stats, setStats] = useState(null);
   const [showForm, setShowForm] = useState(false);
@@ -156,6 +156,7 @@ export default function FuelTab({ vehicle }) {
 
       {showForm && (
         <AddFuelForm
+          odometerUnit={vehicle.odometer_unit}
           vehicleId={vehicle.id}
           lastLog={logs[0]}
           onDone={() => { setShowForm(false); load(); }}

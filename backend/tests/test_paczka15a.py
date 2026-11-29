@@ -1,0 +1,155 @@
+"""Paczka 15A — demo language by domain, vehicle lifecycle cleanup, service-book link, odometer unit per vehicle."""
+import asyncio
+import os
+from datetime import date, timedelta
+
+import requests
+from motor.motor_asyncio import AsyncIOMotorClient
+
+from tests.db_users import DB, make_user
+
+API = f"{os.environ['REACT_APP_BACKEND_URL'].rstrip('/')}/api"
+SOON = (date.today() + timedelta(days=3)).isoformat()
+
+
+def _vehicle(u, **extra):
+    r = requests.post(f"{API}/vehicles", headers=u["h"], timeout=15,
+                      json={"make": "Skoda", "model": "Octavia", "year": 2015, "mileage_current": 160000, **extra})
+    assert r.status_code in (200, 201), r.text
+    return r.json()
+
+
+def _reminder(u, vid):
+    r = requests.post(f"{API}/reminders", headers=u["h"], timeout=15, json={"vehicle_id": vid, "type": "przeglad", "due_date": SOON})
+    assert r.status_code in (200, 201), r.text
+    return r.json()["id"]
+
+
+def _listing(u, vid):
+    r = requests.post(f"{API}/marketplace/listings", headers=u["h"], timeout=15, json={
+        "type": "car", "title": "TEST_p15 Skoda", "description": "Test", "price": 30000, "location": "Kraków",
+        "vehicle_id": vid, "make": "Skoda", "model": "Octavia", "mileage": 160000})
+    assert r.status_code in (200, 201), r.text
+    return r.json()["id"]
+
+
+def _job_reminder_ids(uid):
+    """Dry run of the daily e-mail job for this user → reminder ids that would be e-mailed."""
+    from reminder_job import run_reminders
+
+    async def go():
+        db = AsyncIOMotorClient(os.environ["MONGO_URL"])[os.environ["DB_NAME"]]
+        return await run_reminders(db, user_id=uid, lock=False, dry_run=True)
+    return asyncio.run(go())["total_reminders"]
+
+
+def test_demo_language_follows_domain():
+    com = requests.post(f"{API}/auth/demo", headers={"Origin": "https://sharago.com", "Accept-Language": "pl-PL"}, timeout=20)
+    assert com.status_code == 200, com.text
+    u = com.json()["user"]
+    assert u["language"] == "en" and u["units"] == {"distance": "mile", "currency": "GBP"}
+    titles = [l["title"] for l in DB.listings.find({"user_id": u["id"]})]
+    assert titles and all("London" in t or "Manchester" in t for t in titles)
+    assert DB.forum_threads.find_one({"user_id": u["id"]})["title"].startswith("Welcome")
+    pl = requests.post(f"{API}/auth/demo", headers={"Origin": "https://sharago.pl", "Accept-Language": "en-GB"}, timeout=20).json()["user"]
+    assert pl["language"] == "pl" and pl["units"] == {"distance": "km", "currency": "PLN"}
+
+
+def test_delete_vehicle_removes_everything():
+    u = make_user("test_p15")
+    v = _vehicle(u, visibility="public")
+    vid = v["id"]
+    rid = _reminder(u, vid)
+    lid = _listing(u, vid)
+    requests.post(f"{API}/vehicles/{vid}/timeline/share", headers=u["h"], timeout=15)
+    token = DB.vehicles.find_one({"id": vid})["share_token"]
+    assert _job_reminder_ids(u["id"]) == 1
+    r = requests.delete(f"{API}/vehicles/{vid}", headers=u["h"], timeout=15)
+    assert r.status_code == 200 and r.json()["removed"]["reminders"] == 1
+    assert DB.reminders.count_documents({"id": rid}) == 0 and DB.listings.count_documents({"id": lid}) == 0
+    assert requests.get(f"{API}/reminders", headers=u["h"], timeout=15).json() == []
+    assert _job_reminder_ids(u["id"]) == 0
+    assert requests.get(f"{API}/vehicles/short/{vid[:8]}", timeout=15).status_code == 404
+    assert requests.get(f"{API}/vehicles/historia/{token}", timeout=15).json()["detail"] == "link_inactive"
+    s = requests.get(f"{API}/search", params={"q": "Octavia", "category": "vehicles"}, timeout=15).json()
+    assert vid not in str(s)
+
+
+def test_archive_pauses_reminders_closes_listing_and_restore():
+    u = make_user("test_p15")
+    v = _vehicle(u, visibility="public")
+    vid = v["id"]
+    rid = _reminder(u, vid)
+    lid = _listing(u, vid)
+    requests.post(f"{API}/vehicles/{vid}/timeline/share", headers=u["h"], timeout=15)
+    token = DB.vehicles.find_one({"id": vid})["share_token"]
+    r = requests.put(f"{API}/vehicles/{vid}", headers=u["h"], timeout=15, json={"status": "archived"})
+    assert r.status_code == 200 and r.json()["lifecycle"] == {"reminders_paused": 1, "listings_closed": 1}
+    assert DB.listings.find_one({"id": lid})["status"] == "ended"
+    assert requests.get(f"{API}/reminders/by-vehicle/{vid}", headers=u["h"], timeout=15).json() == []
+    assert _job_reminder_ids(u["id"]) == 0
+    assert requests.get(f"{API}/marketplace/listings/{lid}", timeout=15).json().get("status") != "active"
+    slug = DB.vehicles.find_one({"id": vid})["slug"]
+    for url in (f"/vehicles/public/by-slug/{slug}", f"/vehicles/short/{vid[:8]}", f"/vehicles/historia/{token}"):
+        g = requests.get(f"{API}{url}", timeout=15)
+        assert g.status_code == 410 and g.json()["detail"] == "vehicle_unavailable", url
+    assert vid not in str(requests.get(f"{API}/search", params={"q": "Octavia"}, timeout=15).json())
+    # restore → reminders back, listing + public link stay off
+    r = requests.put(f"{API}/vehicles/{vid}", headers=u["h"], timeout=15, json={"status": "active"})
+    assert r.json()["lifecycle"]["reminders_resumed"] == 1
+    assert [x["id"] for x in requests.get(f"{API}/reminders/by-vehicle/{vid}", headers=u["h"], timeout=15).json()] == [rid]
+    assert DB.listings.find_one({"id": lid})["status"] == "ended"
+    fresh = DB.vehicles.find_one({"id": vid})
+    assert fresh["visibility"] == "private" and fresh["share_enabled"] is False
+    requests.delete(f"{API}/vehicles/{vid}", headers=u["h"], timeout=15)
+
+
+def test_mark_sold_closes_listing():
+    u = make_user("test_p15")
+    vid = _vehicle(u)["id"]
+    _reminder(u, vid)
+    lid = _listing(u, vid)
+    r = requests.post(f"{API}/vehicles/{vid}/mark-sold", headers=u["h"], timeout=15, json={"sale_price": 25000})
+    assert r.json()["lifecycle"] == {"reminders_paused": 1, "listings_closed": 1}
+    assert DB.listings.find_one({"id": lid})["status"] == "ended"
+    requests.delete(f"{API}/vehicles/{vid}", headers=u["h"], timeout=15)
+
+
+def test_service_book_link_generate_disable_regenerate():
+    u = make_user("test_p15")
+    vid = _vehicle(u, purchase_price=20000)["id"]
+    requests.post(f"{API}/service", headers=u["h"], timeout=15,
+                  json={"vehicle_id": vid, "service_type": "oil_change", "date": "2026-11-01", "mileage": 160500, "cost": 450})
+    g = requests.post(f"{API}/vehicles/{vid}/timeline/share", headers=u["h"], timeout=15)
+    assert g.status_code == 200, g.text
+    tok = g.json()["share_token"]
+    pub = requests.get(f"{API}/vehicles/historia/{tok}", timeout=15)
+    assert pub.status_code == 200
+    body = pub.json()
+    assert body["purchase_price"] is None and all("cost" not in e for e in body["service_entries"])
+    assert requests.patch(f"{API}/vehicles/{vid}/timeline/share", headers=u["h"], timeout=15, json={"enabled": False}).status_code == 200
+    off = requests.get(f"{API}/vehicles/historia/{tok}", timeout=15)
+    assert off.status_code == 410 and off.json()["detail"] == "link_inactive"
+    new = requests.post(f"{API}/vehicles/{vid}/timeline/share/regenerate", headers=u["h"], timeout=15).json()
+    assert new["share_token"] != tok and new["share_enabled"] is True
+    assert requests.get(f"{API}/vehicles/historia/{tok}", timeout=15).status_code == 410
+    assert requests.get(f"{API}/vehicles/historia/{new['share_token']}", timeout=15).status_code == 200
+    requests.delete(f"{API}/vehicles/{vid}", headers=u["h"], timeout=15)
+
+
+def test_odometer_unit_per_vehicle_and_listing_unit():
+    u = make_user("test_p15")
+    v = _vehicle(u)
+    assert v["odometer_unit"] == "km"  # PL profile default
+    uk = _vehicle(u, odometer_unit="mile", mileage_current=99779)  # 62,000 mi typed → stored km
+    assert uk["odometer_unit"] == "mile" and DB.vehicles.find_one({"id": uk["id"]})["mileage_current"] == 99779
+    r = requests.put(f"{API}/vehicles/{v['id']}", headers=u["h"], timeout=15, json={"odometer_unit": "mile"})
+    assert r.json()["odometer_unit"] == "mile"
+    r = requests.post(f"{API}/marketplace/listings", headers=u["h"], timeout=15, json={
+        "type": "car", "title": "TEST_p15 UK import", "description": "x", "price": 1, "location": "Kraków",
+        "mileage": 99779, "mileage_unit": "mile"})
+    lst = requests.get(f"{API}/marketplace/listings/{r.json()['id']}", timeout=15).json()
+    assert lst["mileage"] == 99779 and lst["mileage_unit"] == "mile"
+    for x in (v["id"], uk["id"]):
+        requests.delete(f"{API}/vehicles/{x}", headers=u["h"], timeout=15)
+    DB.listings.delete_one({"id": r.json()["id"]})

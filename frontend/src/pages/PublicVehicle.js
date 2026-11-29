@@ -10,7 +10,7 @@ import SocialShare from "@/components/SocialShare";
 import VehicleQr from "@/components/VehicleQr";
 import { photoUrl, photoThumb } from "@/lib/photos";
 import { useAuth } from "@/contexts/AuthContext";
-import { fmtDistance, fmtMoney, getUnits } from "@/lib/units";
+import { fmtDistanceDual, withDistance, fmtMoney, getUnits } from "@/lib/units";
 import { Timeline } from "@/components/Timeline";
 import Logo from "@/components/Logo";
 
@@ -134,7 +134,9 @@ export default function PublicVehicle() {
   const photos = v.photos || [];
   const cover = photoUrl(photos[activePhoto]) || v.cover_photo;
   const fmt = (n) => (typeof n === "number" ? n.toLocaleString(lang === "en" ? "en-GB" : "pl-PL") : n);
-  const ownerUnits = v.owner_units ? { ...units, distance: v.owner_units.distance } : units;
+  // Paczka 15A #6/#7: history in the car's odometer unit; headline mileage in the viewer's unit + original.
+  const odo = v.odometer_unit || v.owner_units?.distance;
+  const ownerUnits = withDistance(units, odo);
   // Short shareable URL — falls back to current page if id missing.
   const shortId = v.id ? v.id.slice(0, 8) : null;
   const shareUrl = shortId
@@ -228,7 +230,7 @@ export default function PublicVehicle() {
 
             <ul className="grid grid-cols-2 gap-3 mt-6">
               <Spec Icon={Calendar} label={t("vehicle.year")} value={v.year || "—"} />
-              <Spec Icon={Gauge} label={t("vehicle.mileage")} value={v.mileage_current != null ? fmtDistance(v.mileage_current, ownerUnits, lang) : "—"} />
+              <Spec Icon={Gauge} label={t("vehicle.mileage")} value={v.mileage_current != null ? fmtDistanceDual(v.mileage_current, units, odo, lang) : "—"} />
               <Spec Icon={Fuel} label={t("vehicle.fuel")} value={v.fuel ? fuelLabel(v.fuel, lang) : "—"} />
               <Spec Icon={Palette} label={t("vehicle.color")} value={v.color || "—"} />
             </ul>

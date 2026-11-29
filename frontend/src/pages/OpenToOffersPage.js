@@ -81,7 +81,7 @@ export default function OpenToOffersPage() {
                 <div className="text-xs text-vehiq-muted mt-1 flex flex-wrap gap-3">
                   {v.year && <span>{v.year}</span>}
                   {v.mileage_current != null && (
-                    <span>{U.dist(v.mileage_current)}</span>
+                    <span>{U.dual(v.mileage_current, v.odometer_unit)}</span>
                   )}
                   {v.engine && <span>{v.engine}</span>}
                 </div>

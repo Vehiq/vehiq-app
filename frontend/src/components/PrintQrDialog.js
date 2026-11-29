@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useTranslation, Trans } from "react-i18next";
 import { QrCode, Download, X, Printer } from "lucide-react";
 import { toast } from "sonner";
+import { useBackClose } from "@/hooks/useBackClose";
 
 /**
  * Print-ready QR generator for a vehicle — owner-only.
@@ -22,6 +23,8 @@ import { toast } from "sonner";
 export default function PrintQrDialog({ vehicleId, vehicleSlug, onClose, qrKind = "vehicle" }) {
   const { t } = useTranslation();
   const [variant, setVariant] = useState("dark");
+  const [zoom, setZoom] = useState(false);
+  const close = useBackClose(onClose);
   const [downloading, setDownloading] = useState(false);
 
   const apiBase = (process.env.REACT_APP_BACKEND_URL || "").replace(/\/$/, "");
@@ -101,24 +104,23 @@ export default function PrintQrDialog({ vehicleId, vehicleSlug, onClose, qrKind 
       toast.error(t("common.loading"));
       return;
     }
-    const w = window.open("", "_blank", "width=800,height=800");
-    if (!w) return toast.error(i18n.t("qr.popup"));
-    w.document.write(`<!doctype html><html><head><title>QR — ${vehicleSlug || vehicleId}</title>
-      <style>
-        html,body{margin:0;padding:0;background:${variant === "light" ? "#fff" : "#0D1626"};display:flex;align-items:center;justify-content:center;min-height:100vh}
-        img{max-width:80vmin;max-height:80vmin;image-rendering:pixelated}
-        @media print { html,body{background:${variant === "light" ? "#fff" : "transparent"}} }
-      </style></head>
-      <body><img src="${previewUrl}" alt="QR"/></body>
-      <script>window.addEventListener('load',()=>{setTimeout(()=>window.print(),200)});</script>
-      </html>`);
-    w.document.close();
+    // Paczka 15A #5: print from a hidden iframe — no new tab the user can get stuck in.
+    const frame = document.createElement("iframe");
+    frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+    document.body.appendChild(frame);
+    const d = frame.contentDocument;
+    d.open();
+    d.write(`<!doctype html><html><head><title>QR</title><style>html,body{margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;background:${variant === "light" ? "#fff" : "#0D1626"}}img{max-width:80vmin;max-height:80vmin}@media print{html,body{background:${variant === "light" ? "#fff" : "transparent"}}}</style></head><body><img src="${previewUrl}" alt="QR"/></body></html>`);
+    d.close();
+    const img = d.querySelector("img");
+    const go = () => { frame.contentWindow.focus(); frame.contentWindow.print(); setTimeout(() => frame.remove(), 1000); };
+    if (img.complete) go(); else img.onload = go;
   };
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
-      onClick={onClose}
+      onClick={close}
       data-testid="print-qr-modal"
     >
       <div
@@ -131,12 +133,12 @@ export default function PrintQrDialog({ vehicleId, vehicleSlug, onClose, qrKind 
               <QrCode size={18} />
             </div>
             <div>
-              <h2 className="vehiq-display text-xl text-vehiq-text">{isFuel ? "Kod QR wlewu paliwa" : "Kod QR do druku"}</h2>
+              <h2 className="vehiq-display text-xl text-vehiq-text">{isFuel ? i18n.t("qr.fuelTitle") : i18n.t("qr.printTitle")}</h2>
               <p className="text-[11px] text-vehiq-muted">{isFuel ? i18n.t("qr.stickFuel") : i18n.t("qr.stickGlass")}</p>
             </div>
           </div>
           <button
-            onClick={onClose}
+            onClick={close}
             className="text-vehiq-muted hover:text-vehiq-text"
             data-testid="print-qr-close"
             aria-label={i18n.t("qr.close")}
@@ -172,16 +174,13 @@ export default function PrintQrDialog({ vehicleId, vehicleSlug, onClose, qrKind 
           {loading && <div className="text-xs text-vehiq-muted">{i18n.t("qr.loading")}</div>}
           {!loading && previewError && (
             <div className="text-xs text-red-400 px-4 text-center" data-testid="print-qr-error">
-              Błąd: {previewError}
+              {i18n.t("common.error")}: {previewError}
             </div>
           )}
           {!loading && !previewError && previewUrl && (
-            <img
-              src={previewUrl}
-              alt="QR do druku"
-              className="max-w-full max-h-full"
-              data-testid="print-qr-image"
-            />
+            <button type="button" onClick={() => setZoom(true)} className="max-w-full max-h-full cursor-zoom-in" aria-label={i18n.t("qr.zoom")} data-testid="print-qr-zoom-btn">
+              <img src={previewUrl} alt="QR" className="max-w-full max-h-full pointer-events-none" draggable={false} data-testid="print-qr-image" />
+            </button>
           )}
         </div>
 
@@ -200,7 +199,7 @@ export default function PrintQrDialog({ vehicleId, vehicleSlug, onClose, qrKind 
             className="vehiq-btn-secondary inline-flex items-center gap-2"
             data-testid="print-qr-download"
           >
-            <Download size={14} /> Pobierz PNG
+            <Download size={14} /> {i18n.t("qr.downloadPng")}
           </button>
           <button
             onClick={printQr}
@@ -208,10 +207,21 @@ export default function PrintQrDialog({ vehicleId, vehicleSlug, onClose, qrKind 
             className="vehiq-btn-primary inline-flex items-center gap-2"
             data-testid="print-qr-print"
           >
-            <Printer size={14} /> Drukuj
+            <Printer size={14} /> {i18n.t("qr.print")}
           </button>
         </div>
       </div>
+      {zoom && previewUrl && <QrZoom src={previewUrl} light={variant === "light"} onClose={() => setZoom(false)} />}
+    </div>
+  );
+}
+
+function QrZoom({ src, light, onClose }) {
+  const close = useBackClose(onClose);
+  return (
+    <div className="fixed inset-0 z-[60] bg-black/90 flex items-center justify-center p-4" onClick={(e) => { e.stopPropagation(); close(); }} data-testid="qr-zoom-modal" role="dialog" aria-modal="true">
+      <button type="button" onClick={(e) => { e.stopPropagation(); close(); }} className="absolute top-4 right-4 h-11 w-11 rounded-full bg-vehiq-card text-vehiq-text inline-flex items-center justify-center" aria-label={i18n.t("qr.close")} data-testid="qr-zoom-close"><X size={20} /></button>
+      <img src={src} alt="QR" onClick={(e) => e.stopPropagation()} className="max-w-[90vmin] max-h-[90vmin] rounded" style={{ background: light ? "#fff" : "#0D1626" }} draggable={false} data-testid="qr-zoom-image" />
     </div>
   );
 }

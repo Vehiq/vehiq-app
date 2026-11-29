@@ -374,7 +374,7 @@ function MarkSoldModal({ vehicle, onClose, onSold }) {
   const today = new Date().toISOString().slice(0, 10);
   const [salePrice, setSalePrice] = useState(vehicle.active_listing?.price || "");
   const [saleDate, setSaleDate] = useState(today);
-  const U = useUnits();
+  const U = useUnits(vehicle);
   const [saleCur, setSaleCur] = useState(vehicle.active_listing?.currency || vehicle.purchase_price_currency || U.currency);
   const [addEntry, setAddEntry] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -389,6 +389,7 @@ function MarkSoldModal({ vehicle, onClose, onSold }) {
         sale_price_currency: saleCur,
         add_sale_entry: addEntry,
       });
+      if (data?.lifecycle?.listings_closed) toast.info(t("lifecycle.listingClosed"));
       onSold(data);
     } catch (e) {
       toast.error(t("common.error"));
@@ -429,7 +430,7 @@ function MarkSoldModal({ vehicle, onClose, onSold }) {
 /* ---------- Sold result banner with confetti ---------- */
 function SoldResultBanner({ result, vehicle, onClose }) {
   const { t } = useTranslation();
-  const U = useUnits();
+  const U = useUnits(vehicle);
   const cur = result.currency;
   const profit = result.net_result >= 0;
   const label = `${vehicle.make} ${vehicle.model}`;

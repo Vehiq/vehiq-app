@@ -44,7 +44,7 @@ const Kpi = ({ label, value, sub, testId }) => (
 
 export default function PLTab({ vehicle }) {
   const { t } = useTranslation();
-  const U = useUnits();
+  const U = useUnits(vehicle);
   const [pl, setPl] = useState(null);
   const load = () => api.get(`/vehicles/${vehicle.id}/pl`).then((r) => setPl(r.data)).catch(() => setPl(null));
   useEffect(() => { load(); /* eslint-disable-next-line */ }, [vehicle.id]);

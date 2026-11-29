@@ -38,7 +38,7 @@ function TaskRow({ item, onTap, onDelete }) {
 
 function AddToHistoryModal({ task, vehicle, onClose }) {
   const { t } = useTranslation();
-  const U = useUnits();
+  const U = useUnits(vehicle);
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [mileage, setMileage] = useState(vehicle.mileage_current ? U.fromKm(vehicle.mileage_current) : "");
   const [title, setTitle] = useState(task.title);
@@ -79,7 +79,7 @@ function AddToHistoryModal({ task, vehicle, onClose }) {
 
 export default function ProjectTab({ vehicle }) {
   const { t } = useTranslation();
-  const U = useUnits();
+  const U = useUnits(vehicle);
   const [data, setData] = useState(null);
   const [title, setTitle] = useState("");
   const [type, setType] = useState("modification");

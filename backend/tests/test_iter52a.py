@@ -221,7 +221,7 @@ class TestTimelineShareRegression:
 
         # Public GET now 404
         pub2 = requests.get(f"{API}/vehicles/historia/{token}", timeout=15)
-        assert pub2.status_code == 404
+        assert pub2.status_code == 410  # Paczka 15A: link_inactive
 
         # Re-enable
         r3 = requests.patch(
