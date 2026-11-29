@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { nextFromParams } from "@/lib/nextPath";
 import { useTranslation, Trans } from "react-i18next";
@@ -9,7 +9,7 @@ import { toast } from "sonner";
 
 export default function LoginPage() {
   const { t } = useTranslation();
-  const { login, loginAsDemo } = useAuth();
+  const { user, loading, login, loginAsDemo } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const next = nextFromParams(params);
@@ -17,6 +17,10 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [demoBusy, setDemoBusy] = useState(false);
+  // Paczka 16 A1: single redirect point — fires once the session is really in the context.
+  useEffect(() => {
+    if (!loading && user) navigate(next || (user.onboarded === false ? "/onboarding" : "/garage"), { replace: true });
+  }, [user, loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Paczka 15A #1: read values from the DOM — browser/password-manager autofill may not fire onChange,
   // and native `required` bubbles swallowed the first click. Validate here instead (form is noValidate).
@@ -32,7 +36,6 @@ export default function LoginPage() {
     try {
       await login(em, pw);
       toast.success(t("common.success"));
-      navigate(next || "/garage");
     } catch (err) {
       toast.error(t("auth.loginFailed"));
     } finally {
@@ -46,7 +49,6 @@ export default function LoginPage() {
     try {
       await loginAsDemo();
       toast.success(t("auth.demoStarted"));
-      navigate("/garage");
     } catch (err) {
       const code = err?.response?.status;
       toast.error(code === 429 ? t("auth.demoRateLimited") : t("auth.demoFailed"));

@@ -161,6 +161,7 @@ async def delete(entry_id: str, user=Depends(get_current_user)):
 async def stats(vehicle_id: str, user=Depends(get_current_user)):
     db = get_db()
     await _check_owner(db, vehicle_id, user["id"])
+    veh = await db.vehicles.find_one({"id": vehicle_id}, {"_id": 0, "reminder_overrides": 1, "mileage_current": 1}) or {}
     entries = await db.service_entries.find({"vehicle_id": vehicle_id}, {"_id": 0}).to_list(2000)
     monthly = {}
     yearly = {}
@@ -195,7 +196,7 @@ async def stats(vehicle_id: str, user=Depends(get_current_user)):
         })
 
     # ---- Iter 39: service reminders ----
-    reminders = _compute_reminders(entries)
+    reminders = _compute_reminders(entries, veh.get("reminder_overrides") or {}, veh.get("mileage_current"))
 
     by_cur = sum_by_currency(entries, "cost")
     return {
@@ -250,7 +251,23 @@ def _months_between(iso_from: str, ref: datetime) -> int:
         return 0
 
 
-def _compute_reminders(entries: list) -> list:
+def _effective_rule(st: str, overrides: dict) -> Optional[dict]:
+    """Paczka 16 A3: owner can change (months/km) or remove a service reminder per vehicle."""
+    o = overrides.get(st) or {}
+    if o.get("off"):
+        return None
+    rule = dict(REMINDER_RULES[st])
+    for k in ("months", "km"):
+        if k in o:
+            if o[k]:
+                rule[k] = int(o[k])
+            else:
+                rule.pop(k, None)
+    rule["custom"] = bool(o)
+    return rule if ("months" in rule or "km" in rule) else None
+
+
+def _compute_reminders(entries: list, overrides: Optional[dict] = None, mileage_now: Optional[int] = None) -> list:
     """Build a list of reminder objects — one per REMINDER_RULES category.
 
     An entry contributes to a category via:
@@ -276,9 +293,10 @@ def _compute_reminders(entries: list) -> list:
             latest[st] = e
 
     out = []
-    for st, rule in REMINDER_RULES.items():
+    for st in REMINDER_RULES:
+        rule = _effective_rule(st, overrides or {})
         entry = latest.get(st)
-        if not entry:
+        if not entry or not rule:
             # No history yet — nothing to remind about; UI can offer to add
             # the first entry but we don't spam empty rules.
             continue
@@ -299,6 +317,13 @@ def _compute_reminders(entries: list) -> list:
                 message_parts.append(
                     f"Termin wkrótce — ostatnia {months_since} mies. temu (limit {limit_m})."
                 )
+        # ---- km rule (stored km; UI formats in the car's odometer unit) ----
+        if "km" in rule and mileage_now and entry.get("mileage") is not None:
+            km_since = int(mileage_now) - int(entry["mileage"])
+            if km_since > rule["km"]:
+                status = "overdue"
+            elif rule["km"] - km_since <= 1000 and status == "ok":
+                status = "due_soon"
         if status == "ok":
             continue
         out.append({
@@ -314,3 +339,28 @@ def _compute_reminders(entries: list) -> list:
     # Sort: overdue first, then due_soon
     out.sort(key=lambda r: (r["status"] != "overdue", -r["months_since"]))
     return out
+
+
+class ReminderRuleIn(BaseModel):
+    months: Optional[int] = Field(None, ge=0, le=240)
+    km: Optional[int] = Field(None, ge=0, le=1_000_000)
+
+
+@router.put("/reminder-rules/{vehicle_id}/{service_type}")
+async def edit_reminder_rule(vehicle_id: str, service_type: str, payload: ReminderRuleIn, user=Depends(get_current_user)):
+    db = get_db()
+    await _check_owner(db, vehicle_id, user["id"])
+    if service_type not in REMINDER_RULES:
+        raise HTTPException(status_code=404, detail="Unknown reminder")
+    await db.vehicles.update_one({"id": vehicle_id}, {"$set": {f"reminder_overrides.{service_type}": {"months": payload.months, "km": payload.km}}})
+    return {"ok": True}
+
+
+@router.delete("/reminder-rules/{vehicle_id}/{service_type}")
+async def delete_reminder_rule(vehicle_id: str, service_type: str, user=Depends(get_current_user)):
+    db = get_db()
+    await _check_owner(db, vehicle_id, user["id"])
+    if service_type not in REMINDER_RULES:
+        raise HTTPException(status_code=404, detail="Unknown reminder")
+    await db.vehicles.update_one({"id": vehicle_id}, {"$set": {f"reminder_overrides.{service_type}": {"off": True}}})
+    return {"ok": True}

@@ -811,8 +811,8 @@ async def delete_vehicle(vehicle_id: str, user=Depends(get_current_user)):
     v = await db.vehicles.find_one({"id": vehicle_id, "user_id": user["id"]})
     if not v:
         raise HTTPException(status_code=404, detail="Vehicle not found")
-    from vehicle_lifecycle import purge_vehicle
-    return {"ok": True, "removed": await purge_vehicle(db, vehicle_id)}
+    from vehicle_lifecycle import delete_vehicle as lifecycle_delete
+    return {"ok": True, "removed": await lifecycle_delete(db, vehicle_id, by="owner")}
 
 
 @router.post("/{vehicle_id}/service")

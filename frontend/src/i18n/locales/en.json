@@ -260,7 +260,9 @@
     "deleteTitle": "Delete vehicle?",
     "saveSuccess": "Vehicle saved",
     "title": "Vehicle",
-    "odometerIn": "Odometer in"
+    "odometerIn": "Odometer in",
+    "deleted": "Vehicle deleted",
+    "deleteFailed": "Couldn't delete the car, please try again"
   },
   "service": {
     "title": "Service history",
@@ -1149,7 +1151,9 @@
       "mot": "MOT",
       "insurance": "Insurance",
       "road_tax": "Road tax (VED)"
-    }
+    },
+    "deleteConfirm": "Delete this reminder? We won't send any more e-mails about it.",
+    "deleted": "Reminder deleted"
   },
   "lst2": {
     "noPhoto": "No photo",
@@ -1622,7 +1626,9 @@
     "overdueMsg": "Last done {{months}} months ago (recommended every {{limit}}).",
     "soonMsg": "Due soon — last done {{months}} months ago (limit {{limit}}).",
     "everyDistance": "Recommended every {{dist}}.",
-    "title": "Service reminders"
+    "title": "Service reminders",
+    "everyMonths": "every (months)",
+    "everyDist": "every ({{unit}})"
   },
   "bizReg": {
     "required": "Fill in the required fields",

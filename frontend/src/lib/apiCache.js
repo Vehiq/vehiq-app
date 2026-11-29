@@ -18,6 +18,13 @@
 import api from "@/lib/api";
 
 const _cache = new Map();       // key -> { data, ts }
+
+// Paczka 16 A2: any successful write (POST/PUT/PATCH/DELETE) drops cached GETs — a deleted car must not
+// linger in the garage list for the 60 s TTL.
+api.interceptors.response.use((r) => {
+  if (r?.config?.method && r.config.method.toLowerCase() !== "get") { _cache.clear(); _inFlight.clear(); }
+  return r;
+});
 const _inFlight = new Map();    // key -> Promise
 const DEFAULT_TTL_MS = 60_000;
 

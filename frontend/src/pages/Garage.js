@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Plus, Car as CarIcon, Calendar, Bell, Activity, Store, ChevronRight, Lock, Wrench, Eye } from "lucide-react";
+import { Plus, Car as CarIcon, Calendar, Bell, Activity, Store, ChevronRight, Lock, Wrench, Eye, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import api from "@/lib/api";
 import { cachedGet } from "@/lib/apiCache";
@@ -230,8 +230,14 @@ function Stat({ label, value }) {
   );
 }
 
-function RemindersStrip({ reminders, loading }) {
+function RemindersStrip({ reminders: initial, loading }) {
   const { t, i18n } = useTranslation();
+  const [hidden, setHidden] = useState([]);
+  const reminders = (initial || []).filter((r) => !hidden.includes(r.id));
+  const del = async (id) => {
+    if (!window.confirm(t("terms.deleteConfirm"))) return;
+    try { await api.delete(`/reminders/${id}`); setHidden((h) => [...h, id]); toast.success(t("terms.deleted")); } catch { toast.error(t("common.error")); }
+  };
   if (loading) {
     return <div className="h-20 vehiq-card animate-pulse" />;
   }
@@ -261,6 +267,8 @@ function RemindersStrip({ reminders, loading }) {
                 {r.days_until}d
               </span>
             )}
+            {r.vehicle_id && <Link to={`/garage/${r.vehicle_id}`} className="h-8 w-8 inline-flex items-center justify-center text-vehiq-muted hover:text-vehiq-gold" aria-label={t("common.edit")} data-testid={`reminder-strip-edit-${r.id}`}><Pencil size={14} /></Link>}
+            <button type="button" onClick={() => del(r.id)} className="h-8 w-8 inline-flex items-center justify-center text-vehiq-muted hover:text-red-400" aria-label={t("common.delete")} data-testid={`reminder-strip-delete-${r.id}`}><Trash2 size={14} /></button>
           </div>
         ))}
       </div>

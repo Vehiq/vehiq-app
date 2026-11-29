@@ -266,6 +266,12 @@ async def seed_database(db):
     await db.profiles.create_index("slug", sparse=True)
     await db.vehicles.create_index("id", unique=True)
     await db.vehicles.create_index("user_id")
+    # Paczka 16 A2: vehicle_id indexes so vehicle delete/archive never scans whole collections.
+    from vehicle_lifecycle import VEHICLE_OWNED
+    for coll in VEHICLE_OWNED + ("notifications",):
+        await db[coll].create_index("vehicle_id")
+    await db.vehicles_deleted.create_index("id", unique=True)
+    await db.vehicles_deleted.create_index("purge_status")
     await db.vehicles.create_index("slug")
     await db.legal_pages.create_index("slug", unique=True)
     await db.cms_content.create_index("key", unique=True)

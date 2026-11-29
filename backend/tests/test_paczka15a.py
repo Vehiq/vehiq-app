@@ -65,7 +65,7 @@ def test_delete_vehicle_removes_everything():
     token = DB.vehicles.find_one({"id": vid})["share_token"]
     assert _job_reminder_ids(u["id"]) == 1
     r = requests.delete(f"{API}/vehicles/{vid}", headers=u["h"], timeout=15)
-    assert r.status_code == 200 and r.json()["removed"]["reminders"] == 1
+    assert r.status_code == 200 and r.json()["removed"]["reminders"] == 1 and r.json()["removed"]["vehicles"] == 1
     assert DB.reminders.count_documents({"id": rid}) == 0 and DB.listings.count_documents({"id": lid}) == 0
     assert requests.get(f"{API}/reminders", headers=u["h"], timeout=15).json() == []
     assert _job_reminder_ids(u["id"]) == 0
@@ -119,7 +119,7 @@ def test_service_book_link_generate_disable_regenerate():
     u = make_user("test_p15")
     vid = _vehicle(u, purchase_price=20000)["id"]
     requests.post(f"{API}/service", headers=u["h"], timeout=15,
-                  json={"vehicle_id": vid, "service_type": "oil_change", "date": "2026-11-01", "mileage": 160500, "cost": 450})
+                  json={"vehicle_id": vid, "type": "oil", "service_type": "oil_change", "date": "2026-11-01", "mileage": 160500, "cost": 450})
     g = requests.post(f"{API}/vehicles/{vid}/timeline/share", headers=u["h"], timeout=15)
     assert g.status_code == 200, g.text
     tok = g.json()["share_token"]
@@ -153,3 +153,47 @@ def test_odometer_unit_per_vehicle_and_listing_unit():
     for x in (v["id"], uk["id"]):
         requests.delete(f"{API}/vehicles/{x}", headers=u["h"], timeout=15)
     DB.listings.delete_one({"id": r.json()["id"]})
+
+
+def test_p16_delete_is_fast_two_step_and_page_gone():
+    import time
+    u = make_user("test_p16")
+    vid = _vehicle(u, visibility="public")["id"]
+    _reminder(u, vid)
+    _listing(u, vid)
+    requests.post(f"{API}/vehicles/{vid}/fuel", headers=u["h"], timeout=15, json={"date": "2026-11-01", "liters": 40, "total_cost": 280, "mileage": 160100})
+    t0 = time.time()
+    r = requests.delete(f"{API}/vehicles/{vid}", headers=u["h"], timeout=15)
+    assert r.status_code == 200 and time.time() - t0 < 2
+    assert requests.get(f"{API}/vehicles/{vid}", headers=u["h"], timeout=15).status_code == 404
+    assert vid not in [v["id"] for v in requests.get(f"{API}/vehicles", headers=u["h"], timeout=15).json()]
+    for _ in range(20):  # background purge
+        tomb = DB.vehicles_deleted.find_one({"id": vid})
+        if tomb and tomb.get("purge_status") == "done":
+            break
+        time.sleep(0.3)
+    assert tomb["purge_status"] == "done" and tomb["deleted_by"] == "owner"
+    assert DB.fuel_logs.count_documents({"vehicle_id": vid}) == 0 and DB.reminders.count_documents({"vehicle_id": vid}) == 0
+
+
+def test_p16_reminder_edit_delete_and_service_rule():
+    u = make_user("test_p16")
+    vid = _vehicle(u)["id"]
+    rid = _reminder(u, vid)
+    DB.reminder_sends.insert_one({"reminder_id": rid, "due_date": SOON, "test": True})
+    r = requests.put(f"{API}/reminders/{rid}", headers=u["h"], timeout=15, json={"due_date": "2027-01-15", "type": "OC"})
+    assert r.json()["due_date"] == "2027-01-15" and r.json()["type"] == "OC"
+    assert requests.delete(f"{API}/reminders/{rid}", headers=u["h"], timeout=15).status_code == 200
+    assert requests.get(f"{API}/reminders/by-vehicle/{vid}", headers=u["h"], timeout=15).json() == []
+    assert DB.reminder_sends.count_documents({"reminder_id": rid}) == 0 and _job_reminder_ids(u["id"]) == 0
+    # rule-based service reminder: overdue oil change → edit interval, then remove
+    requests.post(f"{API}/service", headers=u["h"], timeout=15, json={"vehicle_id": vid, "type": "oil", "service_type": "oil_change", "date": "2023-01-01", "mileage": 150000})
+    st = lambda: requests.get(f"{API}/service/stats/{vid}", headers=u["h"], timeout=15).json()["reminders"]  # noqa: E731
+    assert [x["service_type"] for x in st()] == ["oil_change"]
+    requests.put(f"{API}/service/reminder-rules/{vid}/oil_change", headers=u["h"], timeout=15, json={"months": 120, "km": 50000})
+    assert st() == []
+    requests.put(f"{API}/service/reminder-rules/{vid}/oil_change", headers=u["h"], timeout=15, json={"months": 6, "km": None})
+    assert st()[0]["rule"]["months"] == 6
+    assert requests.delete(f"{API}/service/reminder-rules/{vid}/oil_change", headers=u["h"], timeout=15).status_code == 200
+    assert st() == []
+    requests.delete(f"{API}/vehicles/{vid}", headers=u["h"], timeout=15)

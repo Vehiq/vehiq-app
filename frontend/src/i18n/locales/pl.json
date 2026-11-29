@@ -260,7 +260,9 @@
     "deleteTitle": "Usunąć pojazd?",
     "saveSuccess": "Zapisano pojazd",
     "title": "Pojazd",
-    "odometerIn": "Licznik w"
+    "odometerIn": "Licznik w",
+    "deleted": "Pojazd usunięty",
+    "deleteFailed": "Nie udało się usunąć auta, spróbuj ponownie"
   },
   "service": {
     "title": "Historia serwisowa",
@@ -1152,7 +1154,9 @@
       "mot": "Przegląd techniczny",
       "insurance": "Ubezpieczenie",
       "road_tax": "Podatek drogowy"
-    }
+    },
+    "deleteConfirm": "Usunąć to przypomnienie? Nie wyślemy już maili o tym terminie.",
+    "deleted": "Przypomnienie usunięte"
   },
   "lst2": {
     "noPhoto": "Brak zdjęcia",
@@ -1629,7 +1633,9 @@
     "overdueMsg": "Ostatnia usługa {{months}} mies. temu (zalecana co {{limit}}).",
     "soonMsg": "Termin wkrótce — ostatnia {{months}} mies. temu (limit {{limit}}).",
     "everyDistance": "Zalecana co {{dist}}.",
-    "title": "Przypomnienia serwisowe"
+    "title": "Przypomnienia serwisowe",
+    "everyMonths": "co (mies.)",
+    "everyDist": "co ({{unit}})"
   },
   "bizReg": {
     "required": "Uzupełnij wymagane pola",

@@ -6,8 +6,10 @@ import { trackEvent } from "@/hooks/usePageTracking";
 import { useUnits } from "@/lib/units";
 import { MoneyInput } from "@/components/MoneyInput";
 import api from "@/lib/api";
+import { cacheClear } from "@/lib/apiCache";
+import PublicStatus, { errorKind } from "@/components/PublicStatus";
 import { toast } from "sonner";
-import { ArrowLeft, Trash2, Edit2, Share2, Eye, EyeOff, Check, Copy, Tag, CheckCircle2, QrCode, HandCoins, Repeat } from "lucide-react";
+import { ArrowLeft, Trash2, Edit2, Share2, Eye, EyeOff, Check, Copy, Tag, CheckCircle2, QrCode, HandCoins, Repeat, Loader2 } from "lucide-react";
 import VehicleForm from "@/components/VehicleForm";
 import PrintQrDialog from "@/components/PrintQrDialog";
 import OverviewTab from "./vehicle-tabs/OverviewTab";
@@ -50,22 +52,31 @@ export default function VehicleProfile() {
     barTop.current = null;
   }, [tab]);
 
-  const reload = () => api.get(`/vehicles/${id}`).then(r => setVehicle(r.data));
+  const [loadError, setLoadError] = useState(null);
+  // Paczka 16 A2: never spin forever — deleted/unknown car → "no longer available".
+  const reload = () => api.get(`/vehicles/${id}`, { timeout: 15000 })
+    .then((r) => { setVehicle(r.data); setLoadError(null); })
+    .catch((err) => setLoadError(err?.response?.status === 404 ? "not-found" : errorKind(err)));
 
   useEffect(() => { reload(); /* eslint-disable-next-line */ }, [id]);
 
+  const [deleting, setDeleting] = useState(false);
   const remove = async () => {
+    if (deleting) return;
+    setDeleting(true);
     try {
-      await api.delete(`/vehicles/${id}`);
-      toast.success(t("common.success"));
+      await api.delete(`/vehicles/${id}`, { timeout: 15000 });
+      cacheClear();
+      toast.success(t("vehicle.deleted"));
       setShowDelete(false);
-      navigate("/garage");
-    } catch (err) {
-      const { apiErrorMessage } = await import("@/lib/api");
-      toast.error(apiErrorMessage(err, t("common.error")));
+      navigate("/garage", { replace: true });
+    } catch {
+      toast.error(t("vehicle.deleteFailed"));
+      setDeleting(false);
     }
   };
 
+  if (loadError && !vehicle) return <PublicStatus kind={loadError} onRetry={reload} />;
   if (!vehicle) {
     return <div className="text-vehiq-muted">{t("common.loading")}</div>;
   }
@@ -117,8 +128,8 @@ export default function VehicleProfile() {
               <strong className="text-vehiq-text">{vehicle.make} {vehicle.model} {vehicle.year || ""}</strong>
             </p>
             <div className="flex gap-2 justify-end pt-2">
-              <button onClick={() => setShowDelete(false)} className="vehiq-btn-secondary" data-testid="vehicle-delete-cancel">{t("common.cancel")}</button>
-              <button onClick={remove} className="vehiq-btn-primary !bg-red-500 hover:!bg-red-400 !text-white" data-testid="vehicle-delete-confirm">{t("common.delete")}</button>
+              <button onClick={() => setShowDelete(false)} disabled={deleting} className="vehiq-btn-secondary" data-testid="vehicle-delete-cancel">{t("common.cancel")}</button>
+              <button onClick={remove} disabled={deleting} className="vehiq-btn-primary !bg-red-500 hover:!bg-red-400 !text-white inline-flex items-center gap-2 disabled:opacity-70" data-testid="vehicle-delete-confirm">{deleting && <Loader2 size={14} className="animate-spin" />}{t("common.delete")}</button>
             </div>
           </div>
         </div>

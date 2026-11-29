@@ -62,7 +62,28 @@ async def delete(reminder_id: str, user=Depends(get_current_user)):
     if not r:
         raise HTTPException(status_code=404, detail="Reminder not found")
     await db.reminders.delete_one({"id": reminder_id})
+    await db.reminder_sends.delete_many({"reminder_id": reminder_id})  # nothing left to e-mail
     return {"ok": True}
+
+
+class ReminderUpdate(BaseModel):
+    type: Optional[str] = None
+    due_date: Optional[str] = None
+    note: Optional[str] = None
+
+
+@router.put("/{reminder_id}")
+async def update(reminder_id: str, payload: ReminderUpdate, user=Depends(get_current_user)):
+    db = get_db()
+    r = await db.reminders.find_one({"id": reminder_id, "user_id": user["id"]})
+    if not r:
+        raise HTTPException(status_code=404, detail="Reminder not found")
+    upd = {k: v for k, v in payload.model_dump(exclude_unset=True).items() if v is not None}
+    if upd.get("due_date") and upd["due_date"] != r.get("due_date"):
+        upd["notified"] = False  # new date → a fresh 7-day e-mail
+    if upd:
+        await db.reminders.update_one({"id": reminder_id}, {"$set": upd})
+    return await db.reminders.find_one({"id": reminder_id}, {"_id": 0})
 
 
 # ---------------- Paczka 6: reminder e-mails (7 days before) ----------------

@@ -2,7 +2,8 @@ import { useTranslation } from "react-i18next";
 import { useUnits } from "@/lib/units";
 import { serviceTypeLabel } from "@/lib/labels";
 import { useEffect, useState } from "react";
-import { AlertTriangle, Clock, Wrench } from "lucide-react";
+import { AlertTriangle, Clock, Wrench, Pencil, Trash2, Check, X } from "lucide-react";
+import { toast } from "sonner";
 import api from "@/lib/api";
 
 /**
@@ -17,6 +18,7 @@ export default function ServiceReminders({ vehicleId, odometerUnit }) {
   const { t } = useTranslation();
   const [reminders, setReminders] = useState(null);
 
+  const [tick, setTick] = useState(0);
   useEffect(() => {
     let mounted = true;
     (async () => {
@@ -28,7 +30,7 @@ export default function ServiceReminders({ vehicleId, odometerUnit }) {
       }
     })();
     return () => { mounted = false; };
-  }, [vehicleId]);
+  }, [vehicleId, tick]);
 
   if (!reminders || reminders.length === 0) return null;
 
@@ -40,7 +42,7 @@ export default function ServiceReminders({ vehicleId, odometerUnit }) {
       </div>
       <div className="space-y-2">
         {reminders.map((r) => (
-          <ReminderItem key={r.service_type} r={r} odometerUnit={odometerUnit} />
+          <ReminderItem key={r.service_type} r={r} odometerUnit={odometerUnit} vehicleId={vehicleId} onChanged={() => setTick((n) => n + 1)} />
         ))}
       </div>
     </div>
@@ -49,9 +51,21 @@ export default function ServiceReminders({ vehicleId, odometerUnit }) {
 
 const isOverdueKey = (r) => (r.status === "overdue" ? "reminders.overdueMsg" : "reminders.soonMsg");
 
-function ReminderItem({ r, odometerUnit }) {
+function ReminderItem({ r, odometerUnit, vehicleId, onChanged }) {
   const { t } = useTranslation();
   const U = useUnits({ odometer_unit: odometerUnit });
+  // Paczka 16 A3: owner can change the interval or remove this reminder for this car.
+  const [edit, setEdit] = useState(null);
+  const url = `/service/reminder-rules/${vehicleId}/${r.service_type}`;
+  const remove = async () => {
+    if (!window.confirm(t("terms.deleteConfirm"))) return;
+    try { await api.delete(url); toast.success(t("terms.deleted")); onChanged(); } catch { toast.error(t("common.error")); }
+  };
+  const save = async () => {
+    const months = edit.months === "" ? null : parseInt(edit.months, 10);
+    const km = edit.dist === "" ? null : U.toKm(parseInt(edit.dist, 10));
+    try { await api.put(url, { months, km }); setEdit(null); toast.success(t("common.saved")); onChanged(); } catch { toast.error(t("common.error")); }
+  };
   const limit = r.rule?.months;
   const msg = limit != null ? t(isOverdueKey(r), { months: r.months_since, limit }) : null;
   const kmRule = r.rule?.km ? t("reminders.everyDistance", { dist: U.dist(r.rule.km) }) : null;
@@ -85,7 +99,23 @@ function ReminderItem({ r, odometerUnit }) {
             {t("ui.reminderLast")}: {U.date(r.last_date)}
           </p>
         )}
+        {edit && (
+          <div className="flex flex-wrap items-center gap-2 mt-2" data-testid={`reminder-edit-form-${r.service_type}`}>
+            <label className="text-xs text-vehiq-muted">{t("reminders.everyMonths")}</label>
+            <input type="number" min="0" value={edit.months} onChange={(e) => setEdit({ ...edit, months: e.target.value })} className="vehiq-input text-xs w-20" data-testid={`reminder-edit-months-${r.service_type}`} />
+            <label className="text-xs text-vehiq-muted">{t("reminders.everyDist", { unit: U.unit })}</label>
+            <input type="number" min="0" value={edit.dist} onChange={(e) => setEdit({ ...edit, dist: e.target.value })} className="vehiq-input text-xs w-24" data-testid={`reminder-edit-dist-${r.service_type}`} />
+            <button type="button" onClick={save} className="h-8 w-8 inline-flex items-center justify-center text-vehiq-gold" aria-label={t("common.save")} data-testid={`reminder-save-${r.service_type}`}><Check size={16} /></button>
+            <button type="button" onClick={() => setEdit(null)} className="h-8 w-8 inline-flex items-center justify-center text-vehiq-muted" aria-label={t("common.cancel")}><X size={16} /></button>
+          </div>
+        )}
       </div>
+      {!edit && (
+        <div className="flex shrink-0">
+          <button type="button" onClick={() => setEdit({ months: r.rule?.months ?? "", dist: r.rule?.km ? U.fromKm(r.rule.km) : "" })} className="h-8 w-8 inline-flex items-center justify-center text-vehiq-muted hover:text-vehiq-gold" aria-label={t("common.edit")} data-testid={`reminder-edit-${r.service_type}`}><Pencil size={14} /></button>
+          <button type="button" onClick={remove} className="h-8 w-8 inline-flex items-center justify-center text-vehiq-muted hover:text-red-400" aria-label={t("common.delete")} data-testid={`reminder-delete-${r.service_type}`}><Trash2 size={14} /></button>
+        </div>
+      )}
     </div>
   );
 }

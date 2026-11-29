@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useCallback } from "react";
+import { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
 import api from "@/lib/api";
 import i18n from "@/i18n";
 import { cacheClear } from "@/lib/apiCache";
@@ -9,19 +9,38 @@ const AuthContext = createContext(null);
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  // Paczka 16 A1: every sign-in/out bumps this. A slower session check started earlier
+  // (e.g. stale token → /me 401 → refresh) must never overwrite a fresh login.
+  const epoch = useRef(0);
 
   const fetchMe = useCallback(async () => {
     const token = localStorage.getItem("sharago_token");
     if (!token) { setLoading(false); return; }
+    const mine = epoch.current;
     try {
       const { data } = await api.get("/auth/me");
-      setUser(data);
+      if (epoch.current === mine) setUser(data);
     } catch {
-      localStorage.removeItem("sharago_token");
-      setUser(null);
+      if (epoch.current === mine && localStorage.getItem("sharago_token") === token) {
+        localStorage.removeItem("sharago_token");
+        setUser(null);
+      }
     } finally {
-      setLoading(false);
+      if (epoch.current === mine) setLoading(false);
     }
+  }, []);
+
+  // One path for every sign-in (e-mail, Google, demo, register, reset): store the token,
+  // hydrate the full user from /me, mark the session ready — only then may the caller navigate.
+  const establishSession = useCallback(async (token, fallbackUser = null) => {
+    epoch.current += 1;
+    const mine = epoch.current;
+    localStorage.setItem("sharago_token", token);
+    cacheClear();
+    let me = fallbackUser;
+    try { me = (await api.get("/auth/me", { headers: { Authorization: `Bearer ${token}` } })).data; } catch (e) { if (!fallbackUser) throw e; }
+    if (epoch.current === mine) { setUser(me); setLoading(false); }
+    return me;
   }, []);
 
   useEffect(() => { fetchMe(); }, [fetchMe]);
@@ -55,8 +74,9 @@ export const AuthProvider = ({ children }) => {
       // but within the server's grace window (7 days) — the endpoint decides.
       if (remaining < REFRESH_THRESHOLD_MS) {
         try {
+          const before = localStorage.getItem("sharago_token");
           const { data } = await api.post("/auth/refresh");
-          if (data?.token) localStorage.setItem("sharago_token", data.token);
+          if (data?.token && localStorage.getItem("sharago_token") === before) localStorage.setItem("sharago_token", data.token);
         } catch {
           // Silent — if refresh fails, existing token stays until it truly
           // expires; the next protected call will then trigger normal 401.
@@ -72,26 +92,23 @@ export const AuthProvider = ({ children }) => {
   const login = async (email, password) => {
     localStorage.removeItem("sharago_verify_banner_dismissed");
     const { data } = await api.post("/auth/login", { email, password });
-    localStorage.setItem("sharago_token", data.token);
-    setUser(data.user);
+    const me = await establishSession(data.token, data.user);
     trackEvent("login", { method: "email" });
-    return data.user;
+    return me;
   };
 
   const register = async (payload) => {
     const { data } = await api.post("/auth/register", payload);
-    localStorage.setItem("sharago_token", data.token);
-    setUser(data.user);
+    const me = await establishSession(data.token, data.user);
     trackEvent("sign_up", { method: "email" });
-    return data.user;
+    return me;
   };
 
   const loginWithGoogleSession = async (sessionId) => {
     const { data } = await api.post("/auth/google/session", null, {
       headers: { "X-Session-ID": sessionId },
     });
-    localStorage.setItem("sharago_token", data.token);
-    setUser(data.user);
+    await establishSession(data.token, data.user);
     trackEvent("login", { method: "google" });
     if (data?.user?.created_at && Date.now() - new Date(data.user.created_at).getTime() < 5 * 60 * 1000) trackEvent("sign_up", { method: "google" });
     return data.user;
@@ -102,9 +119,7 @@ export const AuthProvider = ({ children }) => {
   // and hydrate the user from /auth/me.
   const adoptToken = async (token) => {
     if (!token) throw new Error("Missing token");
-    localStorage.setItem("sharago_token", token);
-    const { data } = await api.get("/auth/me");
-    setUser(data);
+    const data = await establishSession(token);
     trackEvent("login", { method: "google" });
     if (data?.created_at && Date.now() - new Date(data.created_at).getTime() < 5 * 60 * 1000) trackEvent("sign_up", { method: "google" });
     return data;
@@ -118,25 +133,23 @@ export const AuthProvider = ({ children }) => {
 
   const loginAsDemo = async () => {
     const { data } = await api.post("/auth/demo", null, { headers: { "X-UI-Lang": (i18n.language || "pl").slice(0, 2) } });
-    localStorage.setItem("sharago_token", data.token);
-    // Hydrate full user from /auth/me so we get all fields the provider expects
-    const me = await api.get("/auth/me");
-    setUser(me.data);
+    const me = await establishSession(data.token, data.user);
     trackEvent("demo_start");
-    return me.data;
+    return me;
   };
 
   const logout = () => {
     // Server-side: bumps token_version → every session of this user is invalidated.
     const tok = localStorage.getItem("sharago_token");
     if (tok) api.post("/auth/logout", null, { headers: { Authorization: `Bearer ${tok}` } }).catch(() => {});
+    epoch.current += 1;
     localStorage.removeItem("sharago_token");
     cacheClear(); // Iter 41: drop cached GETs from previous session
     setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, loginWithGoogleSession, adoptToken, loginAsDemo, updateProfile, logout, refresh: fetchMe }}>
+    <AuthContext.Provider value={{ user, loading, establishSession, login, register, loginWithGoogleSession, adoptToken, loginAsDemo, updateProfile, logout, refresh: fetchMe }}>
       {children}
     </AuthContext.Provider>
   );
