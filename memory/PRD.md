@@ -2368,3 +2368,12 @@ Backend curl E2E — wszystkie zielone (slugify PL, business register, GET/{slug
 **B:** i18n parity test (tests/test_i18n_keys.py), Polish plurals, local dates; Timeline + RichText(Editor) safe; purchase/sale milestones (amount for the owner only); project tasks + "add to history?" modal (skip → history_skipped); marketplace with 4 types, country/currency, geo radius, parts catalogue (make→model→years→category, ?pq= in the URL); PDF export (costs off by default).
 Tests: test_paczka13/14 (13 passed), test_paczka10 passing, iteration_40/41.
 Open: native date inputs (browser locale); hard-coded text in DlaWarsztatow/DlaDealerow/BusinessRegister/MapView; CreateListing.js split; retest the parts catalogue UI in EN/mobile, the sale amount on the timeline, cost/mi.
+
+## Paczka 15A (29.11.2026) — fixes after production testing
+- Login: one click (FormData + noValidate). Demo: language/units/sample data follow the domain (sharago.com → EN/mi/£; sharago.pl → PL).
+- vehicle_lifecycle.py: purge (owner/admin delete), deactivate (archive/sold: reminders paused, listings "ended"), reactivate (reminders resumed; listings + public link stay off). 410 vehicle_unavailable for /v/, /vehicles/:slug, /historia, QR fuel.
+- QR: zoom modal + useBackClose (Back closes the modal), printing from a hidden iframe.
+- Odometer per vehicle (odometer_unit), listing.mileage_unit, dual display "62,000 mi (99,779 km)".
+- Service book: link on the current domain, 410 link_inactive, POST /timeline/share/regenerate.
+- Migration: scripts/migrate_paczka15a.py (dry-run / --apply). Tests: tests/test_paczka15a.py (6/6), iteration_41 (1/5/8 100%).
+- Open: production cause of the service-book error not confirmed (no access to prod logs); test_iter51 email templates and test_paczka12 geo (old host) failing before this package.

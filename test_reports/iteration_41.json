@@ -1,0 +1,22 @@
+{
+  "summary": "PACZKA 15A browser-only retest of points 1, 5 and 8 on the preview URL. All three pass. (1) Logging in takes ONE click on [data-testid=login-submit] at 1920x800 and 390x844, with both real keyboard typing and page.fill (autofill-like). Each run went straight to /garage. With empty fields, one click shows the toast 'Wpisz e-mail i hasło' and the page does not hang (button stays enabled). (5) Tested on the Fuel tab at desktop 1920 and mobile 390: 42/42 checks passed. The QR modal opens. Hovering the QR image opens nothing, the URL does not change and no new tab opens. Zoom opens qr-zoom-modal with a close button. The first Back closes only the zoom: print modal still open, URL still /garage/<id>. The second Back closes the print modal and stays on the vehicle page, Fuel tab still shown. The zoom X closes only the zoom. Escape closes the top modal (zoom first, then the print modal). The print button opens no new page or tab and does not change the URL. The X on the print modal closes it. (8) Service book link: the URL is on the current origin (/historia/<token>) and there were no error toasts. In a new logged-out context the history is visible, with the label 'Widok bez danych finansowych' and no zł/PLN/€ amounts. After disabling, the page shows public-status-link-inactive with 'Link nieaktywny', and 'Link inactive' when sharago_lang=en. Re-enable works. Regenerate shows a confirm dialog ('Wygenerować nowy link? Stary link przestanie działać.'); after accepting, a new token appears with the toast 'Link wygenerowany'. The old URL then shows link-inactive and the new URL works on mobile 390. The new link is saved after reopening the modal. At the end the link is ENABLED with token vnSuTNDNgNaoEUqLOT5MuKIXBfYToCsJ.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "useBackClose: if a modal is unmounted by the parent (route change, or state set without history.back), its pushed history entry stays. The user then needs one extra Back press. Low impact.",
+    "ServiceBookShareModal (HistoryTab) does not use useBackClose, so phone Back there leaves the vehicle page instead of closing the modal. Not in scope for #5, but it is the same kind of problem.",
+    "The service-book toggle is a controlled checkbox that updates only after the PATCH response. That is fine for users, but automated tests must use click + wait, not Playwright check()/uncheck()."
+  ],
+  "updated_files": ["/app/test_reports/iteration_41.json"],
+  "success_rate": {"backend": "skipped (frontend only)", "frontend": "100% (points 1, 5, 8)"},
+  "seed_data_creation": "No users created. The share link on vehicle f9d17048 was regenerated (old token HhHUg0jFXci6UjW-ZJ4Q0QwpiQw6zvBR is now inactive; new token vnSuTNDNgNaoEUqLOT5MuKIXBfYToCsJ). It is enabled at the end.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "The preview ingress sometimes returns 429 for Vite module requests after many full page loads, which leaves a blank page. Workaround: log in once, then navigate inside the app with history.pushState + a popstate event instead of page.goto. Accept cookies via [data-testid=cookie-accept-all]. Language is stored in localStorage key 'sharago_lang'. window.print inside the hidden iframe was not observable with a MutationObserver stub (count 0, probably a timing issue), but no new tab or page opened. The tab-fuel element has no aria-selected/data-state attribute; I confirmed the Fuel tab was still active because fuel-print-qr-btn was still clickable after the Back presses."
+}
