@@ -16,6 +16,7 @@ from urllib.parse import urlencode
 import httpx
 
 from db_helper import get_db
+from units import default_units, normalize_units
 from auth_utils import (
     hash_password, verify_password,
     create_access_token, decode_token, decode_token_allow_grace, get_current_user, user_token
@@ -93,7 +94,7 @@ def _public_user(u: dict) -> dict:
         "last_active": u.get("last_active"),
         "slug": u.get("slug"),
         "privacy_settings": u.get("privacy_settings") or DEFAULT_PRIVACY,
-        "units": u.get("units") or {"distance": "km", "currency": "PLN"},
+        "units": normalize_units(u.get("units"), u.get("language")),
         "is_demo": bool(u.get("is_demo", False)),
         "plan": u.get("plan") or ("premium" if u.get("is_demo") else "free"),
         # Iter 47: referral + founding member surface for the profile UI.
@@ -164,6 +165,7 @@ async def register(payload: RegisterIn, request: Request):
         "onboarded": False,
         "tooltips_seen": False,
         "privacy_settings": DEFAULT_PRIVACY.copy(),
+        "units": default_units(payload.language),
         "created_at": datetime.now(timezone.utc).isoformat(),
         "last_active": datetime.now(timezone.utc).isoformat(),
     }
@@ -522,7 +524,8 @@ async def google_callback(code: Optional[str] = None, state: Optional[str] = Non
             "avatar": picture,
             "location": None,
             "bio": None,
-            "language": "pl",
+            "language": "en" if site == "com" else "pl",
+            "units": default_units("en" if site == "com" else "pl"),
             "role": "user",
             "suspended": False,
             "suspend_reason": None,
@@ -592,6 +595,8 @@ async def get_user_avatar(user_id: str):
 async def update_me(payload: UpdateProfileIn, user=Depends(get_current_user)):
     db = get_db()
     update = {k: v for k, v in payload.model_dump().items() if v is not None}
+    if "units" in update:
+        update["units"] = normalize_units(update["units"], user.get("language"))
     if update:
         await db.profiles.update_one({"id": user["id"]}, {"$set": update})
     fresh = await db.profiles.find_one({"id": user["id"]}, {"_id": 0, "password_hash": 0})

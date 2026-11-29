@@ -1,4 +1,6 @@
 import { useTranslation } from "react-i18next";
+import { useUnits } from "@/lib/units";
+import { serviceTypeLabel } from "@/lib/labels";
 import { useEffect, useState } from "react";
 import { AlertTriangle, Clock, Wrench } from "lucide-react";
 import api from "@/lib/api";
@@ -12,6 +14,7 @@ import api from "@/lib/api";
  * remind about — the widget must not add empty-state noise to the dashboard.
  */
 export default function ServiceReminders({ vehicleId }) {
+  const { t } = useTranslation();
   const [reminders, setReminders] = useState(null);
 
   useEffect(() => {
@@ -33,7 +36,7 @@ export default function ServiceReminders({ vehicleId }) {
     <div className="vehiq-card p-5 border-l-2 border-l-vehiq-gold/70" data-testid="service-reminders">
       <div className="flex items-center gap-2 mb-3">
         <Wrench size={16} className="text-vehiq-gold" />
-        <div className="vehiq-overline">Przypomnienia serwisowe</div>
+        <div className="vehiq-overline">{t("reminders.title")}</div>
       </div>
       <div className="space-y-2">
         {reminders.map((r) => (
@@ -44,8 +47,14 @@ export default function ServiceReminders({ vehicleId }) {
   );
 }
 
+const isOverdueKey = (r) => (r.status === "overdue" ? "reminders.overdueMsg" : "reminders.soonMsg");
+
 function ReminderItem({ r }) {
   const { t } = useTranslation();
+  const U = useUnits();
+  const limit = r.rule?.months;
+  const msg = limit != null ? t(isOverdueKey(r), { months: r.months_since, limit }) : null;
+  const kmRule = r.rule?.km ? t("reminders.everyDistance", { dist: U.dist(r.rule.km) }) : null;
   const isOverdue = r.status === "overdue";
   const badgeCls = isOverdue
     ? "bg-red-500/15 text-red-400 border-red-500/30"
@@ -60,7 +69,7 @@ function ReminderItem({ r }) {
       <Icon size={16} className={isOverdue ? "text-red-400 mt-0.5" : "text-vehiq-gold mt-0.5"} />
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-sm font-medium text-vehiq-text">{r.label}</span>
+          <span className="text-sm font-medium text-vehiq-text">{serviceTypeLabel(r.service_type, U.lang)}</span>
           <span
             className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium border ${badgeCls}`}
             data-testid={`reminder-badge-${r.service_type}`}
@@ -68,12 +77,12 @@ function ReminderItem({ r }) {
             {badgeLabel}
           </span>
         </div>
-        {r.message && (
-          <p className="text-xs text-vehiq-muted mt-0.5">{r.message}</p>
+        {(msg || kmRule) && (
+          <p className="text-xs text-vehiq-muted mt-0.5">{[msg, kmRule].filter(Boolean).join(" ")}</p>
         )}
         {r.last_date && (
           <p className="text-[10px] text-vehiq-muted/70 mt-0.5">
-            {t("ui.reminderLast")}: {String(r.last_date).slice(0, 10)}
+            {t("ui.reminderLast")}: {U.date(r.last_date)}
           </p>
         )}
       </div>

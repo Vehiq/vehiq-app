@@ -25,10 +25,12 @@ TZ = ZoneInfo("Europe/Warsaw")
 TYPE_LABELS = {
     "pl": {"OC": "Ubezpieczenie OC", "AC": "Ubezpieczenie AC", "insurance": "Ubezpieczenie", "przeglad": "Przegląd techniczny",
            "inspection": "Przegląd techniczny", "mot": "Przegląd techniczny", "olej": "Wymiana oleju", "oil": "Wymiana oleju",
-           "opony": "Wymiana opon", "tires": "Wymiana opon", "service": "Serwis", "other": "Termin"},
-    "en": {"OC": "Third-party insurance", "AC": "Comprehensive insurance", "insurance": "Insurance", "przeglad": "MOT / inspection",
-           "inspection": "MOT / inspection", "mot": "MOT / inspection", "olej": "Oil change", "oil": "Oil change",
-           "opony": "Tyre change", "tires": "Tyre change", "service": "Service", "other": "Due date"},
+           "opony": "Wymiana opon", "tires": "Wymiana opon", "service": "Serwis", "road_tax": "Podatek drogowy",
+           "timing_belt": "Wymiana rozrządu", "other": "Termin"},
+    "en": {"OC": "Insurance", "AC": "Insurance (comprehensive)", "insurance": "Insurance", "przeglad": "MOT",
+           "inspection": "MOT", "mot": "MOT", "olej": "Oil change", "oil": "Oil change",
+           "opony": "Tyres", "tires": "Tyres", "service": "Service", "road_tax": "Road tax (VED)",
+           "timing_belt": "Timing belt", "other": "Due date"},
 }
 
 
@@ -156,7 +158,7 @@ async def run_reminders(db, *, today: str | None = None, user_id: str | None = N
 async def send_reminder_email(user: dict, items: list, lang: str, to: str | None = None):
     labels = TYPE_LABELS[lang]
     rows = [{"type_label": labels.get(r.get("type"), r.get("type") or labels["other"]), "vehicle_name": r["vehicle_label"],
-             "due_date": r["_due"].strftime("%d.%m.%Y"), "days_left": r["_days_left"]} for r in items]
+             "due_date": r["_due"].strftime("%d/%m/%Y" if lang == "en" else "%d.%m.%Y"), "days_left": r["_days_left"]} for r in items]
     first = rows[0]
     fmt = {"type_label": first["type_label"], "vehicle_name": first["vehicle_name"], "due_date": first["due_date"],
            "days_text": days_text(first["days_left"], lang), "count": len(rows), "first_type": first["type_label"],

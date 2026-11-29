@@ -87,15 +87,22 @@
     "loadMore": "Load more",
     "showing": "Showing",
     "of": "of",
-    "home": "Home"
+    "home": "Home",
+    "saved": "Saved"
   },
   "units": {
     "title": "Units",
-    "hint": "Choose your preferred display units. Your data is always stored in PLN and kilometers.",
+    "hint": "Choose your units. Mileage is stored in km and converted for display. Amounts are stored in the currency you pick for each entry – never converted.",
     "distance": "Distance unit",
     "currency": "Currency",
     "km": "Kilometers (km)",
-    "mile": "Miles (mi)"
+    "mile": "Miles (mi)",
+    "currencyHint": "Default currency for new entries",
+    "cur": {
+      "PLN": "PLN — Polish złoty",
+      "GBP": "GBP — British pound",
+      "EUR": "EUR — Euro"
+    }
   },
   "nav": {
     "garage": "My garage",
@@ -149,7 +156,7 @@
     "loginFailed": "Invalid email or password",
     "registerFailed": "Registration failed",
     "logoutSuccess": "Logged out",
-    "tryDemo": "Try the demo without signing up",
+    "tryDemo": "Try the demo – no sign-up",
     "demoLoading": "Creating demo…",
     "demoHint": "Full platform access. Data is wiped after 24h.",
     "demoStarted": "Demo ready! Your virtual garage awaits.",
@@ -291,7 +298,25 @@
     "totalServiceCost": "Service costs",
     "netResult": "Net result",
     "profit": "Profit",
-    "loss": "Loss"
+    "loss": "Loss",
+    "totalCost": "Total cost",
+    "perMonth": "Cost / month",
+    "months_one": "{{count}} month",
+    "months_other": "{{count}} months",
+    "perUnit": "Cost / {{unit}}",
+    "multiCurrency": "Costs in several currencies – separate totals: {{list}}",
+    "currentValue": "Current value",
+    "net": "Net (sale − buy − costs):",
+    "breakdown": "Cost breakdown ({{currency}})",
+    "monthly": "Monthly costs ({{currency}})",
+    "empty": "No costs yet. Add service entries and fuel logs.",
+    "cat": {
+      "service_repairs": "Service & repairs",
+      "fuel": "Fuel",
+      "insurance": "Insurance",
+      "inspection": "MOT & inspections",
+      "other": "Other"
+    }
   },
   "ai": {
     "title": "Sharago AI Mechanic",
@@ -851,7 +876,12 @@
     "loginBusinessLink": "Register your business →",
     "rentDay": "Day",
     "googleSignedIn": "Signed in with Google",
-    "egModels": "e.g. M3, A4..."
+    "egModels": "e.g. M3, A4...",
+    "nonFinancialView": "Non-financial view",
+    "fullProfile": "Full profile",
+    "seeOnSharago": "See this vehicle on Sharago →",
+    "poweredBy": "Powered by Sharago — your virtual garage",
+    "youAreHere": "You are here"
   },
   "lst": {
     "partDetails": "Part details",
@@ -1096,15 +1126,19 @@
     "add": "Add date",
     "type": "Type",
     "date": "Date",
-    "empty": "No dates yet. Add MOT, insurance or a service – we'll email you 7 days before.",
+    "empty": "No dates yet. Add an MOT, insurance or a service – we'll email you 7 days before.",
     "types": {
-      "przeglad": "MOT / inspection",
-      "OC": "Third-party insurance",
-      "AC": "Comprehensive insurance",
+      "przeglad": "MOT",
+      "OC": "Insurance",
+      "AC": "Insurance (comprehensive)",
       "olej": "Oil change",
-      "opony": "Tyre change",
+      "opony": "Tyres",
       "service": "Service",
-      "other": "Other"
+      "other": "Other",
+      "timing_belt": "Timing belt",
+      "mot": "MOT",
+      "insurance": "Insurance",
+      "road_tax": "Road tax (VED)"
     }
   },
   "lst2": {
@@ -1158,8 +1192,8 @@
     "timing_belt": "Timing belt",
     "brake_pads": "Brakes – pads",
     "brake_discs": "Brakes – discs",
-    "tires": "Tires",
-    "inspection": "Inspection",
+    "tires": "Tyres",
+    "inspection": "MOT",
     "insurance": "Insurance",
     "battery": "Battery",
     "suspension": "Suspension",
@@ -1171,7 +1205,10 @@
     "budget": "Budget",
     "oil": "Oil change",
     "repair": "Repair",
-    "mot": "MOT"
+    "mot": "MOT",
+    "modification": "Modification",
+    "purchase": "Car purchased",
+    "sale": "Car sold"
   },
   "history": {
     "edit": "Edit",
@@ -1359,5 +1396,235 @@
     "saved": "Saved",
     "error": "Error",
     "save": "Save"
+  },
+  "timeline": {
+    "title": "Vehicle history",
+    "share": "Share history",
+    "addEntry": "Add entry",
+    "pdf": "Download PDF",
+    "pdfCosts": "Show costs in PDF",
+    "empty": "No entries yet — add the first service.",
+    "added": "Entry added",
+    "saveEntry": "Save entry",
+    "mileagePh": "Mileage ({{unit}})",
+    "costPh": "Cost",
+    "workshopPh": "Workshop (optional)",
+    "notesPh": "Description / notes",
+    "purchase": "Car purchased",
+    "sale": "Car sold",
+    "purchaseHint": "The purchase date creates a “Car purchased” entry at the start of the history.",
+    "entries_one": "{{count}} entry",
+    "entries_other": "{{count}} entries",
+    "since": "since {{year}}",
+    "lastService": "last service {{date}}{{mileage}}",
+    "workshopEntries_one": "{{count}} workshop entry",
+    "workshopEntries_other": "{{count}} workshop entries",
+    "filters": {
+      "all": "All",
+      "service": "Service",
+      "repairs": "Repairs",
+      "modifications": "Modifications",
+      "inspections": "MOT & checks"
+    },
+    "editor": {
+      "bold": "Bold",
+      "list": "Bullet list",
+      "text": "text"
+    },
+    "linkGenerated": "Link generated",
+    "linkActive": "Link active",
+    "linkInactive": "Link disabled",
+    "copied": "Copied",
+    "addSaleEntry": "Add a “Car sold” entry to the history"
+  },
+  "fuel": {
+    "added": "Fuel entry added",
+    "newRefuel": "New refuel",
+    "litres": "Litres",
+    "pricePerLitre": "Price per litre",
+    "fullTank": "Full tank (needed for l/100km)",
+    "cost": "Cost",
+    "addRefuel": "Add refuel",
+    "deleteConfirm": "Delete entry?",
+    "title": "Fuel",
+    "qrTitle": "Print fuel-cap QR",
+    "qr": "Fuel QR",
+    "refuel": "Refuel",
+    "total": "Total",
+    "history": "Refuel history",
+    "empty": "No entries. Add your first refuel.",
+    "full": "FULL"
+  },
+  "quickFuel": {
+    "notFound": "Vehicle not found",
+    "saved": "Refuel saved",
+    "another": "Add another",
+    "open": "Open vehicle",
+    "title": "Quick refuel",
+    "date": "Date",
+    "fullTank": "Full tank",
+    "savedShort": "Saved",
+    "toGarage": "To garage",
+    "save": "Save refuel",
+    "openProfile": "Open vehicle profile"
+  },
+  "project": {
+    "types": {
+      "modification": "Modification",
+      "repair": "Repair",
+      "part": "Part"
+    },
+    "status": {
+      "todo": "To do",
+      "done": "Done",
+      "to_buy": "To buy",
+      "bought": "Bought",
+      "installed": "Fitted"
+    },
+    "progress": "{{done}} of {{total}} done",
+    "budgetLine": "Spent {{spent}} of {{total}} budget",
+    "addPh": "Add a task…",
+    "empty": "No tasks yet. Type a name and press Enter.",
+    "doneSection": "Done ({{count}})",
+    "deleteConfirm": "Delete this task?",
+    "addToHistory": "Add to the vehicle history?",
+    "notNow": "Not now"
+  },
+  "mp": {
+    "overline": "Sharago Marketplace",
+    "types": {
+      "vehicle": "Vehicles",
+      "part": "Parts",
+      "for_parts": "Car for parts",
+      "project": "Unfinished project"
+    },
+    "countries": {
+      "PL": "Poland",
+      "GB": "United Kingdom",
+      "DE": "Germany",
+      "IE": "Ireland",
+      "FR": "France",
+      "NL": "Netherlands",
+      "CZ": "Czechia",
+      "LT": "Lithuania",
+      "UA": "Ukraine"
+    },
+    "country": "Listing country",
+    "international": "International",
+    "phrasePh": "Make, model or part…",
+    "maxPrice": "Max price",
+    "moreFilters": "More filters",
+    "any": "Any",
+    "yearFrom": "Year from",
+    "yearTo": "Year to",
+    "maxMileage": "Max mileage ({{unit}})",
+    "transmission": "Gearbox",
+    "transmissions": {
+      "manual": "Manual",
+      "automatic": "Automatic"
+    },
+    "bodyType": "Body type",
+    "bodies": {
+      "sedan": "Saloon",
+      "hatchback": "Hatchback",
+      "estate": "Estate",
+      "suv": "SUV",
+      "coupe": "Coupé",
+      "convertible": "Convertible",
+      "van": "Van",
+      "pickup": "Pickup",
+      "other": "Other"
+    },
+    "power": "Power (hp)",
+    "partCategory": "Part category",
+    "condition": "Condition",
+    "partCondition": {
+      "new": "New",
+      "used": "Used",
+      "refurbished": "Refurbished"
+    },
+    "shipping": "Shipping",
+    "partsSeparately": "Parts sold separately",
+    "minStage": "Stage from",
+    "documents": "Documents",
+    "docs": {
+      "registered": "Registered",
+      "unregistered": "Unregistered",
+      "unclear": "To be clarified"
+    },
+    "city": "Town or postcode",
+    "cityPh": "e.g. Manchester",
+    "radius": "Radius",
+    "sort": "Sort",
+    "sorts": {
+      "newest": "Newest",
+      "price_asc": "Price: low to high",
+      "price_desc": "Price: high to low",
+      "mileage_asc": "Mileage: low to high"
+    },
+    "cityNotFound": "Town not found – showing results without a radius",
+    "fits": "Fits",
+    "fitsTo": "Fits (make, model, years)",
+    "addFit": "Add another model",
+    "otherModel": "Other model",
+    "stage": "Stage",
+    "stageValue": "{{pct}}% done",
+    "doneText": "What's done",
+    "todoText": "What's left",
+    "working": "What works",
+    "workingParts": {
+      "engine": "Engine",
+      "gearbox": "Gearbox",
+      "electrics": "Electrics",
+      "suspension": "Suspension",
+      "body": "Body",
+      "interior": "Interior"
+    },
+    "partCat": {
+      "engine": "Engine",
+      "timing": "Timing",
+      "fuel_system": "Fuel system",
+      "ignition": "Ignition & engine electrics",
+      "cooling": "Cooling & heating",
+      "exhaust": "Exhaust",
+      "clutch_gearbox": "Clutch & gearbox",
+      "driveline": "Driveline (driveshafts, propshafts, differential)",
+      "suspension": "Suspension",
+      "steering": "Steering",
+      "brakes": "Brakes",
+      "wheels": "Wheels & tyres",
+      "body": "Body (panels, glass, mirrors)",
+      "lighting": "Lighting",
+      "interior": "Interior",
+      "electrics": "Electrics & electronics",
+      "air_con": "Air conditioning",
+      "filters": "Filters & consumables",
+      "other": "Other"
+    },
+    "noPart": "Can't find the part? Add a listing",
+    "addPartListing": "Add a part listing",
+    "partSearchPh": "Part name or OEM number",
+    "backToCatalog": "Back to the catalogue",
+    "partRequired": "Choose a part category and at least one model it fits"
+  },
+  "reminders": {
+    "overdueMsg": "Last done {{months}} months ago (recommended every {{limit}}).",
+    "soonMsg": "Due soon — last done {{months}} months ago (limit {{limit}}).",
+    "everyDistance": "Recommended every {{dist}}.",
+    "title": "Service reminders"
+  },
+  "bizReg": {
+    "required": "Fill in the required fields",
+    "title": "Register your business for free",
+    "subtitle": "No card. No commitment. Activated automatically on first use.",
+    "type": "Business type",
+    "name": "Business name *",
+    "website": "Website",
+    "submit": "Register for free →",
+    "city": "Town / city *",
+    "phone": "Phone",
+    "email": "Email *",
+    "nip": "Tax ID / VAT number (optional)",
+    "address": "Address (optional)"
   }
 }

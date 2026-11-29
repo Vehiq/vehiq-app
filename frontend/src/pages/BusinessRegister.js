@@ -51,7 +51,7 @@ export default function BusinessRegister() {
   const submit = async (e) => {
     e.preventDefault();
     if (!form.name.trim() || !form.city.trim() || !form.email.trim()) {
-      toast.error("Uzupełnij wymagane pola");
+      toast.error(t("bizReg.required"));
       return;
     }
     setBusy(true);
@@ -81,16 +81,16 @@ export default function BusinessRegister() {
   return (
     <div className="max-w-2xl mx-auto p-6" data-testid="business-register-page">
       <h1 className="vehiq-display text-3xl sm:text-4xl text-vehiq-text mb-2">
-        Zarejestruj firmę bezpłatnie
+        {t("bizReg.title")}
       </h1>
       <p className="text-sm text-vehiq-muted mb-8">
-        Bez karty. Bez zobowiązań. Aktywacja automatyczna po pierwszym użyciu.
+        {t("bizReg.subtitle")}
       </p>
 
       <form onSubmit={submit} className="vehiq-card p-6 space-y-5" data-testid="business-register-form">
         {/* Type picker */}
         <div>
-          <label className="vehiq-overline mb-2 block">Typ działalności</label>
+          <label className="vehiq-overline mb-2 block">{t("bizReg.type")}</label>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
             {BUSINESS_TYPES.map(({ v, label, Icon }) => {
               const on = form.type === v;
@@ -112,20 +112,20 @@ export default function BusinessRegister() {
           </div>
         </div>
 
-        <FormField label="Nazwa firmy *" testId="business-name" value={form.name} onChange={(v) => setForm({ ...form, name: v })} required />
+        <FormField label={t("bizReg.name")} testId="business-name" value={form.name} onChange={(v) => setForm({ ...form, name: v })} required />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <FormField label="Miasto *" testId="business-city" value={form.city} onChange={(v) => setForm({ ...form, city: v })} required />
-          <FormField label="Telefon" testId="business-phone" value={form.phone} onChange={(v) => setForm({ ...form, phone: v })} />
+          <FormField label={t("bizReg.city")} testId="business-city" value={form.city} onChange={(v) => setForm({ ...form, city: v })} required />
+          <FormField label={t("bizReg.phone")} testId="business-phone" value={form.phone} onChange={(v) => setForm({ ...form, phone: v })} />
         </div>
-        <FormField label="E-mail *" type="email" testId="business-email" value={form.email} onChange={(v) => setForm({ ...form, email: v })} required />
+        <FormField label={t("bizReg.email")} type="email" testId="business-email" value={form.email} onChange={(v) => setForm({ ...form, email: v })} required />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <FormField label="NIP (opcjonalnie)" testId="business-nip" value={form.nip} onChange={(v) => setForm({ ...form, nip: v })} />
-          <FormField label="Strona www" testId="business-website" value={form.website} onChange={(v) => setForm({ ...form, website: v })} placeholder="https://" />
+          <FormField label={t("bizReg.nip")} testId="business-nip" value={form.nip} onChange={(v) => setForm({ ...form, nip: v })} />
+          <FormField label={t("bizReg.website")} testId="business-website" value={form.website} onChange={(v) => setForm({ ...form, website: v })} placeholder="https://" />
         </div>
-        <FormField label="Adres (opcjonalnie)" testId="business-address" value={form.address} onChange={(v) => setForm({ ...form, address: v })} />
+        <FormField label={t("bizReg.address")} testId="business-address" value={form.address} onChange={(v) => setForm({ ...form, address: v })} />
 
         <button type="submit" disabled={busy} className="vehiq-btn-primary w-full py-3 text-sm font-medium" data-testid="business-register-submit">
-          {busy ? "…" : "Zarejestruj bezpłatnie →"}
+          {busy ? "…" : t("bizReg.submit")}
         </button>
       </form>
     </div>

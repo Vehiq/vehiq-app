@@ -3,8 +3,29 @@ import i18n from "@/i18n";
 
 export const SERVICE_TYPE_KEYS = [
   "oil_change", "timing_belt", "brake_pads", "brake_discs", "tires",
-  "inspection", "insurance", "battery", "suspension", "other",
+  "inspection", "insurance", "battery", "suspension", "repair", "modification", "other",
 ];
+
+// Legacy / free-text keys found in the database → canonical type (Paczka 14 B2).
+const TYPE_ALIASES = {
+  brakes: "brake_pads", hamulce: "brake_pads", maintenance: "other", "oil change": "oil_change", oil: "oil_change",
+  mot: "inspection", przeglad: "inspection", planned: "modification", service: "other",
+};
+const FUEL_ALIASES = { petrol: "petrol_95", benzyna: "petrol_95", gas: "lpg" };
+
+export const normalizeServiceType = (k) => {
+  const key = String(k || "").trim();
+  return TYPE_ALIASES[key.toLowerCase()] || key || "other";
+};
+
+// Timeline filter groups (Paczka 14 B5e).
+export const TYPE_GROUPS = {
+  service: ["oil_change", "timing_belt", "battery", "tires", "other"],
+  repairs: ["brake_pads", "brake_discs", "suspension", "repair"],
+  modifications: ["modification"],
+  inspections: ["inspection", "insurance"],
+};
+export const groupOfType = (k) => Object.keys(TYPE_GROUPS).find((g) => TYPE_GROUPS[g].includes(normalizeServiceType(k))) || "service";
 
 export const humanizeKey = (k) => {
   const s = String(k || "").replace(/[_-]+/g, " ").trim();
@@ -17,8 +38,8 @@ const tr = (ns, key, lng) => {
   return i18n.exists(full, lng ? { lng } : undefined) ? i18n.t(full, lng ? { lng } : undefined) : humanizeKey(key);
 };
 
-export const serviceTypeLabel = (key, lng) => tr("serviceTypes", key, lng);
-export const fuelLabel = (key, lng) => tr("vehicle.fuels", key, lng);
+export const serviceTypeLabel = (key, lng) => tr("serviceTypes", normalizeServiceType(key), lng);
+export const fuelLabel = (key, lng) => tr("vehicle.fuels", FUEL_ALIASES[String(key || "").toLowerCase()] || key, lng);
 
 export const editedLabel = (iso, lng) => {
   if (!iso) return null;

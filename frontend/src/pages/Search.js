@@ -1,3 +1,4 @@
+import { moneyNow } from "@/lib/units";
 import { useEffect, useState, useCallback } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -233,7 +234,7 @@ function ListingResult({ l }) {
         {l.cover_photo ? <img src={resolveCover(l.cover_photo)} alt="" className="w-full h-full object-cover"/> : <div className="w-full h-full flex items-center justify-center text-vehiq-muted"><Store size={24}/></div>}
       </div>
       <div className="text-sm text-vehiq-text font-medium line-clamp-2">{l.title}</div>
-      <div className="text-vehiq-gold text-sm font-semibold mt-1">{l.price ? `${l.price.toLocaleString("pl-PL")} ${l.currency || "PLN"}` : ""}</div>
+      <div className="text-vehiq-gold text-sm font-semibold mt-1">{l.price ? moneyNow(l.price, l.currency) : ""}</div>
     </Link>
   );
 }
@@ -259,7 +260,7 @@ function PartResult({ l }) {
       </div>
       <div className="text-sm text-vehiq-text font-medium line-clamp-2">{l.title}</div>
       <div className="text-[11px] text-vehiq-muted">{[l.part_make, l.part_model].filter(Boolean).join(" · ")}</div>
-      <div className="text-vehiq-gold text-sm font-semibold mt-1">{l.price ? `${l.price.toLocaleString("pl-PL")} ${l.currency || "PLN"}` : ""}</div>
+      <div className="text-vehiq-gold text-sm font-semibold mt-1">{l.price ? moneyNow(l.price, l.currency) : ""}</div>
     </Link>
   );
 }

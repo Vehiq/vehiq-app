@@ -3,6 +3,8 @@ import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { fuelLabel } from "@/lib/labels";
 import { trackEvent } from "@/hooks/usePageTracking";
+import { useUnits } from "@/lib/units";
+import { MoneyInput } from "@/components/MoneyInput";
 import api from "@/lib/api";
 import { toast } from "sonner";
 import { ArrowLeft, Trash2, Edit2, Share2, Eye, EyeOff, Check, Copy, Tag, CheckCircle2, QrCode, HandCoins, Repeat } from "lucide-react";
@@ -372,6 +374,9 @@ function MarkSoldModal({ vehicle, onClose, onSold }) {
   const today = new Date().toISOString().slice(0, 10);
   const [salePrice, setSalePrice] = useState(vehicle.active_listing?.price || "");
   const [saleDate, setSaleDate] = useState(today);
+  const U = useUnits();
+  const [saleCur, setSaleCur] = useState(vehicle.active_listing?.currency || vehicle.purchase_price_currency || U.currency);
+  const [addEntry, setAddEntry] = useState(true);
   const [busy, setBusy] = useState(false);
 
   const submit = async () => {
@@ -381,6 +386,8 @@ function MarkSoldModal({ vehicle, onClose, onSold }) {
       const { data } = await api.post(`/vehicles/${vehicle.id}/mark-sold`, {
         sale_price: Number(salePrice),
         sale_date: saleDate,
+        sale_price_currency: saleCur,
+        add_sale_entry: addEntry,
       });
       onSold(data);
     } catch (e) {
@@ -396,13 +403,17 @@ function MarkSoldModal({ vehicle, onClose, onSold }) {
         <div className="vehiq-display text-2xl text-vehiq-text">{t("sell.markSold")}</div>
         <div className="space-y-3 mt-4">
           <div>
-            <label className="vehiq-overline mb-1 block">{t("sell.salePrice")} (PLN)</label>
-            <input type="number" inputMode="numeric" min="0" autoFocus value={salePrice} onChange={(e) => setSalePrice(e.target.value)} className="vehiq-input text-lg py-2.5" data-testid="mark-sold-price" />
+            <label className="vehiq-overline mb-1 block">{t("sell.salePrice")}</label>
+            <MoneyInput amount={salePrice} currency={saleCur} onAmount={setSalePrice} onCurrency={setSaleCur} testId="mark-sold-price" />
           </div>
           <div>
             <label className="vehiq-overline mb-1 block">{t("sell.saleDate")}</label>
             <input type="date" value={saleDate} onChange={(e) => setSaleDate(e.target.value)} className="vehiq-input py-2.5" data-testid="mark-sold-date" />
           </div>
+          <label className="flex items-start gap-2 text-sm text-vehiq-text cursor-pointer" data-testid="mark-sold-add-entry">
+            <input type="checkbox" checked={addEntry} onChange={(e) => setAddEntry(e.target.checked)} className="accent-vehiq-gold mt-1" data-testid="mark-sold-add-entry-checkbox" />
+            <span>{t("timeline.addSaleEntry")}</span>
+          </label>
         </div>
         <div className="flex justify-end gap-2 mt-6">
           <button onClick={onClose} className="vehiq-btn-secondary" data-testid="mark-sold-cancel">{t("common.cancel")}</button>
@@ -417,9 +428,9 @@ function MarkSoldModal({ vehicle, onClose, onSold }) {
 
 /* ---------- Sold result banner with confetti ---------- */
 function SoldResultBanner({ result, vehicle, onClose }) {
-  const { t, i18n } = useTranslation();
-  const lang = i18n.language?.startsWith("en") ? "en" : "pl";
-  const fmt = (n) => Number(n || 0).toLocaleString(lang === "en" ? "en-US" : "pl-PL", { maximumFractionDigits: 0 });
+  const { t } = useTranslation();
+  const U = useUnits();
+  const cur = result.currency;
   const profit = result.net_result >= 0;
   const label = `${vehicle.make} ${vehicle.model}`;
   return (
@@ -436,10 +447,10 @@ function SoldResultBanner({ result, vehicle, onClose }) {
                 {t("sell.congratsTitle", { vehicle: label })}
               </div>
               <div className={`text-lg font-medium mt-1 ${profit ? "text-vehiq-gold" : "text-red-400"}`} data-testid="sold-net-result">
-                {profit ? "+" : ""}{fmt(result.net_result)} PLN {profit ? "✅" : "❌"}
+                {profit ? "+" : ""}{U.money(result.net_result, cur, { dp: 0 })} {profit ? "✅" : "❌"}
               </div>
               <div className="text-xs text-vehiq-muted mt-2">
-                {t("sell.salePrice")}: {fmt(result.sale_price)} PLN · {t("sell.purchasePrice")}: {fmt(result.purchase_price)} PLN · {t("sell.serviceCost")}: {fmt(result.total_service_cost)} PLN
+                {t("sell.salePrice")}: {U.money(result.sale_price, cur, { dp: 0 })} · {t("sell.purchasePrice")}: {U.money(result.purchase_price, result.purchase_price_currency, { dp: 0 })} · {t("sell.serviceCost")}: {U.money(result.total_service_cost, cur, { dp: 0 })}
               </div>
             </div>
             <button onClick={onClose} className="text-vehiq-muted hover:text-vehiq-text" data-testid="sold-close" aria-label="close">×</button>

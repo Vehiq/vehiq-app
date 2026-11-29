@@ -7,6 +7,7 @@ from pydantic import BaseModel
 from typing import Optional, List
 
 from db_helper import get_db
+from units import default_units, user_units, fmt_distance, fmt_money
 from auth_utils import get_current_user
 from security import limiter
 import anthropic
@@ -37,7 +38,7 @@ STATIC_INSTRUCTIONS = (
     "1. **Diagnosis** — most likely cause based on symptoms.\n"
     "2. **Recommended action** — what the user should do.\n"
     "3. **Classification** — exactly one of: FIX_YOURSELF, GO_TO_MECHANIC, URGENT.\n"
-    "4. **Estimated cost (PLN)** — typical range in Polish mechanic shops.\n"
+    "4. **Estimated cost** — typical range in local mechanic shops, in the user's currency from the context.\n"
     "Use bullet points and short sentences."
 )
 
@@ -56,13 +57,15 @@ class AskIn(BaseModel):
     message: str
 
 
-def _build_system_prompt(vehicle: dict, services: list, language: str) -> str:
-    """Build context-aware system prompt for the AI mechanic."""
+def _build_system_prompt(vehicle: dict, services: list, language: str, units: Optional[dict] = None) -> str:
+    """Build context-aware system prompt for the AI mechanic (owner's units + currency)."""
+    units = units or default_units(language)
     lang_label = "Polish" if language == "pl" else "English"
     last_services = []
     for s in services[:5]:
+        mil = f", {fmt_distance(s['mileage'], units, language)}" if s.get("mileage") else ""
         last_services.append(
-            f"- {s.get('date','?')[:10]}: {s.get('type','?')} — {s.get('cost',0)} PLN"
+            f"- {s.get('date','?')[:10]}{mil}: {s.get('service_type') or s.get('type','?')} — {fmt_money(s.get('cost') or 0, s.get('currency'), language)}"
         )
     services_block = "\n".join(last_services) if last_services else "(no service entries yet)"
 
@@ -74,7 +77,8 @@ def _build_system_prompt(vehicle: dict, services: list, language: str) -> str:
         f"- Year: {vehicle.get('year')}\n"
         f"- Engine: {vehicle.get('engine') or 'unknown'}\n"
         f"- Fuel: {vehicle.get('fuel') or 'unknown'}\n"
-        f"- Mileage: {vehicle.get('mileage_current') or 'unknown'} km\n\n"
+        f"- Mileage: {fmt_distance(vehicle.get('mileage_current'), units, language) if vehicle.get('mileage_current') else 'unknown'}\n"
+        f"- User's distance unit: {'miles' if units['distance'] == 'mile' else 'kilometres'}; currency: {units['currency']}\n\n"
         f"RECENT SERVICE HISTORY (last 5):\n{services_block}\n"
     )
 
@@ -195,7 +199,7 @@ async def ask(payload: AskIn, request: Request, user=Depends(get_current_user)):
         raise HTTPException(status_code=503, detail=UNAVAILABLE[language])
 
     services = await db.service_entries.find({"vehicle_id": payload.vehicle_id}, {"_id": 0}).sort("date", -1).to_list(5)
-    system_prompt = _build_system_prompt(vehicle, services, language)
+    system_prompt = _build_system_prompt(vehicle, services, language, user_units(user))
 
     # Replay last few turns for continuity (Anthropic native messages format)
     existing = await db.ai_chats.find_one({"vehicle_id": payload.vehicle_id, "user_id": user["id"]}, {"_id": 0})
@@ -299,18 +303,22 @@ class DescribeIn(BaseModel):
     vehicle_id: str
     note: str = ""
     price: Optional[float] = None
+    currency: Optional[str] = None
 
 
-def _desc_facts(v: dict, entries: list, total: int, note: str, price) -> str:
+def _desc_facts(v: dict, entries: list, total: int, note: str, price, units: Optional[dict] = None, lang: str = "pl", currency: Optional[str] = None) -> str:
+    units = units or default_units(lang)
     keys = [("make", "Marka"), ("model", "Model"), ("year", "Rok"), ("engine", "Silnik"), ("power_hp", "Moc (KM)"),
-            ("fuel", "Paliwo"), ("transmission", "Skrzynia"), ("body_type", "Nadwozie"), ("mileage_current", "Przebieg (km)")]
+            ("fuel", "Paliwo"), ("transmission", "Skrzynia"), ("body_type", "Nadwozie")]
     lines = [f"{label}: {v.get(k)}" for k, label in keys if v.get(k) not in (None, "", 0)]
+    if v.get("mileage_current"):
+        lines.append(f"Przebieg: {fmt_distance(v['mileage_current'], units, lang)}")
     lines.append(f"Liczba wpisów serwisowych: {total}")
     for e in entries:
         what = e.get("title") or e.get("service_type") or e.get("type") or ""
-        lines.append(f"- {str(e.get('date') or '')[:10]}, {e.get('mileage') or '?'} km, {what}")
+        lines.append(f"- {str(e.get('date') or '')[:10]}, {fmt_distance(e.get('mileage'), units, lang)}, {what}")
     if price:
-        lines.append(f"Cena: {price:.0f} PLN")
+        lines.append(f"Cena: {fmt_money(price, currency or units['currency'], lang)}")
     lines.append(f"Notatka sprzedającego: {note.strip()[:600] or '(brak)'}")
     return "\n".join(lines)
 
@@ -345,7 +353,7 @@ async def describe_listing(payload: DescribeIn, user=Depends(get_current_user)):
     proj = {"_id": 0, "date": 1, "mileage": 1, "title": 1, "service_type": 1, "type": 1}
     total = await db.service_entries.count_documents({"vehicle_id": v["id"]})
     entries = await db.service_entries.find({"vehicle_id": v["id"]}, proj).sort("date", -1).to_list(5)
-    facts = _desc_facts(v, entries, total, payload.note, payload.price)
+    facts = _desc_facts(v, entries, total, payload.note, payload.price, user_units(user), lang, payload.currency)
     try:
         client = anthropic.AsyncAnthropic(api_key=ANTHROPIC_API_KEY)
         resp = await client.messages.create(model=MODEL_NAME, max_tokens=DESC_MAX_TOKENS, system=DESC_INSTRUCTIONS[lang],

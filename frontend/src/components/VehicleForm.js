@@ -2,6 +2,9 @@ import PremiumLimitModal from "@/components/PremiumLimitModal";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useUnits } from "@/lib/units";
+import { ALL_MAKES, FUEL_OPTIONS } from "@/lib/catalog";
+import { MoneyInput } from "@/components/MoneyInput";
 import api, { apiErrorMessage } from "@/lib/api";
 import { compressImage } from "@/lib/imageCompress";
 import { photoThumb, photoId } from "@/lib/photos";
@@ -11,21 +14,10 @@ import PlateBlurDialog from "@/components/PlateBlurDialog";
 
 // All popular brands. Pinned (Polish market) first, alphabetical rest.
 // "other" is a free-form option translated via i18n.
-const ALL_MAKES = [
-  "Alfa Romeo", "Aston Martin", "Audi", "Bentley", "BMW", "Bugatti", "Buick",
-  "Cadillac", "Chevrolet", "Chrysler", "Citroën", "Dacia", "Daewoo", "Ferrari",
-  "Fiat", "Ford", "Genesis", "Honda", "Hyundai", "Infiniti", "Jaguar", "Jeep",
-  "Kia", "Lamborghini", "Land Rover", "Lexus", "Maserati", "Mazda", "McLaren",
-  "Mercedes-Benz", "MG", "MINI", "Mitsubishi", "Nissan", "Opel", "Peugeot",
-  "Porsche", "RAM", "Renault", "Rolls-Royce", "SEAT", "Skoda", "Smart",
-  "Subaru", "Suzuki", "Tesla", "Toyota", "Volkswagen", "Volvo",
-];
+
 
 // Fuel ids match backend storage. Labels come from i18n (vehicle.fuels.*).
-const FUEL_OPTIONS = [
-  "petrol_95", "petrol_98", "diesel", "lpg", "cng",
-  "hybrid", "hybrid_plugin", "electric", "hydrogen",
-];
+
 
 // Lifecycle status (active/sold). Mileage tracker is gated to "sold".
 const STATUS_OPTIONS = ["active", "sold", "archived"];
@@ -39,7 +31,11 @@ export default function VehicleForm({ initial, onSaved }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const isEdit = !!initial?.id;
-  const [form, setForm] = useState(initial ? { ...initial, mileage_current: initial.mileage_current || "", visibility: initial.visibility || (initial.public ? "public" : "private") } : {
+  const U = useUnits();
+  const disp = (km) => (km == null || km === "" ? "" : U.fromKm(km));
+  const [form, setForm] = useState(initial ? { ...initial, mileage_current: disp(initial.mileage_current), mileage_at_purchase: disp(initial.mileage_at_purchase), mileage_at_sale: disp(initial.mileage_at_sale), visibility: initial.visibility || (initial.public ? "public" : "private"),
+    purchase_price_currency: initial.purchase_price_currency || U.currency, sale_price_currency: initial.sale_price_currency || U.currency } : {
+    purchase_price_currency: U.currency, sale_price_currency: U.currency,
     make: "", model: "", year: "", vin: "", engine: "", fuel: "petrol_95", color: "", plate: "",
     mileage_current: "", mileage_at_purchase: "", visibility: "private", mileage_at_sale: "",
     purchase_price: "", purchase_date: "", status: "active", condition: "",
@@ -153,9 +149,9 @@ export default function VehicleForm({ initial, onSaved }) {
       const payload = {
         ...form,
         year: form.year ? parseInt(form.year, 10) : null,
-        mileage_current: parseInt(String(form.mileage_current).replace(/\D/g, ""), 10) || 0,
-        mileage_at_purchase: form.mileage_at_purchase !== "" && form.mileage_at_purchase != null ? parseInt(form.mileage_at_purchase) : null,
-        mileage_at_sale: form.mileage_at_sale !== "" && form.mileage_at_sale != null ? parseInt(form.mileage_at_sale) : null,
+        mileage_current: U.toKm(parseInt(String(form.mileage_current).replace(/\D/g, ""), 10) || 0),
+        mileage_at_purchase: form.mileage_at_purchase !== "" && form.mileage_at_purchase != null ? U.toKm(parseInt(form.mileage_at_purchase)) : null,
+        mileage_at_sale: form.mileage_at_sale !== "" && form.mileage_at_sale != null ? U.toKm(parseInt(form.mileage_at_sale)) : null,
         purchase_price: form.purchase_price ? parseFloat(form.purchase_price) : null,
         sale_price: form.sale_price ? parseFloat(form.sale_price) : null,
         purchase_date: form.purchase_date || null,
@@ -250,17 +246,18 @@ export default function VehicleForm({ initial, onSaved }) {
               {CONDITION_OPTIONS.map(c => <option key={c} value={c}>{t(`vehicle.conditions.${c}`)}</option>)}
             </select>
           </Field>
-          <Field label={t("vehicle.mileage")}>
+          <Field label={`${t("vehicle.mileage")} (${U.unit})`}>
             <input type="text" inputMode="numeric" pattern="[0-9 ]*" value={form.mileage_current ?? ""} placeholder={t("forms.mileagePh")} onChange={(e) => setForm({ ...form, mileage_current: e.target.value.replace(/[^0-9]/g, "") })} className="vehiq-input" data-testid="vf-mileage-current" />
           </Field>
-          <Field label={t("vehicle.mileageAtPurchase")}>
+          <Field label={`${t("vehicle.mileageAtPurchase")} (${U.unit})`}>
             <input type="number" inputMode="numeric" value={form.mileage_at_purchase ?? ""} onChange={(e) => setForm({ ...form, mileage_at_purchase: e.target.value })} className="vehiq-input" placeholder={t("forms.mileagePh")} data-testid="vf-mileage-at-purchase" />
           </Field>
           <Field label={t("vehicle.purchasePrice")}>
-            <input type="number" inputMode="decimal" step="0.01" value={form.purchase_price || ""} onChange={(e) => setForm({ ...form, purchase_price: e.target.value })} className="vehiq-input" />
+            <MoneyInput amount={form.purchase_price || ""} currency={form.purchase_price_currency} onAmount={(v) => setForm({ ...form, purchase_price: v })} onCurrency={(c) => setForm({ ...form, purchase_price_currency: c })} testId="vf-purchase-price" />
           </Field>
           <Field label={t("vehicle.purchaseDate")}>
-            <input type="date" value={form.purchase_date || ""} onChange={(e) => setForm({ ...form, purchase_date: e.target.value })} className="vehiq-input" />
+            <input type="date" value={form.purchase_date || ""} onChange={(e) => setForm({ ...form, purchase_date: e.target.value })} className="vehiq-input" data-testid="vf-purchase-date" />
+            <div className="text-[11px] text-vehiq-muted mt-1">{t("timeline.purchaseHint")}</div>
           </Field>
           <fieldset className="sm:col-span-2" data-testid="vf-visibility">
             <legend className="vehiq-overline mb-2">{t("vis.label")}</legend>
@@ -280,12 +277,12 @@ export default function VehicleForm({ initial, onSaved }) {
           {isSold && (
             <>
               <Field label={t("vehicle.salePrice")}>
-                <input type="number" inputMode="decimal" step="0.01" value={form.sale_price || ""} onChange={(e) => setForm({ ...form, sale_price: e.target.value })} className="vehiq-input" />
+                <MoneyInput amount={form.sale_price || ""} currency={form.sale_price_currency} onAmount={(v) => setForm({ ...form, sale_price: v })} onCurrency={(c) => setForm({ ...form, sale_price_currency: c })} testId="vf-sale-price" />
               </Field>
               <Field label={t("vehicle.saleDate")}>
                 <input type="date" value={form.sale_date || ""} onChange={(e) => setForm({ ...form, sale_date: e.target.value })} className="vehiq-input" />
               </Field>
-              <Field label={t("vehicle.mileageAtSale")}>
+              <Field label={`${t("vehicle.mileageAtSale")} (${U.unit})`}>
                 <input type="number" inputMode="numeric" value={form.mileage_at_sale ?? ""} onChange={(e) => setForm({ ...form, mileage_at_sale: e.target.value })} className="vehiq-input" placeholder={String(form.mileage_current || 0)} data-testid="vf-mileage-at-sale" />
               </Field>
             </>

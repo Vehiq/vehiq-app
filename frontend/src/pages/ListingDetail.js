@@ -6,9 +6,11 @@ import api from "@/lib/api";
 import { ArrowLeft, Send, Flag, ShieldAlert, Building2, User as UserIcon, Calendar, MapPin } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { useUnits } from "@/lib/units";
 
 export default function ListingDetail() {
   const { t } = useTranslation();
+  const U = useUnits();
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -70,12 +72,12 @@ export default function ListingDetail() {
 
           <div className="vehiq-card p-6">
             <h1 className="vehiq-display text-3xl text-vehiq-text" data-testid="listing-title">{listing.title}</h1>
-            <div className="text-vehiq-gold text-2xl font-medium mt-2">{listing.price?.toLocaleString("pl-PL")} PLN</div>
+            <div className="text-vehiq-gold text-2xl font-medium mt-2">{U.money(listing.price, listing.currency)}</div>
             <div className="text-sm text-vehiq-muted mt-2">{listing.location || "—"} • {t(`marketplace.types.${listing.type}`)}</div>
             {(listing.year || listing.mileage || listing.condition) && (
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-4 pt-4 border-t border-vehiq-border" data-testid="listing-specs">
                 {listing.year && <Spec label={t("vehicle.year")} value={listing.year} />}
-                {listing.mileage != null && <Spec label={t("vehicle.mileage")} value={`${Number(listing.mileage).toLocaleString("pl-PL")} km`} />}
+                {listing.mileage != null && <Spec label={t("vehicle.mileage")} value={U.dist(listing.mileage)} />}
                 {listing.condition && <Spec label={t("marketplace.conditionLabel")} value={t(`marketplace.conditions.${listing.condition}`, { defaultValue: listing.condition })} />}
                 {listing.steering && <Spec label={t("marketplace.steeringLabel")} value={t(`marketplace.steering.${listing.steering}`, { defaultValue: listing.steering })} />}
               </div>
@@ -88,13 +90,13 @@ export default function ListingDetail() {
               <div className="vehiq-overline inline-flex items-center gap-2">{t("lst2.rentTerms")}</div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3" data-testid="listing-rental-prices">
                 {listing.rental.price_per_day != null && (
-                  <RentalPrice label={t("ui.rentDay")} amount={listing.rental.price_per_day} highlight />
+                  <RentalPrice label={t("ui.rentDay")} amount={listing.rental.price_per_day} currency={listing.rental.currency || listing.currency} highlight />
                 )}
                 {listing.rental.price_per_week != null && (
-                  <RentalPrice label={t("ui.rentWeek")} amount={listing.rental.price_per_week} />
+                  <RentalPrice label={t("ui.rentWeek")} amount={listing.rental.price_per_week} currency={listing.rental.currency || listing.currency} />
                 )}
                 {listing.rental.price_per_month != null && (
-                  <RentalPrice label={t("ui.rentMonth")} amount={listing.rental.price_per_month} />
+                  <RentalPrice label={t("ui.rentMonth")} amount={listing.rental.price_per_month} currency={listing.rental.currency || listing.currency} />
                 )}
               </div>
               {listing.rental.availability_text && (
@@ -195,14 +197,15 @@ function Spec({ label, value }) {
   );
 }
 
-function RentalPrice({ label, amount, highlight }) {
+function RentalPrice({ label, amount, highlight, currency }) {
+  const U = useUnits();
   return (
     <div
       className={`rounded p-3 ${highlight ? "bg-vehiq-gold-dim border border-vehiq-gold/30" : "border border-vehiq-border"}`}
     >
       <div className="text-[10px] uppercase tracking-widest text-vehiq-muted">{label}</div>
       <div className={`text-lg font-medium mt-1 ${highlight ? "text-vehiq-gold" : "text-vehiq-text"}`}>
-        {Number(amount).toLocaleString("pl-PL")} PLN
+        {U.money(amount, currency)}
       </div>
     </div>
   );

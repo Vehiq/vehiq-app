@@ -1,0 +1,78 @@
+import { useTranslation } from "react-i18next";
+import { Plus, X } from "lucide-react";
+import { ALL_MAKES, FUEL_OPTIONS, TRANSMISSIONS, BODY_TYPES, PART_CATEGORIES, WORKING_PARTS, DOCUMENTS, normModel } from "@/lib/catalog";
+
+// Paczka 14 B7b: type-specific fields for vehicle / part / for_parts / project listings.
+const Field = ({ label, children }) => <label className="block min-w-0"><span className="vehiq-overline mb-2 block">{label}</span>{children}</label>;
+const Sel = ({ value, onChange, opts, testId, t }) => (
+  <select value={value || ""} onChange={(e) => onChange(e.target.value)} className="vehiq-input w-full" data-testid={testId}>
+    <option value="">—</option>{opts.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}
+  </select>
+);
+
+function FitsEditor({ fits, onChange }) {
+  const { t } = useTranslation();
+  const list = fits?.length ? fits : [{ make: "", model: "", year_from: "", year_to: "", other_model: false }];
+  const upd = (i, patch) => onChange(list.map((f, j) => (j === i ? { ...f, ...patch } : f)));
+  return (
+    <div className="space-y-2" data-testid="part-fits">
+      <span className="vehiq-overline block">{t("mp.fitsTo")}</span>
+      {list.map((f, i) => (
+        <div key={i} className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_80px_80px_auto] gap-2 items-center">
+          <select value={f.make} onChange={(e) => upd(i, { make: e.target.value })} className="vehiq-input" data-testid={`part-fit-make-${i}`}>
+            <option value="">{t("vehicle.make")}</option>{ALL_MAKES.map((m) => <option key={m} value={m}>{m}</option>)}
+          </select>
+          <input value={f.other_model ? "" : f.model} disabled={f.other_model} onChange={(e) => upd(i, { model: e.target.value })} onBlur={(e) => upd(i, { model: normModel(e.target.value) })} placeholder={t("vehicle.model")} className="vehiq-input" data-testid={`part-fit-model-${i}`} />
+          <input type="number" value={f.year_from || ""} onChange={(e) => upd(i, { year_from: e.target.value })} placeholder={t("mp.yearFrom")} className="vehiq-input" data-testid={`part-fit-from-${i}`} />
+          <input type="number" value={f.year_to || ""} onChange={(e) => upd(i, { year_to: e.target.value })} placeholder={t("mp.yearTo")} className="vehiq-input" data-testid={`part-fit-to-${i}`} />
+          <div className="flex items-center gap-2 col-span-2 sm:col-span-1">
+            <label className="text-xs text-vehiq-muted inline-flex items-center gap-1"><input type="checkbox" checked={!!f.other_model} onChange={(e) => upd(i, { other_model: e.target.checked, model: e.target.checked ? "other" : "" })} className="accent-vehiq-gold" data-testid={`part-fit-other-${i}`} />{t("mp.otherModel")}</label>
+            {list.length > 1 && <button type="button" onClick={() => onChange(list.filter((_, j) => j !== i))} className="text-vehiq-muted hover:text-red-400 w-9 h-9 inline-flex items-center justify-center" aria-label={t("common.delete")}><X size={14} /></button>}
+          </div>
+        </div>
+      ))}
+      {list.length < 10 && <button type="button" onClick={() => onChange([...list, { make: "", model: "", year_from: "", year_to: "", other_model: false }])} className="text-xs text-vehiq-gold inline-flex items-center gap-1" data-testid="part-fit-add"><Plus size={12} /> {t("mp.addFit")}</button>}
+    </div>
+  );
+}
+
+export default function ListingTypeFields({ form, setForm }) {
+  const { t } = useTranslation();
+  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const setPart = (k, v) => setForm((f) => ({ ...f, part: { ...(f.part || {}), [k]: v } }));
+  const opts = (arr, ns) => arr.map((v) => ({ v, l: t(`${ns}.${v}`) }));
+  if (form.type === "car") return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4" data-testid="listing-fields-vehicle">
+      <Field label={t("vehicle.fuel")}><Sel value={form.fuel} onChange={(v) => set("fuel", v)} opts={opts(FUEL_OPTIONS, "vehicle.fuels")} testId="listing-fuel" t={t} /></Field>
+      <Field label={t("mp.transmission")}><Sel value={form.transmission} onChange={(v) => set("transmission", v)} opts={opts(TRANSMISSIONS, "mp.transmissions")} testId="listing-transmission" t={t} /></Field>
+      <Field label={t("mp.bodyType")}><Sel value={form.body_type} onChange={(v) => set("body_type", v)} opts={opts(BODY_TYPES, "mp.bodies")} testId="listing-body" t={t} /></Field>
+      <Field label={t("mp.power")}><input type="number" min={0} value={form.power_hp || ""} onChange={(e) => set("power_hp", e.target.value)} className="vehiq-input w-full" data-testid="listing-power" /></Field>
+    </div>
+  );
+  if (form.type === "parts") return (
+    <div className="space-y-4" data-testid="listing-fields-part">
+      <Field label={t("mp.partCategory")}><Sel value={form.part?.category14} onChange={(v) => setPart("category14", v)} opts={opts(PART_CATEGORIES, "mp.partCat")} testId="listing-part-category" t={t} /></Field>
+      <FitsEditor fits={form.part?.fits} onChange={(v) => setPart("fits", v)} />
+    </div>
+  );
+  if (form.type === "full_parts") return (
+    <div className="space-y-4" data-testid="listing-fields-for-parts">
+      <Field label={t("vehicle.engine")}><input value={form.engine || ""} onChange={(e) => set("engine", e.target.value)} className="vehiq-input w-full" data-testid="listing-engine" /></Field>
+      <div><span className="vehiq-overline mb-2 block">{t("mp.working")}</span>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">{WORKING_PARTS.map((w) => (
+          <label key={w} className="inline-flex items-center gap-2 text-sm text-vehiq-text min-h-[44px]"><input type="checkbox" className="accent-vehiq-gold w-4 h-4" checked={(form.working || []).includes(w)}
+            onChange={(e) => set("working", e.target.checked ? [...(form.working || []), w] : (form.working || []).filter((x) => x !== w))} data-testid={`listing-working-${w}`} />{t(`mp.workingParts.${w}`)}</label>))}</div>
+      </div>
+      <label className="inline-flex items-center gap-2 text-sm text-vehiq-text"><input type="checkbox" className="accent-vehiq-gold w-4 h-4" checked={!!form.parts_separately} onChange={(e) => set("parts_separately", e.target.checked)} data-testid="listing-parts-separately" />{t("mp.partsSeparately")}</label>
+    </div>
+  );
+  if (form.type === "project") return (
+    <div className="space-y-4" data-testid="listing-fields-project">
+      <Field label={`${t("mp.stage")}: ${form.stage ?? 50}%`}><input type="range" min={0} max={100} step={25} value={form.stage ?? 50} onChange={(e) => set("stage", Number(e.target.value))} className="w-full accent-vehiq-gold" data-testid="listing-stage" /></Field>
+      <Field label={t("mp.doneText")}><textarea rows={3} value={form.done_text || ""} onChange={(e) => set("done_text", e.target.value)} className="vehiq-input w-full" data-testid="listing-done-text" /></Field>
+      <Field label={t("mp.todoText")}><textarea rows={3} value={form.todo_text || ""} onChange={(e) => set("todo_text", e.target.value)} className="vehiq-input w-full" data-testid="listing-todo-text" /></Field>
+      <Field label={t("mp.documents")}><Sel value={form.documents} onChange={(v) => set("documents", v)} opts={opts(DOCUMENTS, "mp.docs")} testId="listing-documents" t={t} /></Field>
+    </div>
+  );
+  return null;
+}

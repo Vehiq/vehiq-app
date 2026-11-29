@@ -7,9 +7,11 @@ import { toast } from "sonner";
 import { photoUrl, photoThumb } from "@/lib/photos";
 import ServiceReminders from "@/components/ServiceReminders";
 import PremiumLimitModal from "@/components/PremiumLimitModal";
+import { useUnits } from "@/lib/units";
 
 export default function OverviewTab({ vehicle, reload, actions = null }) {
   const { t } = useTranslation();
+  const U = useUnits();
   const [active, setActive] = useState(0);
   const [uploading, setUploading] = useState(false);
   const [showPhotoLimit, setShowPhotoLimit] = useState(false);
@@ -159,8 +161,8 @@ export default function OverviewTab({ vehicle, reload, actions = null }) {
           <Spec label={t("vehicle.fuel")} value={vehicle.fuel ? t(`vehicle.fuels.${vehicle.fuel}`, { defaultValue: vehicle.fuel.toUpperCase() }) : null} />
           <Spec label={t("vehicle.color")} value={vehicle.color} />
           <Spec label={t("vehicle.plate")} value={vehicle.plate} />
-          <Spec label={t("vehicle.mileage")} value={vehicle.mileage_current ? `${vehicle.mileage_current.toLocaleString("pl-PL")} km` : null} />
-          <Spec label={t("vehicle.purchasePrice")} value={vehicle.purchase_price ? `${vehicle.purchase_price.toLocaleString("pl-PL")} PLN` : null} />
+          <Spec label={t("vehicle.mileage")} value={vehicle.mileage_current ? U.dist(vehicle.mileage_current) : null} />
+          <Spec label={t("vehicle.purchasePrice")} value={vehicle.purchase_price ? U.money(vehicle.purchase_price, vehicle.purchase_price_currency) : null} />
           <Spec label={t("vehicle.status")} value={vehicle.status ? t(`vehicle.statuses.${vehicle.status}`, { defaultValue: vehicle.status }) : null} />
           {vehicle.condition && <Spec label={t("vehicle.conditionLabel")} value={t(`vehicle.conditions.${vehicle.condition}`, { defaultValue: vehicle.condition })} />}
         </div>

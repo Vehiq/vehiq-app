@@ -8,6 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Car, MessageCircle, Eye, ArrowLeft, Link2, Flag, Pencil, Lock } from "lucide-react";
 import Logo from "@/components/Logo";
 import NotFound from "@/pages/NotFound";
+import { useUnits } from "@/lib/units";
 
 function PublicHeader() {
   const { t } = useTranslation();
@@ -52,6 +53,7 @@ function Actions({ slug, isOwner, user, previewMode, setPreviewMode }) {
 export default function PublicProfile() {
   const { slug } = useParams();
   const { t, i18n } = useTranslation();
+  const U = useUnits();
   const lang = i18n.language?.startsWith("en") ? "en" : "pl";
   const { user } = useAuth();
   const [data, setData] = useState(null);
@@ -112,7 +114,7 @@ export default function PublicProfile() {
                   </div>
                   <div className="text-sm vehiq-display text-vehiq-text">{v.make} {v.model}</div>
                   <div className="text-[11px] text-vehiq-muted uppercase tracking-wider">
-                    {v.year}{typeof v.mileage_current === "number" ? ` · ${v.mileage_current.toLocaleString("pl-PL")} km` : ""}
+                    {v.year}{typeof v.mileage_current === "number" ? ` · ${U.dist(v.mileage_current)}` : ""}
                     {is_owner && !previewMode && ` · ${v.status === "sold" ? t("pp.sold") : v.visibility === "public" ? t("share.public") : t("share.private")}`}
                   </div>
                 </Link>
@@ -128,7 +130,7 @@ export default function PublicProfile() {
               {active_listings.map((l) => (
                 <Link key={l.id} to={`/marketplace/${l.id}`} className="vehiq-card p-3 hover:border-vehiq-gold transition-colors" data-testid={`pp-listing-${l.id}`}>
                   <div className="text-sm text-vehiq-text font-medium line-clamp-1">{l.title}</div>
-                  <div className="text-vehiq-gold text-sm font-semibold mt-1">{l.price ? `${l.price.toLocaleString("pl-PL")} ${l.currency || "PLN"}` : ""}</div>
+                  <div className="text-vehiq-gold text-sm font-semibold mt-1">{l.price ? U.money(l.price, l.currency) : ""}</div>
                 </Link>
               ))}
             </div>

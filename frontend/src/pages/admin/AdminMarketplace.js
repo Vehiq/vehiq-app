@@ -1,12 +1,14 @@
 import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import adminApi from "@/lib/adminApi";
+import { useUnits } from "@/lib/units";
 
 const PAGE_SIZE = 20;
 
 export default function AdminMarketplace() {
   const [data, setData] = useState({ items: [], total: 0, offset: 0, limit: PAGE_SIZE });
   const { t } = useTranslation();
+  const U = useUnits();
   const [tab, setTab] = useState("all"); // all | reported | orphaned | sale | rental
   const [offset, setOffset] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -118,7 +120,7 @@ export default function AdminMarketplace() {
                     </span>
                   )}
                 </td>
-                <td className="p-3 text-[#2B7FE8] whitespace-nowrap">{l.price?.toLocaleString("pl-PL")} PLN</td>
+                <td className="p-3 text-[#2B7FE8] whitespace-nowrap">{U.money(l.price, l.currency)}</td>
                 <td className="p-3 text-[#9CA1C2]">{l.status}</td>
                 <td className="p-3 text-red-400">{l.report_count || 0}</td>
                 <td className="p-3 text-xs whitespace-nowrap" data-testid={`admin-mkt-promo-${l.id}`}>

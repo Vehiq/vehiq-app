@@ -87,15 +87,22 @@
     "loadMore": "Załaduj więcej",
     "showing": "Pokazano",
     "of": "z",
-    "home": "Strona główna"
+    "home": "Strona główna",
+    "saved": "Zapisano"
   },
   "units": {
     "title": "Jednostki",
-    "hint": "Wybierz preferowane jednostki wyświetlania. Twoje dane są zawsze zapisywane w PLN i kilometrach.",
+    "hint": "Wybierz jednostki. Przebieg zapisujemy w km i przeliczamy przy wyświetlaniu. Kwoty zapisujemy w walucie, którą wybierzesz przy wpisie – bez przeliczania kursów.",
     "distance": "Jednostka odległości",
     "currency": "Waluta",
     "km": "Kilometry (km)",
-    "mile": "Mile (mi)"
+    "mile": "Mile (mi)",
+    "currencyHint": "Domyślna waluta nowych wpisów",
+    "cur": {
+      "PLN": "PLN — złoty",
+      "GBP": "GBP — funt brytyjski",
+      "EUR": "EUR — euro"
+    }
   },
   "nav": {
     "garage": "Mój garaż",
@@ -149,7 +156,7 @@
     "loginFailed": "Nieprawidłowy e-mail lub hasło",
     "registerFailed": "Rejestracja nie powiodła się",
     "logoutSuccess": "Wylogowano",
-    "tryDemo": "Wypróbuj demo bez rejestracji",
+    "tryDemo": "Zobacz demo bez rejestracji",
     "demoLoading": "Tworzenie demo…",
     "demoHint": "Pełny dostęp do platformy. Dane czyszczone po 24h.",
     "demoStarted": "Demo gotowe! Twój wirtualny garaż czeka.",
@@ -291,7 +298,24 @@
     "totalServiceCost": "Koszty serwisowe",
     "netResult": "Wynik netto",
     "profit": "Zysk",
-    "loss": "Strata"
+    "loss": "Strata",
+    "totalCost": "Łączny koszt",
+    "perMonth": "Koszt / miesiąc",
+    "months": "{{count}} mies.",
+    "perUnit": "Koszt / {{unit}}",
+    "multiCurrency": "Koszty w kilku walutach – sumy osobno: {{list}}",
+    "currentValue": "Obecna wartość",
+    "net": "Wynik netto (sprzedaż − zakup − koszty):",
+    "breakdown": "Podział kosztów ({{currency}})",
+    "monthly": "Koszty miesięcznie ({{currency}})",
+    "empty": "Brak jeszcze kosztów. Dodaj wpisy serwisowe i tankowania.",
+    "cat": {
+      "service_repairs": "Serwis i naprawy",
+      "fuel": "Paliwo",
+      "insurance": "Ubezpieczenie",
+      "inspection": "Przeglądy",
+      "other": "Inne"
+    }
   },
   "ai": {
     "title": "AI Mechanik Sharago",
@@ -851,7 +875,12 @@
     "loginBusinessLink": "Zarejestruj firmę →",
     "rentDay": "Doba",
     "googleSignedIn": "Zalogowano przez Google",
-    "egModels": "np. M3, A4..."
+    "egModels": "np. M3, A4...",
+    "nonFinancialView": "Widok bez danych finansowych",
+    "fullProfile": "Pełny profil",
+    "seeOnSharago": "Sprawdź to auto na Sharago →",
+    "poweredBy": "Wspierane przez Sharago — Twój wirtualny garaż",
+    "youAreHere": "Tu jesteś"
   },
   "lst": {
     "partDetails": "Szczegóły części",
@@ -1106,7 +1135,11 @@
       "olej": "Wymiana oleju",
       "opony": "Wymiana opon",
       "service": "Serwis",
-      "other": "Inny termin"
+      "other": "Inny termin",
+      "timing_belt": "Wymiana rozrządu",
+      "mot": "Przegląd techniczny",
+      "insurance": "Ubezpieczenie",
+      "road_tax": "Podatek drogowy"
     }
   },
   "lst2": {
@@ -1173,7 +1206,10 @@
     "budget": "Budżet",
     "oil": "Wymiana oleju",
     "repair": "Naprawa",
-    "mot": "Badanie techniczne"
+    "mot": "Badanie techniczne",
+    "modification": "Modyfikacja",
+    "purchase": "Zakup auta",
+    "sale": "Sprzedaż auta"
   },
   "history": {
     "edit": "Edytuj",
@@ -1361,5 +1397,239 @@
     "saved": "Zapisano",
     "error": "Błąd",
     "save": "Zapisz"
+  },
+  "timeline": {
+    "title": "Historia auta",
+    "share": "Udostępnij historię",
+    "addEntry": "Dodaj wpis",
+    "pdf": "Pobierz PDF",
+    "pdfCosts": "Pokaż koszty w PDF",
+    "empty": "Brak wpisów — dodaj pierwszy serwis.",
+    "added": "Dodano wpis",
+    "saveEntry": "Zapisz wpis",
+    "mileagePh": "Przebieg ({{unit}})",
+    "costPh": "Koszt",
+    "workshopPh": "Warsztat (opcjonalnie)",
+    "notesPh": "Opis / notatki",
+    "purchase": "Zakup auta",
+    "sale": "Sprzedaż auta",
+    "purchaseHint": "Data zakupu tworzy wpis „Zakup auta” na początku historii.",
+    "entries_one": "{{count}} wpis",
+    "entries_few": "{{count}} wpisy",
+    "entries_many": "{{count}} wpisów",
+    "entries_other": "{{count}} wpisu",
+    "since": "od {{year}}",
+    "lastService": "ostatni serwis {{date}}{{mileage}}",
+    "workshopEntries_one": "{{count}} wpis warsztatu",
+    "workshopEntries_few": "{{count}} wpisy warsztatu",
+    "workshopEntries_many": "{{count}} wpisów warsztatu",
+    "workshopEntries_other": "{{count}} wpisu warsztatu",
+    "filters": {
+      "all": "Wszystko",
+      "service": "Serwis",
+      "repairs": "Naprawy",
+      "modifications": "Modyfikacje",
+      "inspections": "Przeglądy"
+    },
+    "editor": {
+      "bold": "Pogrubienie",
+      "list": "Lista punktowana",
+      "text": "tekst"
+    },
+    "linkGenerated": "Link wygenerowany",
+    "linkActive": "Link aktywny",
+    "linkInactive": "Link dezaktywowany",
+    "copied": "Skopiowano",
+    "addSaleEntry": "Dodaj wpis „Sprzedaż auta” do historii"
+  },
+  "fuel": {
+    "added": "Dodano tankowanie",
+    "newRefuel": "Nowe tankowanie",
+    "litres": "Litry",
+    "pricePerLitre": "Cena za litr",
+    "fullTank": "Pełny bak (potrzebne do l/100km)",
+    "cost": "Koszt",
+    "addRefuel": "Dodaj tankowanie",
+    "deleteConfirm": "Usunąć wpis?",
+    "title": "Paliwo",
+    "qrTitle": "Drukuj QR wlewu paliwa",
+    "qr": "Drukuj QR wlewu",
+    "refuel": "Tankowanie",
+    "total": "Łącznie",
+    "history": "Historia tankowań",
+    "empty": "Brak wpisów. Dodaj pierwsze tankowanie.",
+    "full": "PEŁNY"
+  },
+  "quickFuel": {
+    "notFound": "Pojazd nie znaleziony",
+    "saved": "Zapisano tankowanie",
+    "another": "Dodaj kolejne",
+    "open": "Otwórz pojazd",
+    "title": "Szybkie tankowanie",
+    "date": "Data",
+    "fullTank": "Pełny bak",
+    "savedShort": "Zapisano",
+    "toGarage": "Do garażu",
+    "save": "Zapisz tankowanie",
+    "openProfile": "Otwórz profil pojazdu"
+  },
+  "project": {
+    "types": {
+      "modification": "Modyfikacja",
+      "repair": "Naprawa",
+      "part": "Część"
+    },
+    "status": {
+      "todo": "Do zrobienia",
+      "done": "Zrobione",
+      "to_buy": "Do kupienia",
+      "bought": "Kupione",
+      "installed": "Zamontowane"
+    },
+    "progress": "{{done}} z {{total}} zrobione",
+    "budgetLine": "Wydano {{spent}} z budżetu {{total}}",
+    "addPh": "Dodaj zadanie…",
+    "empty": "Brak zadań. Wpisz nazwę i naciśnij Enter.",
+    "doneSection": "Zrobione ({{count}})",
+    "deleteConfirm": "Usunąć zadanie?",
+    "addToHistory": "Dodać do historii auta?",
+    "notNow": "Nie teraz"
+  },
+  "mp": {
+    "overline": "Giełda Sharago",
+    "types": {
+      "vehicle": "Pojazdy",
+      "part": "Części",
+      "for_parts": "Auto na części",
+      "project": "Projekt do ukończenia"
+    },
+    "countries": {
+      "PL": "Polska",
+      "GB": "Wielka Brytania",
+      "DE": "Niemcy",
+      "IE": "Irlandia",
+      "FR": "Francja",
+      "NL": "Holandia",
+      "CZ": "Czechy",
+      "LT": "Litwa",
+      "UA": "Ukraina"
+    },
+    "country": "Kraj ogłoszenia",
+    "international": "Międzynarodowo",
+    "phrasePh": "Marka, model lub część…",
+    "maxPrice": "Cena do",
+    "moreFilters": "Więcej filtrów",
+    "any": "Dowolne",
+    "yearFrom": "Rok od",
+    "yearTo": "Rok do",
+    "maxMileage": "Przebieg do ({{unit}})",
+    "transmission": "Skrzynia",
+    "transmissions": {
+      "manual": "Manualna",
+      "automatic": "Automatyczna"
+    },
+    "bodyType": "Nadwozie",
+    "bodies": {
+      "sedan": "Sedan",
+      "hatchback": "Hatchback",
+      "estate": "Kombi",
+      "suv": "SUV",
+      "coupe": "Coupé",
+      "convertible": "Kabriolet",
+      "van": "Van",
+      "pickup": "Pickup",
+      "other": "Inne"
+    },
+    "power": "Moc (KM)",
+    "partCategory": "Kategoria części",
+    "condition": "Stan",
+    "partCondition": {
+      "new": "Nowa",
+      "used": "Używana",
+      "refurbished": "Regenerowana"
+    },
+    "shipping": "Wysyłka",
+    "partsSeparately": "Sprzedaż części osobno",
+    "minStage": "Etap od",
+    "documents": "Dokumenty",
+    "docs": {
+      "registered": "Zarejestrowany",
+      "unregistered": "Niezarejestrowany",
+      "unclear": "Do wyjaśnienia"
+    },
+    "city": "Miasto lub kod pocztowy",
+    "cityPh": "np. Kraków",
+    "radius": "Promień",
+    "sort": "Sortowanie",
+    "sorts": {
+      "newest": "Najnowsze",
+      "price_asc": "Cena rosnąco",
+      "price_desc": "Cena malejąco",
+      "mileage_asc": "Przebieg rosnąco"
+    },
+    "cityNotFound": "Nie znaleziono miejscowości – pokazujemy wyniki bez promienia",
+    "fits": "Pasuje do",
+    "fitsTo": "Pasuje do (marka, model, lata)",
+    "addFit": "Dodaj kolejny model",
+    "otherModel": "Inny model",
+    "stage": "Etap",
+    "stageValue": "etap {{pct}}%",
+    "doneText": "Co zrobione",
+    "todoText": "Co zostało",
+    "working": "Co sprawne",
+    "workingParts": {
+      "engine": "Silnik",
+      "gearbox": "Skrzynia",
+      "electrics": "Elektryka",
+      "suspension": "Zawieszenie",
+      "body": "Nadwozie",
+      "interior": "Wnętrze"
+    },
+    "partCat": {
+      "engine": "Silnik",
+      "timing": "Rozrząd",
+      "fuel_system": "Układ paliwowy",
+      "ignition": "Zapłon i elektryka silnika",
+      "cooling": "Chłodzenie i ogrzewanie",
+      "exhaust": "Wydech",
+      "clutch_gearbox": "Sprzęgło i skrzynia biegów",
+      "driveline": "Napęd (półosie, wały, dyferencjał)",
+      "suspension": "Zawieszenie",
+      "steering": "Układ kierowniczy",
+      "brakes": "Hamulce",
+      "wheels": "Koła i opony",
+      "body": "Nadwozie (karoseria, szyby, lusterka)",
+      "lighting": "Oświetlenie",
+      "interior": "Wnętrze",
+      "electrics": "Elektryka i elektronika",
+      "air_con": "Klimatyzacja",
+      "filters": "Filtry i eksploatacja",
+      "other": "Inne"
+    },
+    "noPart": "Nie ma tej części? Dodaj ogłoszenie",
+    "addPartListing": "Dodaj ogłoszenie części",
+    "partSearchPh": "Nazwa części lub numer OEM",
+    "backToCatalog": "Wróć do katalogu",
+    "partRequired": "Wybierz kategorię części i co najmniej jeden model, do którego pasuje"
+  },
+  "reminders": {
+    "overdueMsg": "Ostatnia usługa {{months}} mies. temu (zalecana co {{limit}}).",
+    "soonMsg": "Termin wkrótce — ostatnia {{months}} mies. temu (limit {{limit}}).",
+    "everyDistance": "Zalecana co {{dist}}.",
+    "title": "Przypomnienia serwisowe"
+  },
+  "bizReg": {
+    "required": "Uzupełnij wymagane pola",
+    "title": "Zarejestruj firmę bezpłatnie",
+    "subtitle": "Bez karty. Bez zobowiązań. Aktywacja automatyczna po pierwszym użyciu.",
+    "type": "Typ działalności",
+    "name": "Nazwa firmy *",
+    "website": "Strona www",
+    "submit": "Zarejestruj bezpłatnie →",
+    "city": "Miasto *",
+    "phone": "Telefon",
+    "email": "E-mail *",
+    "nip": "NIP (opcjonalnie)",
+    "address": "Adres (opcjonalnie)"
   }
 }

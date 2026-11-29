@@ -30,8 +30,8 @@ async def ensure_indexes(db) -> None:
 async def _nominatim(q: str, country: str) -> Optional[dict]:
     global _last_call
     params = {"q": q, "format": "json", "limit": 1, "addressdetails": 0}
-    if country == "PL":
-        params["countrycodes"] = "pl"
+    if country and len(country) == 2:
+        params["countrycodes"] = country.lower()
     async with _lock:
         wait = 1.0 - (time.monotonic() - _last_call)
         if wait > 0:

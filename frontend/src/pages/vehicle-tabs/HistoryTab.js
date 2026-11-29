@@ -1,324 +1,137 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation, Trans } from "react-i18next";
-import {
-  Plus,
-  X,
-  Wrench,
-  Cog,
-  ShieldCheck,
-  Disc,
-  Circle,
-  ClipboardList,
-  Battery,
-  Fuel,
-  MapPin,
-  Package,
-  Wallet,
-  BookOpen,
-  Copy,
-  Check,
-  Pencil,
-  Trash2,
-} from "lucide-react";
-import { WorkshopStamp } from "@/components/WorkshopStamp";
+import { Plus, X, ClipboardList, BookOpen, Copy, Check, Pencil, Trash2, FileDown } from "lucide-react";
 import VehicleWorkshopAccess from "@/components/VehicleWorkshopAccess";
+import { Timeline } from "@/components/Timeline";
+import { RichTextEditor } from "@/components/RichTextEditor";
+import { MoneyInput } from "@/components/MoneyInput";
 import api from "@/lib/api";
-import { serviceTypeLabel, editedLabel, SERVICE_TYPE_KEYS } from "@/lib/labels";
+import { useUnits } from "@/lib/units";
+import { serviceTypeLabel, normalizeServiceType, SERVICE_TYPE_KEYS } from "@/lib/labels";
 import { toast } from "sonner";
 import { trackEvent } from "@/hooks/usePageTracking";
 
-/**
- * HistoryTab (Iter 52a) — flat chronological list of service events.
- *
- * Bug 24 changes:
- *   - Removed source filters (single list only)
- *   - Fixed timeline layout (flex row with `shrink-0` icon + `min-w-0` content
- *     so long descriptions never overlap the icon column)
- *   - Newest event on top (backend also sorts DESC, but we sort on the
- *     client as a defensive fallback)
- *
- * Bug 25 changes:
- *   - "Cyfrowa książka serwisowa" (share history) button moved here from the
- *     vehicle header. Right-aligned next to "Dodaj wpis".
- */
-
-// Lucide-based type icons (Bug 24b — no more emoji glyph overlaps).
-const EVENT_TYPES = {
-  oil_change:    { icon: Wrench,        pl: "Wymiana oleju",    en: "Oil change" },
-  timing_belt:   { icon: Cog,           pl: "Rozrząd",           en: "Timing belt" },
-  brake_pads:    { icon: Disc,          pl: "Hamulce — klocki",  en: "Brake pads" },
-  brake_discs:   { icon: Disc,          pl: "Hamulce — tarcze",  en: "Brake discs" },
-  tires:         { icon: Circle,        pl: "Opony",             en: "Tires" },
-  inspection:    { icon: ClipboardList, pl: "Przegląd",          en: "Inspection" },
-  insurance:     { icon: ShieldCheck,   pl: "Ubezpieczenie",     en: "Insurance" },
-  battery:       { icon: Battery,       pl: "Akumulator",        en: "Battery" },
-  suspension:    { icon: Cog,           pl: "Zawieszenie",       en: "Suspension" },
-  other:         { icon: Wrench,        pl: "Serwis",            en: "Service" },
-  fuel:          { icon: Fuel,          pl: "Tankowanie",        en: "Fuel" },
-  mileage:       { icon: MapPin,        pl: "Przebieg",          en: "Mileage" },
-  planned:       { icon: Package,       pl: "Modyfikacja",       en: "Modification" },
-  parts_ordered: { icon: Package,       pl: "Części",            en: "Parts" },
-  budget:        { icon: Wallet,        pl: "Budżet",            en: "Budget" },
-};
-
-function fmtDate(d, lang) {
-  if (!d) return "—";
-  try {
-    return new Date(d).toLocaleDateString(lang === "pl" ? "pl-PL" : "en-GB",
-      { day: "2-digit", month: "short", year: "numeric" });
-  } catch { return d.slice(0, 10); }
-}
-
-function fmtCost(c) {
-  if (c == null || c === "") return null;
-  const n = Number(c);
-  if (!Number.isFinite(n) || n === 0) return null;
-  return `${n.toLocaleString("pl-PL")} PLN`;
-}
-
+// Paczka 14 B5/B10: year-grouped timeline (purchase → entries → sale), filter, summary, PDF export (owner only).
 export default function HistoryTab({ vehicle, isOwner = true }) {
-  const { t, i18n } = useTranslation();
-  const lang = i18n.language?.startsWith("en") ? "en" : "pl";
-  const [events, setEvents] = useState(null);
+  const { t } = useTranslation();
+  const U = useUnits();
+  const [data, setData] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [showShare, setShowShare] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [pdfCosts, setPdfCosts] = useState(false);
 
   const load = () => {
     api.get(`/vehicles/${vehicle.id}/timeline`)
-      .then((r) => {
-        // Bug 24c — defensive DESC sort on the client (backend also sorts).
-        const list = (r.data.events || []).slice().sort((a, b) => {
-          const da = (a.date || "");
-          const db = (b.date || "");
-          return db.localeCompare(da);
-        });
-        setEvents(list);
-      })
-      .catch(() => { toast.error(t("common.error")); setEvents([]); });
+      .then((r) => setData({ events: r.data.events || [], milestones: r.data.milestones || {} }))
+      .catch(() => { toast.error(t("common.error")); setData({ events: [], milestones: {} }); });
   };
-
   useEffect(() => { load(); /* eslint-disable-next-line */ }, [vehicle.id]);
 
-  const labelFor = (type) => serviceTypeLabel(type, lang);
   const removeEntry = async (ev) => {
     if (!window.confirm(t("history.deleteConfirm"))) return;
-    try {
-      await api.delete(`/service/${ev.ref_id}`);
-      toast.success(t("history.deleted"));
-      load();
-    } catch (err) { toast.error(err?.response?.data?.detail || t("common.error")); }
+    try { await api.delete(`/service/${ev.ref_id}`); toast.success(t("history.deleted")); load(); }
+    catch (err) { toast.error(err?.response?.data?.detail || t("common.error")); }
   };
-  const IconFor = (type) => (EVENT_TYPES[type] || EVENT_TYPES.other).icon;
+  const downloadPdf = async () => {
+    const { exportServicePdf } = await import("@/lib/pdfExport");
+    exportServicePdf({ vehicle, events: data.events, milestones: data.milestones, units: U.units, lang: U.lang, showCosts: pdfCosts });
+    trackEvent("history_pdf_downloaded", { with_costs: pdfCosts });
+  };
+
+  const actions = (ev) => {
+    if (!isOwner || !ev.editable) return null;
+    if (editing === ev.ref_id) return <AddEntryForm vehicleId={vehicle.id} initial={ev} onDone={() => { setEditing(null); load(); }} />;
+    return (
+      <div className="flex gap-3 mt-2">
+        <button type="button" onClick={() => setEditing(ev.ref_id)} className="text-[11px] text-vehiq-gold inline-flex items-center gap-1 hover:underline min-h-[32px]" data-testid={`history-edit-${ev.ref_id}`}><Pencil size={11} /> {t("history.edit")}</button>
+        <button type="button" onClick={() => removeEntry(ev)} className="text-[11px] text-red-400 inline-flex items-center gap-1 hover:underline min-h-[32px]" data-testid={`history-delete-${ev.ref_id}`}><Trash2 size={11} /> {t("history.delete")}</button>
+      </div>
+    );
+  };
 
   return (
     <div className="space-y-6" data-testid="history-tab">
-      {/* Header row — Bug 25: "Cyfrowa książka serwisowa" lives here, not in the vehicle header. */}
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <h2 className="text-lg font-semibold text-vehiq-text inline-flex items-center gap-2">
-          <ClipboardList size={16} className="text-vehiq-gold" />
-          {lang === "pl" ? "Historia serwisowa" : "Service history"}
-        </h2>
+        <h2 className="text-lg font-semibold text-vehiq-text inline-flex items-center gap-2"><ClipboardList size={16} className="text-vehiq-gold" />{t("timeline.title")}</h2>
         {isOwner && (
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setShowShare(true)}
-              className="vehiq-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
-              data-testid="history-share-btn"
-              title={lang === "pl" ? "Cyfrowa książka serwisowa" : "Digital service book"}
-            >
-              <BookOpen size={12} /> {lang === "pl" ? "Udostępnij historię" : "Share history"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowForm((s) => !s)}
-              className="vehiq-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
-              data-testid="history-add-entry-btn"
-            >
-              {showForm ? <><X size={12} /> {lang === "pl" ? "Anuluj" : "Cancel"}</> : <><Plus size={12} /> {lang === "pl" ? "Dodaj wpis" : "Add entry"}</>}
+          <div className="flex items-center gap-2 flex-wrap">
+            <button type="button" onClick={() => setShowShare(true)} className="vehiq-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs" data-testid="history-share-btn"><BookOpen size={12} /> {t("timeline.share")}</button>
+            <button type="button" onClick={() => setShowForm((s) => !s)} className="vehiq-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs" data-testid="history-add-entry-btn">
+              {showForm ? <><X size={12} /> {t("history.cancel")}</> : <><Plus size={12} /> {t("timeline.addEntry")}</>}
             </button>
           </div>
         )}
       </div>
-
-      {isOwner && showForm && (
-        <AddEntryForm
-          vehicleId={vehicle.id}
-          lang={lang}
-          onDone={() => { setShowForm(false); load(); }}
-        />
-      )}
-
-      {isOwner && showShare && (
-        <ServiceBookShareModal
-          vehicle={vehicle}
-          onClose={() => setShowShare(false)}
-        />
-      )}
-
-      {events === null ? (
-        <div className="text-sm text-vehiq-muted py-8 text-center">…</div>
-      ) : events.length === 0 ? (
-        <div className="text-sm text-vehiq-muted py-8 text-center border border-dashed border-vehiq-border rounded-lg" data-testid="history-empty">
-          {lang === "pl" ? "Brak wpisów serwisowych — dodaj pierwszy serwis." : "No service entries yet — add the first one."}
+      {isOwner && data && (
+        <div className="flex items-center gap-3 flex-wrap text-xs" data-testid="history-pdf">
+          <button type="button" onClick={downloadPdf} className="vehiq-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs" data-testid="history-pdf-btn"><FileDown size={12} /> {t("timeline.pdf")}</button>
+          <label className="inline-flex items-center gap-2 text-vehiq-muted cursor-pointer">
+            <input type="checkbox" checked={pdfCosts} onChange={(e) => setPdfCosts(e.target.checked)} className="accent-vehiq-gold" data-testid="history-pdf-costs" /> {t("timeline.pdfCosts")}
+          </label>
         </div>
-      ) : (
-        <ol className="space-y-3" data-testid="history-timeline">
-          {events.map((ev) => {
-            const Icon = IconFor(ev.type);
-            return (
-              <li
-                key={ev.id}
-                className="flex items-start gap-3 p-3 rounded-lg border border-vehiq-border bg-vehiq-card"
-                data-testid={`history-event-${ev.source}`}
-              >
-                {/* Icon column — fixed 40px, never shrinks (Bug 24b fix) */}
-                <div
-                  className="shrink-0 w-10 h-10 rounded-full bg-vehiq-bg border border-vehiq-border flex items-center justify-center"
-                  aria-label={labelFor(ev.type)}
-                >
-                  <Icon size={18} className="text-vehiq-gold" />
-                </div>
-
-                {/* Content column — min-w-0 so long text wraps instead of overflowing */}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-baseline justify-between gap-2 flex-wrap">
-                    <h4 className="text-sm font-medium text-vehiq-text truncate">
-                      {labelFor(ev.type)}
-                    </h4>
-                    <span className="text-[10px] text-vehiq-muted shrink-0">
-                      {fmtDate(ev.date, lang)}
-                      {ev.mileage != null && ` · ${Number(ev.mileage).toLocaleString("pl-PL")} km`}
-                    </span>
-                  </div>
-                  {ev.description && (
-                    <p className="text-xs text-vehiq-muted mt-1 leading-relaxed break-words">
-                      {ev.description}
-                    </p>
-                  )}
-                  {(fmtCost(ev.cost) || ev.workshop) && (
-                    <div className="flex items-center gap-2 mt-2 flex-wrap">
-                      {fmtCost(ev.cost) && (
-                        <span className="text-xs text-vehiq-gold" data-testid="history-event-cost">
-                          {fmtCost(ev.cost)}
-                        </span>
-                      )}
-                      {ev.workshop && (
-                        <span className="text-[10px] text-vehiq-muted truncate">· {ev.workshop}</span>
-                      )}
-                    </div>
-                  )}
-                  {ev.business_name && ev.business_verified && <WorkshopStamp name={ev.business_name} slug={ev.business_slug} />}
-                  {ev.edited_at && (
-                    <div className="text-[10px] text-vehiq-muted mt-1" data-testid="history-event-edited">{editedLabel(ev.edited_at, lang)}</div>
-                  )}
-                  {isOwner && ev.editable && editing === ev.ref_id && (
-                    <AddEntryForm vehicleId={vehicle.id} lang={lang} initial={ev} onDone={() => { setEditing(null); load(); }} />
-                  )}
-                  {isOwner && ev.editable && editing !== ev.ref_id && (
-                    <div className="flex gap-3 mt-2">
-                      <button type="button" onClick={() => setEditing(ev.ref_id)} className="text-[11px] text-vehiq-gold inline-flex items-center gap-1 hover:underline" data-testid={`history-edit-${ev.ref_id}`}>
-                        <Pencil size={11} /> {t("history.edit")}
-                      </button>
-                      <button type="button" onClick={() => removeEntry(ev)} className="text-[11px] text-red-400 inline-flex items-center gap-1 hover:underline" data-testid={`history-delete-${ev.ref_id}`}>
-                        <Trash2 size={11} /> {t("history.delete")}
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ol>
+      )}
+      {isOwner && showForm && <AddEntryForm vehicleId={vehicle.id} onDone={() => { setShowForm(false); load(); }} />}
+      {isOwner && showShare && <ServiceBookShareModal vehicle={vehicle} onClose={() => setShowShare(false)} />}
+      {data === null ? <div className="text-sm text-vehiq-muted py-8 text-center">…</div> : (
+        <Timeline events={data.events} milestones={data.milestones} units={U.units} showCosts={isOwner} renderExtra={actions} emptyText={t("timeline.empty")} />
       )}
       {isOwner && <VehicleWorkshopAccess vehicle={vehicle} />}
     </div>
   );
 }
 
-const SERVICE_TYPES_FORM = SERVICE_TYPE_KEYS;
-
-function AddEntryForm({ vehicleId, lang, onDone, initial = null }) {
+export function AddEntryForm({ vehicleId, onDone, initial = null, preset = null }) {
   const { t } = useTranslation();
-  const [form, setForm] = useState(initial ? {
-    service_type: SERVICE_TYPES_FORM.includes(initial.type) ? initial.type : "other",
-    date: (initial.date || "").slice(0, 10),
-    mileage: initial.mileage ?? "",
-    notes: initial.notes || "",
-    cost: initial.cost ?? "",
-    workshop: initial.workshop || "",
-  } : {
-    service_type: "oil_change",
-    date: new Date().toISOString().slice(0, 10),
-    mileage: "",
-    notes: "",
-    cost: "",
-    workshop: "",
+  const U = useUnits();
+  const base = initial || preset;
+  const [form, setForm] = useState({
+    service_type: base ? (SERVICE_TYPE_KEYS.includes(normalizeServiceType(base.type)) ? normalizeServiceType(base.type) : "other") : "oil_change",
+    date: (base?.date || new Date().toISOString()).slice(0, 10),
+    mileage: base?.mileage != null ? U.fromKm(base.mileage) : "",
+    notes: base?.notes || "",
+    cost: initial?.cost ?? "",
+    currency: initial?.currency || U.currency,
+    workshop: initial?.workshop || "",
   });
   const [busy, setBusy] = useState(false);
-
+  const body = () => ({
+    service_type: form.service_type, date: form.date,
+    mileage: form.mileage !== "" ? U.toKm(Number(form.mileage)) : null,
+    notes: form.notes || null, cost: form.cost !== "" ? Number(form.cost) : (initial ? 0 : null),
+    currency: form.currency, workshop: form.workshop || null,
+  });
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true);
-    if (initial) {
-      try {
-        await api.patch(`/service/${initial.ref_id}`, {
-          service_type: form.service_type,
-          date: form.date,
-          mileage: form.mileage !== "" ? Number(form.mileage) : null,
-          notes: form.notes || null,
-          cost: form.cost !== "" ? Number(form.cost) : 0,
-          workshop: form.workshop || null,
-        });
-        toast.success(t("history.saved"));
-        onDone();
-      } catch (err) {
-        toast.error(err?.response?.data?.detail || t("common.error"));
-      } finally { setBusy(false); }
-      return;
-    }
     try {
-      await api.post(`/vehicles/${vehicleId}/service`, {
-        service_type: form.service_type,
-        date: form.date,
-        mileage: form.mileage ? Number(form.mileage) : null,
-        notes: form.notes || null,
-        cost: form.cost ? Number(form.cost) : null,
-        workshop: form.workshop || null,
-      });
-      // Paczka 2 — GA4 events (no PII).
-      trackEvent("service_added", { service_type: form.service_type });
-      // Adding a service entry auto-schedules the next reminder for this
-      // service_type (backend `_compute_reminders`), so we fire `reminder_set`
-      // as a derivative event — no manual reminder-creation UI exists today.
-      trackEvent("reminder_set", { type: form.service_type });
-      toast.success(lang === "pl" ? "Dodano wpis" : "Entry added");
+      if (initial) { await api.patch(`/service/${initial.ref_id}`, body()); toast.success(t("history.saved")); }
+      else {
+        const { data } = await api.post(`/vehicles/${vehicleId}/service`, body());
+        trackEvent("service_added", { service_type: form.service_type });
+        trackEvent("reminder_set", { type: form.service_type });
+        toast.success(t("timeline.added"));
+        onDone(data); return;
+      }
       onDone();
-    } catch (err) {
-      toast.error(err?.response?.data?.detail || "Error");
-    } finally { setBusy(false); }
+    } catch (err) { toast.error(err?.response?.data?.detail || t("common.error")); }
+    finally { setBusy(false); }
   };
-
   return (
     <form onSubmit={submit} className="rounded-lg border border-vehiq-border bg-vehiq-nav/30 p-4 space-y-3 mt-2" data-testid={initial ? "history-edit-entry-form" : "history-add-entry-form"}>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <select value={form.service_type} onChange={(e) => setForm({ ...form, service_type: e.target.value })} className="vehiq-input text-sm" data-testid="history-add-type">
-          {SERVICE_TYPES_FORM.map((k) => (<option key={k} value={k}>{serviceTypeLabel(k, lang)}</option>))}
+          {SERVICE_TYPE_KEYS.map((k) => (<option key={k} value={k}>{serviceTypeLabel(k, U.lang)}</option>))}
         </select>
         <input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} className="vehiq-input text-sm" data-testid="history-add-date" required />
-        <input type="number" inputMode="numeric" min={0} placeholder={lang === "pl" ? "Przebieg (km)" : "Mileage (km)"} value={form.mileage} onChange={(e) => setForm({ ...form, mileage: e.target.value })} className="vehiq-input text-sm" data-testid="history-add-mileage" />
-        <input type="number" inputMode="decimal" step="0.01" min={0} placeholder={lang === "pl" ? "Koszt (PLN)" : "Cost (PLN)"} value={form.cost} onChange={(e) => setForm({ ...form, cost: e.target.value })} className="vehiq-input text-sm" data-testid="history-add-cost" />
+        <input type="number" inputMode="numeric" min={0} placeholder={t("timeline.mileagePh", { unit: U.unit })} value={form.mileage} onChange={(e) => setForm({ ...form, mileage: e.target.value })} className="vehiq-input text-sm" data-testid="history-add-mileage" />
+        <MoneyInput amount={form.cost} currency={form.currency} onAmount={(v) => setForm({ ...form, cost: v })} onCurrency={(c) => setForm({ ...form, currency: c })} placeholder={t("timeline.costPh")} testId="history-add-cost" />
       </div>
-      <input type="text" placeholder={lang === "pl" ? "Warsztat (opcjonalnie)" : "Workshop (optional)"} value={form.workshop} onChange={(e) => setForm({ ...form, workshop: e.target.value })} className="vehiq-input text-sm w-full" data-testid="history-add-workshop" />
-      <textarea rows={2} placeholder={lang === "pl" ? "Opis / notatki" : "Description / notes"} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className="vehiq-input text-sm w-full resize-none" data-testid="history-add-notes" />
+      <input type="text" placeholder={t("timeline.workshopPh")} value={form.workshop} onChange={(e) => setForm({ ...form, workshop: e.target.value })} className="vehiq-input text-sm w-full" data-testid="history-add-workshop" />
+      <RichTextEditor value={form.notes} onChange={(v) => setForm((f) => ({ ...f, notes: v }))} placeholder={t("timeline.notesPh")} testId="history-add-notes" />
       <div className="flex gap-2">
-        <button type="submit" disabled={busy} className="vehiq-btn-primary flex-1 py-2 text-sm" data-testid={initial ? "history-edit-submit" : "history-add-submit"}>
-          {busy ? "…" : initial ? t("history.save") : lang === "pl" ? "Zapisz wpis" : "Save entry"}
-        </button>
-        {initial && (
-          <button type="button" onClick={onDone} className="vehiq-btn-secondary px-4 py-2 text-sm" data-testid="history-edit-cancel">{t("history.cancel")}</button>
-        )}
+        <button type="submit" disabled={busy} className="vehiq-btn-primary flex-1 py-2 text-sm" data-testid={initial ? "history-edit-submit" : "history-add-submit"}>{busy ? "…" : initial ? t("history.save") : t("timeline.saveEntry")}</button>
+        {initial && <button type="button" onClick={() => onDone()} className="vehiq-btn-secondary px-4 py-2 text-sm" data-testid="history-edit-cancel">{t("history.cancel")}</button>}
       </div>
     </form>
   );
@@ -349,7 +162,7 @@ function ServiceBookShareModal({ vehicle, onClose }) {
       setStatus(data);
       // Paczka 2 — GA4 event (no PII).
       trackEvent("public_link_shared", { action: "generated" });
-      toast.success("Link wygenerowany");
+      toast.success(t("timeline.linkGenerated"));
     } catch { toast.error(t("ui.generateError")); }
     finally { setLoading(false); }
   };
@@ -359,7 +172,7 @@ function ServiceBookShareModal({ vehicle, onClose }) {
     try {
       const { data } = await api.patch(`/vehicles/${vehicle.id}/timeline/share`, { enabled });
       setStatus(data);
-      toast.success(enabled ? "Link aktywny" : "Link dezaktywowany");
+      toast.success(enabled ? t("timeline.linkActive") : t("timeline.linkInactive"));
     } catch { toast.error(t("ui.statusChangeError")); }
     finally { setLoading(false); }
   };
@@ -373,7 +186,7 @@ function ServiceBookShareModal({ vehicle, onClose }) {
       setTimeout(() => setCopied(false), 1500);
       // Paczka 2 — GA4 event (no PII).
       trackEvent("public_link_shared", { action: "copied" });
-      toast.success("Skopiowano");
+      toast.success(t("timeline.copied"));
     } catch { toast.error(t("ui.copyFailed")); }
   };
 
@@ -431,7 +244,7 @@ function ServiceBookShareModal({ vehicle, onClose }) {
                   data-testid="service-book-toggle"
                 />
                 <span className={status.share_enabled ? "text-vehiq-gold" : "text-vehiq-muted"}>
-                  {status.share_enabled ? "Link aktywny" : "Link dezaktywowany"}
+                  {status.share_enabled ? t("timeline.linkActive") : t("timeline.linkInactive")}
                 </span>
               </label>
               {status.share_enabled && (
@@ -449,7 +262,7 @@ function ServiceBookShareModal({ vehicle, onClose }) {
           </>
         )}
         <div className="pt-2 flex justify-end">
-          <button onClick={onClose} className="vehiq-btn-secondary" data-testid="service-book-close">Zamknij</button>
+          <button onClick={onClose} className="vehiq-btn-secondary" data-testid="service-book-close">{t("common.close")}</button>
         </div>
       </div>
     </div>

@@ -8,6 +8,7 @@ import uuid
 import re
 
 from db_helper import get_db
+from units import clean_currency, user_units
 from auth_utils import get_current_user, get_optional_user
 from routers.services import haversine, _slug, _unique_slug
 import storage as r2_storage
@@ -26,6 +27,7 @@ class EventIn(BaseModel):
     date_start: str  # ISO datetime
     date_end: Optional[str] = None
     price: Optional[float] = 0
+    currency: Optional[str] = None
     max_participants: Optional[int] = 0
     make_filter: Optional[List[str]] = []
     tags: Optional[List[str]] = []
@@ -95,6 +97,7 @@ async def create_event(payload: EventIn, user=Depends(get_current_user)):
         raise HTTPException(status_code=400, detail="Invalid type")
     slug = await _unique_slug(db, "events", _slug(f"{payload.name}-{payload.location.get('city') or ''}"))
     doc = payload.model_dump()
+    doc["currency"] = clean_currency(doc.get("currency"), user_units(user)["currency"])
     doc.update({
         "id": str(uuid.uuid4()),
         "slug": slug,

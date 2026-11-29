@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 import { useEffect, useMemo } from "react";
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
 import L from "leaflet";
@@ -73,7 +74,7 @@ export default function MapView({ items = [], linkPrefix = "/services", center =
         />
         {viewerCoords && (
           <Marker position={[viewerCoords.lat, viewerCoords.lng]} icon={goldIcon("#22d3ee")}>
-            <Popup>You are here</Popup>
+            <Popup>{i18n.t("ui.youAreHere")}</Popup>
           </Marker>
         )}
         {validItems.map(it => {

@@ -7,6 +7,8 @@ import uuid
 
 from db_helper import get_db
 from auth_utils import get_current_user
+from units import clean_currency, user_units, sum_by_currency
+from sanitizer import tidy_text
 
 router = APIRouter(prefix="/service", tags=["service"])
 
@@ -20,7 +22,9 @@ class ServiceEntryIn(BaseModel):
     service_type: Optional[str] = None
     workshop: Optional[str] = None
     cost: float = 0
-    notes: Optional[str] = None
+    currency: Optional[str] = None
+    mileage: Optional[int] = Field(default=None, ge=0, le=5_000_000)
+    notes: Optional[str] = Field(default=None, max_length=4000)
     attachments: Optional[List[str]] = []
 
 
@@ -49,6 +53,8 @@ async def create(payload: ServiceEntryIn, user=Depends(get_current_user)):
     db = get_db()
     await _check_owner(db, payload.vehicle_id, user["id"])
     doc = payload.model_dump()
+    doc["currency"] = clean_currency(doc.get("currency"), user_units(user)["currency"])
+    doc["notes"] = tidy_text(doc.get("notes"))
     doc.update({
         "id": str(uuid.uuid4()),
         "user_id": user["id"],
@@ -57,7 +63,7 @@ async def create(payload: ServiceEntryIn, user=Depends(get_current_user)):
     await db.service_entries.insert_one(doc)
     doc.pop("_id", None)
     from activity import log_activity
-    await log_activity(user["id"], "service.add", "vehicle", payload.vehicle_id, f"{payload.type} — {payload.cost} PLN")
+    await log_activity(user["id"], "service.add", "vehicle", payload.vehicle_id, f"{payload.type} — {payload.cost} {doc['currency']}")
     # Paczka 1 P3: user's first service entry → flips any pending referral row to "active".
     try:
         from routers.referral import activate_referral_on_service_entry
@@ -73,6 +79,7 @@ class ServiceEntryPatch(BaseModel):
     service_type: Optional[str] = Field(default=None, max_length=64)
     workshop: Optional[str] = Field(default=None, max_length=200)
     cost: Optional[float] = None
+    currency: Optional[str] = None
     mileage: Optional[int] = Field(default=None, ge=0, le=5_000_000)
     notes: Optional[str] = Field(default=None, max_length=4000)
 
@@ -106,6 +113,10 @@ async def _editable_entry(db, entry_id: str, user: dict) -> dict:
 async def apply_entry_patch(db, entry_id: str, update: dict, actor_id: str) -> dict:
     if "service_type" in update and "type" not in update:
         update["type"] = update["service_type"]
+    if "currency" in update:
+        update["currency"] = clean_currency(update["currency"])
+    if update.get("notes"):
+        update["notes"] = tidy_text(update["notes"])
     update["edited_at"] = datetime.now(timezone.utc).isoformat()
     update["edited_by"] = actor_id
     await db.service_entries.update_one({"id": entry_id}, {"$set": update})
@@ -186,8 +197,10 @@ async def stats(vehicle_id: str, user=Depends(get_current_user)):
     # ---- Iter 39: service reminders ----
     reminders = _compute_reminders(entries)
 
+    by_cur = sum_by_currency(entries, "cost")
     return {
         "total": total,
+        "totals_by_currency": by_cur,
         "monthly": [{"period": k, "cost": v} for k, v in sorted(monthly.items())],
         "monthly_12m": monthly_12m,
         "yearly": [{"period": k, "cost": v} for k, v in sorted(yearly.items())],

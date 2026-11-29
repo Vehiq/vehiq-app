@@ -108,7 +108,7 @@ class TestAdmin:
         vid = _vehicle(u)
         eid = _foreign_entry(vid, user_id="previous-owner-id", business_id="biz-x", business_name="X")
         p = requests.patch(f"{API}/admin/service-entries/{eid}", json={"notes": "admin fix"}, headers=admin_h, timeout=15)
-        assert p.status_code == 200 and p.json()["notes"] == "admin fix"
+        assert p.status_code == 200 and p.json()["notes"] == "Admin fix"
         assert requests.delete(f"{API}/admin/service-entries/{eid}", headers=admin_h, timeout=15).status_code == 200
         assert DB.service_entries.count_documents({"id": eid}) == 0
         assert DB.service_entry_audit.find_one({"entry_id": eid})["actor_role"] == "admin"

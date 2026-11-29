@@ -7,9 +7,11 @@ import { useAuth } from "@/contexts/AuthContext";
 import api from "@/lib/api";
 import useClickOutside from "@/hooks/useClickOutside";
 import Logo from "@/components/Logo";
+import { useUnits } from "@/lib/units";
 
 export default function TopBar({ onMenu }) {
   const { t } = useTranslation();
+  const U = useUnits();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [searchOpen, setSearchOpen] = useState(false);
@@ -104,7 +106,7 @@ export default function TopBar({ onMenu }) {
                         <div className="vehiq-overline px-2 py-1">{t("nav.marketplace")}</div>
                         {results.listings.map(l => (
                           <button key={l.id} onClick={() => { navigate(`/marketplace/${l.id}`); setSearchOpen(false); setQ(""); }} className="w-full text-left px-2 py-2 text-sm text-vehiq-text hover:bg-vehiq-gold-dim rounded">
-                            {l.title} — <span className="text-vehiq-gold">{l.price} PLN</span>
+                            {l.title} — <span className="text-vehiq-gold">{U.money(l.price, l.currency)}</span>
                           </button>
                         ))}
                       </div>

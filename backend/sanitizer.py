@@ -52,3 +52,16 @@ def sanitize_rich(s: Optional[str]) -> Optional[str]:
         attributes=_ALLOWED_ATTRS_RICH,
         strip=True,
     )
+
+
+def tidy_text(s: Optional[str]) -> Optional[str]:
+    """Entry descriptions: strip HTML, collapse double spaces, capitalise first letter. Keeps **bold**, '- ' lists, newlines."""
+    if not s:
+        return s
+    import re
+    out = sanitize_plain(s) or ""
+    out = "\n".join(re.sub(r"[ \t]{2,}", " ", line).rstrip() for line in out.replace("\r\n", "\n").split("\n")).strip()
+    m = re.search(r"[^\W\d_]", out)
+    if m and m.start() <= 4:
+        out = out[:m.start()] + out[m.start()].upper() + out[m.start() + 1:]
+    return out or None

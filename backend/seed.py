@@ -284,6 +284,7 @@ async def seed_database(db):
     await db.services.create_index([("location.lat", 1), ("location.lng", 1)])
     # Paczka 12: B2B geo search + stats + access codes (idempotent).
     await db.business_accounts.create_index([("location", "2dsphere")])
+    await db.listings.create_index([("geo", "2dsphere")])
     await db.business_stats.create_index([("business_id", 1), ("date", 1)], unique=True)
     await db.vehicle_access_codes.create_index("code")
     await db.access_code_failures.create_index("created_at", expireAfterSeconds=3600)

@@ -8,6 +8,7 @@ import { Camera, Eye, ExternalLink, Ruler } from "lucide-react";
 import ReferralSection from "@/components/ReferralSection";
 import MyDataSection from "@/components/MyDataSection";
 import BusinessSection from "@/components/BusinessSection";
+import { useUnits } from "@/lib/units";
 
 const DEFAULT_PRIVACY = {
   profile_public: true,
@@ -18,10 +19,10 @@ const DEFAULT_PRIVACY = {
   searchable: true,
 };
 
-const DEFAULT_UNITS = { distance: "km", currency: "PLN" };
 
 export default function Profile() {
   const { t, i18n } = useTranslation();
+  const U = useUnits();
   const { user, updateProfile, refresh } = useAuth();
   const [form, setForm] = useState({ name: "", location: "", language: "pl", bio: "" });
   const [privacy, setPrivacy] = useState({ ...DEFAULT_PRIVACY });
@@ -224,9 +225,9 @@ export default function Profile() {
               className="vehiq-input"
               data-testid="profile-units-currency"
             >
-              <option value="PLN">{t("ui.currencyPln")}</option>
-              <option value="EUR">EUR — Euro</option>
-              <option value="GBP">GBP — British pound</option>
+              <option value="PLN">{t("units.cur.PLN")}</option>
+              <option value="GBP">{t("units.cur.GBP")}</option>
+              <option value="EUR">{t("units.cur.EUR")}</option>
             </select>
           </div>
         </div>
@@ -236,8 +237,8 @@ export default function Profile() {
         <div className="vehiq-card p-6 space-y-3">
           <div className="vehiq-overline">{t("stats.lifetime")}</div>
           <Stat label={t("garage.totalVehicles")} value={stats.total_vehicles} />
-          <Stat label={t("stats.totalDriven")} value={`${stats.total_km?.toLocaleString("pl-PL") || 0} ${t("stats.km")}`} />
-          <Stat label={t("garage.totalSpent")} value={`${(stats.total_spent || 0).toLocaleString("pl-PL", {maximumFractionDigits:0})} PLN`} />
+          <Stat label={t("stats.totalDriven")} value={U.dist(stats.total_km || 0)} />
+          <Stat label={t("garage.totalSpent")} value={U.totals(stats.total_spent_by_currency)} />
           {stats.best_investment && <Stat label={t("stats.bestInvestment")} value={`${stats.best_investment.vehicle.make} ${stats.best_investment.vehicle.model}: +${stats.best_investment.net.toLocaleString("pl-PL", {maximumFractionDigits:0})} PLN`} positive />}
           {stats.worst_investment && <Stat label={t("stats.worstInvestment")} value={`${stats.worst_investment.vehicle.make} ${stats.worst_investment.vehicle.model}: ${stats.worst_investment.net.toLocaleString("pl-PL", {maximumFractionDigits:0})} PLN`} negative />}
         </div>

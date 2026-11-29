@@ -8,9 +8,11 @@ import LazyImage from "@/components/LazyImage";
 import { SkeletonListingGrid } from "@/components/Skeleton";
 import { photoThumb } from "@/lib/photos";
 import { toast } from "sonner";
+import { useUnits } from "@/lib/units";
 
 export default function MyListings() {
   const { t } = useTranslation();
+  const U = useUnits();
   const navigate = useNavigate();
   const [items, setItems] = useState(null);
   const [filter, setFilter] = useState("all"); // all | vehicles | rental | service | sold
@@ -157,7 +159,7 @@ export default function MyListings() {
                     {t(`marketplace.status.${l.status || "active"}`, { defaultValue: l.status || "active" })}
                   </span>
                 </div>
-                <div className="text-vehiq-gold font-medium mt-1 text-sm">{l.price?.toLocaleString("pl-PL")} PLN</div>
+                <div className="text-vehiq-gold font-medium mt-1 text-sm">{U.money(l.price, l.currency)}</div>
                 <div className="text-[10px] text-vehiq-muted mt-1 uppercase tracking-wider">{t(`marketplace.types.${l.type}`)}</div>
                 <div className="flex gap-1 mt-3 pt-3 border-t border-vehiq-border flex-wrap">
                   <Link to={`/marketplace/${l.id}`} className="vehiq-btn-secondary !px-2 !py-1.5 text-xs inline-flex items-center gap-1" data-testid={`my-listing-view-${l.id}`}>

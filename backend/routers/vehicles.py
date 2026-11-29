@@ -9,6 +9,10 @@ import re
 import os
 import secrets
 import logging
+from units import clean_currency, user_units, sum_by_currency, merge_totals, primary_currency
+from sanitizer import tidy_text, sanitize_plain
+
+MONEY_CURRENCY_FIELDS = ("purchase_price_currency", "sale_price_currency", "current_value_currency")
 
 from db_helper import get_db
 from auth_utils import get_current_user, get_optional_user
@@ -231,6 +235,9 @@ class VehicleIn(BaseModel):
     sale_date: Optional[str] = None
     # Bug 15 (Iter 50): current estimated market value for P&L calcs.
     current_value: Optional[float] = None
+    purchase_price_currency: Optional[str] = None
+    sale_price_currency: Optional[str] = None
+    current_value_currency: Optional[str] = None
     status: Optional[str] = "active"  # active | sold | archived
     condition: Optional[str] = None  # running|needs_repair|renovation|project|damaged|for_parts
     photos: Optional[List[str]] = []  # base64 data URLs
@@ -269,6 +276,9 @@ class VehicleUpdateIn(BaseModel):
     sale_date: Optional[str] = None
     # Bug 15 (Iter 50): editable current value for P&L calculations.
     current_value: Optional[float] = None
+    purchase_price_currency: Optional[str] = None
+    sale_price_currency: Optional[str] = None
+    current_value_currency: Optional[str] = None
     status: Optional[str] = None
     condition: Optional[str] = None
     photos: Optional[List[str]] = None
@@ -527,6 +537,9 @@ async def create_vehicle(payload: VehicleIn, user=Depends(get_current_user)):
     v_id = str(uuid.uuid4())
     doc = payload.model_dump()
     doc["photos"] = photos
+    ucur = user_units(user)["currency"]
+    for k in MONEY_CURRENCY_FIELDS:
+        doc[k] = clean_currency(doc.get(k), ucur)
     vis = doc.get("visibility") if doc.get("visibility") in ("public", "private") else ("public" if doc.get("public") else "private")
     doc.update({"visibility": vis, "public": vis == "public", "searchable": vis == "public"})
     # generate unique slug
@@ -616,6 +629,8 @@ async def get_timeline_share(share_token: str):
         "owner": owner,
         "public": bool(v.get("public")),  # so the "Sprawdź na Sharago" CTA can be shown when the profile is public
         "service_entries": services,
+        "milestones": vehicle_milestones(v),
+        "owner_units": user_units(await db.profiles.find_one({"id": v.get("user_id")}, {"_id": 0, "units": 1, "language": 1})),
         # Explicit `null` for fields the client might look at — makes the
         # contract crystal-clear that these are hidden from the shared view.
         "active_listing": None,
@@ -750,6 +765,9 @@ async def update_vehicle(vehicle_id: str, payload: VehicleUpdateIn, user=Depends
         update["public"] = update["searchable"] = update["visibility"] == "public"
     if "visibility" in update:
         update["privacy"] = {**(v.get("privacy") or {}), **(update.get("privacy") or {}), "profile_visible": update["visibility"] == "public"}
+    for k in MONEY_CURRENCY_FIELDS:
+        if k in update:
+            update[k] = clean_currency(update[k], user_units(user)["currency"])
     if update.get("status") not in (None, "active", "sold", "archived", "for_sale"):
         raise HTTPException(status_code=400, detail="Invalid status")
     # Iter 42: guard against document-too-large writes from base64 photo array
@@ -801,8 +819,10 @@ async def add_service_entry(vehicle_id: str, payload: dict, user=Depends(get_cur
         "type": (payload.get("service_type") or "other")[:64],
         "date": payload.get("date") or datetime.now(timezone.utc).date().isoformat(),
         "mileage": int(payload["mileage"]) if payload.get("mileage") not in (None, "") else None,
-        "notes": (payload.get("notes") or None),
+        "title": sanitize_plain((payload.get("title") or "")[:200]) or None,
+        "notes": tidy_text((payload.get("notes") or "")[:4000] or None),
         "cost": float(payload["cost"]) if payload.get("cost") not in (None, "") else None,
+        "currency": clean_currency(payload.get("currency"), user_units(user)["currency"]),
         "workshop": payload.get("workshop") or None,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
@@ -827,8 +847,12 @@ async def get_pl(vehicle_id: str, user=Depends(get_current_user)):
     if not v:
         raise HTTPException(status_code=404, detail="Vehicle not found")
 
-    services = await db.service_entries.find({"vehicle_id": vehicle_id}, {"_id": 0}).to_list(2000)
-    fuel = await db.fuel_logs.find({"vehicle_id": vehicle_id}, {"_id": 0}).to_list(2000)
+    all_services = await db.service_entries.find({"vehicle_id": vehicle_id}, {"_id": 0}).to_list(2000)
+    all_fuel = await db.fuel_logs.find({"vehicle_id": vehicle_id}, {"_id": 0}).to_list(2000)
+    totals_by_currency = merge_totals(sum_by_currency(all_services, "cost"), sum_by_currency(all_fuel, "total_cost"))
+    cur = primary_currency(totals_by_currency, clean_currency(v.get("purchase_price_currency"), user_units(user)["currency"]))
+    services = [x for x in all_services if clean_currency(x.get("currency")) == cur]
+    fuel = [x for x in all_fuel if clean_currency(x.get("currency")) == cur]
 
     # Category breakdown. `service_type` uses the 24-subtype vocabulary from
     # Iter 38 — group by domain for a readable summary in the UI.
@@ -888,10 +912,16 @@ async def get_pl(vehicle_id: str, user=Depends(get_current_user)):
     purchase = float(v.get("purchase_price") or 0)
     sale = float(v.get("sale_price") or 0)
     current_value = float(v.get("current_value") or 0)
-    net = (sale - purchase - total_cost) if sale else None
+    same_cur = all(clean_currency(v.get(k), cur) == cur for k in ("purchase_price_currency", "sale_price_currency"))
+    net = (sale - purchase - total_cost) if (sale and same_cur) else None
 
     return {
         "vehicle_id": vehicle_id,
+        "currency": cur,
+        "totals_by_currency": totals_by_currency,
+        "purchase_price_currency": clean_currency(v.get("purchase_price_currency")),
+        "sale_price_currency": clean_currency(v.get("sale_price_currency")),
+        "current_value_currency": clean_currency(v.get("current_value_currency")),
         "purchase_price": purchase,
         "purchase_date": v.get("purchase_date"),
         "current_value": current_value,
@@ -929,16 +959,18 @@ async def get_public_vehicle(slug: str, user=Depends(get_optional_user)):
     idx = v.get("cover_photo_index") or 0
     cover = _photo_full(photos[idx]) if (0 <= idx < len(photos)) else (_photo_full(photos[0]) if photos else None)
 
-    owner_doc = await db.profiles.find_one({"id": v.get("user_id")}, {"_id": 0, "id": 1, "slug": 1, "name": 1, "avatar": 1, "created_at": 1, "privacy_settings": 1}) or {}
+    owner_doc = await db.profiles.find_one({"id": v.get("user_id")}, {"_id": 0, "id": 1, "slug": 1, "name": 1, "avatar": 1, "created_at": 1, "privacy_settings": 1, "units": 1, "language": 1}) or {}
     owner = {k: owner_doc.get(k) for k in ("id", "name", "avatar", "created_at")}
     owner["profile_slug"] = (owner_doc.get("slug") or owner_doc.get("id")) if owner_doc and is_profile_public(owner_doc) else None
     # Active listing for this vehicle (if any)
     listing = await db.listings.find_one(
         {"vehicle_id": v.get("id"), "status": "active"},
-        {"_id": 0, "id": 1, "title": 1, "price": 1, "type": 1},
+        {"_id": 0, "id": 1, "title": 1, "price": 1, "currency": 1, "type": 1},
     )
 
     public = {
+        "owner_units": user_units(owner_doc),
+        "milestones": vehicle_milestones(v, include_price=is_owner),
         "id": v.get("id"),
         "slug": v.get("slug"),
         "make": v.get("make"),
@@ -973,6 +1005,18 @@ async def get_public_vehicle(slug: str, user=Depends(get_optional_user)):
                 s.pop("notes", None)
         public["service_entries"] = services
     return public
+
+
+def vehicle_milestones(v: dict, include_price: bool = False) -> dict:
+    """Purchase = start of the timeline, sale = end. Derived from vehicle fields (no extra collection)."""
+    out = {}
+    if v.get("purchase_date"):
+        out["purchase"] = {"date": v["purchase_date"], "mileage": v.get("mileage_at_purchase")}
+        if include_price and v.get("purchase_price"):
+            out["purchase"].update(price=v["purchase_price"], currency=clean_currency(v.get("purchase_price_currency")))
+    if v.get("sale_date") and v.get("sale_in_history", True) and v.get("status") in ("archived", "sold"):
+        out["sale"] = {"date": v["sale_date"], "mileage": v.get("mileage_at_sale")}
+    return out
 
 
 class VisibilityIn(BaseModel):
@@ -1129,6 +1173,8 @@ class MarkSoldIn(BaseModel):
     sale_price: float
     sale_date: Optional[str] = None  # ISO YYYY-MM-DD
     mileage_at_sale: Optional[int] = None  # odometer reading at sale; falls back to current mileage
+    sale_price_currency: Optional[str] = None
+    add_sale_entry: bool = True
 
 
 @router.post("/{vehicle_id}/mark-sold")
@@ -1149,6 +1195,8 @@ async def mark_sold(vehicle_id: str, payload: MarkSoldIn, user=Depends(get_curre
             "sale_price": float(payload.sale_price),
             "sale_date": sale_date,
             "mileage_at_sale": int(mileage_at_sale),
+            "sale_price_currency": clean_currency(payload.sale_price_currency, user_units(user)["currency"]),
+            "sale_in_history": bool(payload.add_sale_entry),
             "status": "archived",
             "updated_at": datetime.now(timezone.utc).isoformat(),
         }},
@@ -1159,8 +1207,9 @@ async def mark_sold(vehicle_id: str, payload: MarkSoldIn, user=Depends(get_curre
         {"$set": {"status": "sold", "sold_at": datetime.now(timezone.utc).isoformat()}},
     )
     # Compute P&L
-    services = await db.service_entries.find({"vehicle_id": vehicle_id}, {"_id": 0, "cost": 1}).to_list(2000)
-    total_service_cost = sum(float(s.get("cost") or 0) for s in services)
+    sale_cur = clean_currency(payload.sale_price_currency, user_units(user)["currency"])
+    services = await db.service_entries.find({"vehicle_id": vehicle_id}, {"_id": 0, "cost": 1, "currency": 1}).to_list(2000)
+    total_service_cost = sum_by_currency(services, "cost").get(sale_cur, 0.0)
     purchase = float(v.get("purchase_price") or 0)
     sale = float(payload.sale_price)
     net = sale - purchase - total_service_cost
@@ -1175,6 +1224,8 @@ async def mark_sold(vehicle_id: str, payload: MarkSoldIn, user=Depends(get_curre
         "purchase_price": purchase,
         "total_service_cost": total_service_cost,
         "net_result": net,
+        "currency": sale_cur,
+        "purchase_price_currency": clean_currency(v.get("purchase_price_currency")),
     }
 
 

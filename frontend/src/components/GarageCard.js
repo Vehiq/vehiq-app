@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Car, MapPin, Award, MessageCircle } from "lucide-react";
 import FoundingMemberBadge from "@/components/FoundingMemberBadge";
+import { useUnits } from "@/lib/units";
 
 const BADGE_LABELS = {
   new: { key: "community.badges.new", color: "bg-blue-500/15 text-blue-300 border-blue-500/30" },
@@ -11,7 +12,6 @@ const BADGE_LABELS = {
   traveler: { key: "community.badges.traveler", color: "bg-amber-500/15 text-amber-300 border-amber-500/30" },
 };
 
-const fmtKm = (n) => (typeof n === "number" ? n.toLocaleString("pl-PL") : "—");
 
 const fmtJoined = (iso, lang) => {
   if (!iso) return "—";
@@ -25,6 +25,7 @@ const fmtJoined = (iso, lang) => {
  * Variants: 'full' (default) | 'mini' (forum/listing sidebar). */
 export default function GarageCard({ card, variant = "full", actions = true, onMessage }) {
   const { t, i18n } = useTranslation();
+  const U = useUnits();
   if (!card?.user) return null;
   const { user, vehicle_count, total_km_driven, vehicle_thumbs = [], extra_vehicles = 0, badges = [] } = card;
   const lang = i18n.language?.slice(0, 2) || "pl";
@@ -35,7 +36,7 @@ export default function GarageCard({ card, variant = "full", actions = true, onM
         {user.avatar ? <img src={user.avatar} alt="" className="h-10 w-10 rounded-full object-cover" /> : <div className="h-10 w-10 rounded-full bg-vehiq-gold-dim text-vehiq-gold flex items-center justify-center font-bold">{user.name?.[0] || "?"}</div>}
         <div className="flex-1 min-w-0">
           <div className="text-sm text-vehiq-text font-medium truncate">{user.name}</div>
-          <div className="text-[11px] text-vehiq-muted">{vehicle_count || 0} {t("vehicle.title", { defaultValue: "vehicles" })}{typeof total_km_driven === "number" ? ` · ${fmtKm(total_km_driven)} ${t("stats.km")}` : ""}</div>
+          <div className="text-[11px] text-vehiq-muted">{vehicle_count || 0} {t("vehicle.title", { defaultValue: "vehicles" })}{typeof total_km_driven === "number" ? ` · ${U.dist(total_km_driven, card.units ? { distance: card.units.distance } : U.units)}` : ""}</div>
         </div>
         {badges.length > 0 && (
           <span className="text-[10px] uppercase tracking-wider text-vehiq-gold">{t(BADGE_LABELS[badges[0]]?.key || "")}</span>
@@ -72,7 +73,7 @@ export default function GarageCard({ card, variant = "full", actions = true, onM
         {typeof total_km_driven === "number" && (
           <div className="flex items-center gap-2 text-vehiq-text">
             <MapPin size={14} className="text-vehiq-gold"/>
-            <span><strong className="text-base font-semibold">{fmtKm(total_km_driven)}</strong> <span className="text-vehiq-muted">{t("stats.km")}</span></span>
+            <span><strong className="text-base font-semibold">{U.dist(total_km_driven, card.units ? { distance: card.units.distance } : U.units)}</strong></span>
           </div>
         )}
       </div>

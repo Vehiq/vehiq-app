@@ -1,7 +1,7 @@
 from rate_guard import rate_limit
 """Marketplace router — listings + messaging."""
 from fastapi import APIRouter, HTTPException, Depends, Query, Header
-from pydantic import BaseModel, field_validator, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from typing import Optional, List
 from datetime import datetime, timezone
 import uuid
@@ -14,6 +14,93 @@ from activity import log_activity
 from sanitizer import sanitize_plain
 
 router = APIRouter(prefix="/marketplace", tags=["marketplace"])
+
+# ---- Paczka 14 B7/B8: 4 listing types, country, catalogue ----
+LISTING_TYPES = ("vehicle", "part", "for_parts", "project")
+TYPE_ALIASES = {"vehicle": ["vehicle", "car"], "part": ["part", "parts"], "for_parts": ["for_parts", "full_parts"], "project": ["project"]}
+LEGACY_TYPE = {"car": "vehicle", "parts": "part", "full_parts": "for_parts"}
+PART_CATEGORIES = ("engine", "timing", "fuel_system", "ignition", "cooling", "exhaust", "clutch_gearbox", "driveline",
+                   "suspension", "steering", "brakes", "wheels", "body", "lighting", "interior", "electrics",
+                   "air_con", "filters", "other")
+WORKING_PARTS = ("engine", "gearbox", "electrics", "suspension", "body", "interior")
+SORTS = {"newest": [("featured", -1), ("created_at", -1)], "price_asc": [("price", 1)], "price_desc": [("price", -1)],
+         "mileage_asc": [("mileage", 1)]}
+
+
+def user_country(user: Optional[dict]) -> str:
+    return "GB" if (user or {}).get("language") == "en" else "PL"
+
+
+async def normalize_listing(doc: dict, user: dict) -> dict:
+    """Canonical type, country, currency, geo point from the city, validated type-specific fields."""
+    from units import clean_currency, user_units
+    out: dict = {}
+    t = LEGACY_TYPE.get(doc.get("type"), doc.get("type"))
+    out["type"] = t
+    out["country"] = (doc.get("country") or user_country(user)).upper()[:2]
+    out["currency"] = clean_currency(doc.get("currency"), user_units(user)["currency"])
+    if t == "part":
+        part = dict(doc.get("part") or {})
+        if part.get("part_category") not in PART_CATEGORIES:
+            part["part_category"] = "other"
+        mk, md = part.get("part_make") or doc.get("make"), part.get("part_model") or doc.get("model")
+        if not part.get("fits") and mk:  # legacy API clients: derive the fit from make/model
+            part["fits"] = [{"make": mk, "model": md or "other", "year_from": part.get("part_year_from") or doc.get("year"),
+                             "year_to": part.get("part_year_to") or doc.get("year"), "other_model": not md}]
+        part["fits"] = [{**f, "model": f["model"] if not f.get("other_model") else "other"} for f in (part.get("fits") or [])][:10]
+        out["part"] = part
+    if doc.get("working") is not None:
+        out["working"] = [w for w in doc["working"] if w in WORKING_PARTS]
+    if doc.get("stage") is not None:
+        out["stage"] = max(0, min(100, int(doc["stage"])))
+    if doc.get("documents") and doc["documents"] not in ("registered", "unregistered", "unclear"):
+        raise HTTPException(status_code=422, detail="invalid_documents")
+    for k in ("done_text", "todo_text"):
+        if doc.get(k):
+            out[k] = sanitize_plain(doc[k])[:2000]
+    city = (doc.get("location") or "").strip()
+    if city and t in LISTING_TYPES:
+        from geocode import geocode
+        hit = await geocode(city, out["country"])
+        if hit:
+            out["geo"] = {"type": "Point", "coordinates": [hit["lng"], hit["lat"]]}
+    return out
+
+
+def _year_bucket(f: dict) -> str:
+    a, b = f.get("year_from"), f.get("year_to")
+    return f"{a or b or ''}-{b or a or ''}".strip("-") or "any"
+
+
+@router.get("/parts/tree")
+async def parts_tree(make: Optional[str] = None, model: Optional[str] = None, years: Optional[str] = None,
+                     category: Optional[str] = None, country: Optional[str] = None, international: bool = False,
+                     user=Depends(get_optional_user)):
+    """Catalogue: Make → Model → Years → Category → listings. Only branches that have listings; counts after country filter."""
+    db = get_db()
+    f = {"status": "active", "type": {"$in": TYPE_ALIASES["part"]}, "is_demo": {"$ne": True}, "part.fits": {"$exists": True, "$ne": []}}
+    if not international:
+        f["country"] = (country or user_country(user)).upper()
+    docs = await db.listings.find(f, {"_id": 0, "id": 1, "part": 1}).to_list(5000)
+    path = [("make", make), ("model", model), ("years", years), ("category", category)]
+    level = next((i for i, (_, v) in enumerate(path) if not v), 4)
+    counts: dict = {}
+    matched: list = []
+    for d in docs:
+        cat = (d.get("part") or {}).get("part_category") or "other"
+        hit = False
+        for fit in (d.get("part") or {}).get("fits") or []:
+            vals = {"make": fit.get("make"), "model": fit.get("model"), "years": _year_bucket(fit), "category": cat}
+            if any(vals[k] != v for k, v in path[:level]):
+                continue
+            hit = True
+            if level < 4:
+                key = vals[path[level][0]]
+                counts.setdefault(key, set()).add(d["id"])
+        if hit and level == 4:
+            matched.append(d["id"])
+    options = sorted(({"key": k, "count": len(v)} for k, v in counts.items()), key=lambda o: (-o["count"], o["key"]))
+    return {"level": ["make", "model", "years", "category", "listings"][level], "options": options, "listing_ids": matched}
 
 
 def _empty_to_none(v):
@@ -99,8 +186,17 @@ class ServiceDetails(BaseModel):
         return _empty_to_none(v)
 
 
+class PartFit(BaseModel):
+    make: str = Field(min_length=1, max_length=40)
+    model: str = Field(min_length=1, max_length=60)
+    year_from: Optional[int] = Field(default=None, ge=1900, le=2100)
+    year_to: Optional[int] = Field(default=None, ge=1900, le=2100)
+    other_model: bool = False
+
+
 class PartDetails(BaseModel):
-    """Iter 54b — part-listing fields (type='parts')."""
+    """Iter 54b — part-listing fields (type='parts'). Paczka 14: fits[] builds the catalogue tree."""
+    fits: Optional[List[PartFit]] = None
     part_category: Optional[str] = None      # engine | transmission | ...
     part_subcategory: Optional[str] = None
     part_condition: Optional[str] = None     # new | used | refurbished
@@ -157,6 +253,20 @@ class ListingIn(BaseModel):
     part: Optional[PartDetails] = None
     # Paczka 10 A5: consent to promote the listing on Sharago social media (default off).
     promo_consent: Optional[bool] = None
+    # Paczka 14 B7: country + currency + type-specific fields.
+    country: Optional[str] = None
+    currency: Optional[str] = None
+    fuel: Optional[str] = None
+    transmission: Optional[str] = None
+    body_type: Optional[str] = None
+    power_hp: Optional[int] = None
+    engine: Optional[str] = None
+    working: Optional[List[str]] = None
+    parts_separately: Optional[bool] = None
+    stage: Optional[int] = None
+    done_text: Optional[str] = None
+    todo_text: Optional[str] = None
+    documents: Optional[str] = None
 
     @field_validator(
         "type", "category", "title", "description", "location", "vehicle_id",
@@ -209,6 +319,24 @@ async def list_listings(
     parts_subcategory: Optional[str] = None,
     min_mileage: Optional[int] = None,
     max_mileage: Optional[int] = None,
+    country: Optional[str] = None,
+    international: bool = False,
+    year_from: Optional[int] = None,
+    year_to: Optional[int] = None,
+    fuel: Optional[str] = None,
+    transmission: Optional[str] = None,
+    body_type: Optional[str] = None,
+    part_condition: Optional[str] = None,
+    part_category: Optional[str] = None,
+    shipping: Optional[bool] = None,
+    parts_separately: Optional[bool] = None,
+    documents: Optional[str] = None,
+    min_stage: Optional[int] = None,
+    lat: Optional[float] = None,
+    lng: Optional[float] = None,
+    radius: int = 25,
+    sort: str = "newest",
+    ids: Optional[str] = None,
     status: str = "active",
     page: int = 1,
     limit: int = 10,
@@ -224,10 +352,14 @@ async def list_listings(
         f["$or"] = [{"is_demo": {"$ne": True}}, {"user_id": user["id"]}]
     else:
         f["is_demo"] = {"$ne": True}
+    if ids:
+        f["id"] = {"$in": [i for i in ids.split(",") if i][:100]}
     if type:
-        # Allow comma-separated multi-select e.g. ?type=car,parts
         types = [t.strip() for t in type.split(",") if t.strip()]
-        f["type"] = {"$in": types} if len(types) > 1 else types[0]
+        expanded = sorted({x for t in types for x in TYPE_ALIASES.get(t, [t])})
+        f["type"] = {"$in": expanded}
+    if not international and country and not category and not (type and set(type.split(",")) & {"rental", "swap", "service"}):
+        f["country"] = country.upper()
     if category:
         # `rental` shorthand → matches both rental_car + rental_garage
         if category == "rental":
@@ -237,25 +369,38 @@ async def list_listings(
         else:
             cats = [c.strip() for c in category.split(",") if c.strip()]
             f["category"] = {"$in": cats} if len(cats) > 1 else cats[0]
+    import re as _re
     if make:
-        f["make"] = {"$regex": f"^{make}$", "$options": "i"}
+        f["make"] = {"$regex": f"^{_re.escape(make[:40])}$", "$options": "i"}
     if model:
-        f["model"] = {"$regex": model, "$options": "i"}
-    if location:
-        f["location"] = {"$regex": location, "$options": "i"}
-    if condition:
-        f["condition"] = condition
-    if steering:
-        f["steering"] = steering
-    if parts_category:
-        f["parts_category"] = parts_category
-    if parts_subcategory:
-        f["parts_subcategory"] = parts_subcategory
+        f["model"] = {"$regex": _re.escape(model[:40]), "$options": "i"}
+    if location and lat is None:
+        f["location"] = {"$regex": _re.escape(location[:60]), "$options": "i"}
+    if lat is not None and lng is not None:
+        if radius not in (5, 10, 25, 50, 100):
+            raise HTTPException(status_code=422, detail="radius must be one of 5, 10, 25, 50, 100")
+        f["geo"] = {"$geoWithin": {"$centerSphere": [[lng, lat], radius / 6378.1]}}
+    for key, val in (("condition", condition), ("steering", steering), ("parts_category", parts_category),
+                     ("parts_subcategory", parts_subcategory), ("fuel", fuel), ("transmission", transmission),
+                     ("body_type", body_type), ("documents", documents), ("part.part_condition", part_condition),
+                     ("part.part_category", part_category)):
+        if val:
+            f[key] = val
+    if shipping is not None:
+        f["part.shipping"] = shipping
+    if parts_separately is not None:
+        f["parts_separately"] = parts_separately
+    if min_stage is not None:
+        f["stage"] = {"$gte": min_stage}
+    if year_from is not None or year_to is not None:
+        f["year"] = {k: v for k, v in (("$gte", year_from), ("$lte", year_to)) if v is not None}
     if q:
-        f["$or"] = [
-            {"title": {"$regex": q, "$options": "i"}},
-            {"description": {"$regex": q, "$options": "i"}},
-        ]
+        rq = _re.escape(q[:60])
+        f["$and"] = f.get("$and", []) + [{"$or": [
+            {"title": {"$regex": rq, "$options": "i"}}, {"description": {"$regex": rq, "$options": "i"}},
+            {"make": {"$regex": rq, "$options": "i"}}, {"model": {"$regex": rq, "$options": "i"}},
+            {"part.part_oem": {"$regex": rq, "$options": "i"}},
+        ]}]
     if min_price is not None:
         f.setdefault("price", {})["$gte"] = min_price
     if max_price is not None:
@@ -279,7 +424,7 @@ async def list_listings(
         "type": 1, "category": 1, "status": 1, "condition": 1,
         "rental": 1,
         "photos": {"$slice": 1},  # only first photo for card thumbnail
-        "location": 1, "city": 1,
+        "location": 1, "city": 1, "country": 1, "currency": 1, "part": 1, "engine": 1, "stage": 1,
         "created_at": 1, "featured": 1,
         "user_id": 1, "is_demo": 1,
     }
@@ -288,7 +433,7 @@ async def list_listings(
     # make this path almost never hot, but the flag is a safety net.
     items = await (
         db.listings.find(f, projection)
-        .sort([("featured", -1), ("created_at", -1)])
+        .sort(SORTS.get(sort, SORTS["newest"]))
         .allow_disk_use(True)
         .skip(skip)
         .limit(limit)
@@ -385,7 +530,7 @@ async def create_listing(payload: ListingIn, user=Depends(get_current_user)):
     if not is_admin_user(user) and _maxp > 0 and len(payload.photos or []) > _maxp:
         limit_error("photo_limit_reached", _maxp, len(payload.photos or []))
     db = get_db()
-    valid_types = {"car", "parts", "swap", "full_parts", "project", "rental", "service"}
+    valid_types = {"car", "parts", "swap", "full_parts", "project", "rental", "service"} | set(LISTING_TYPES)
     if payload.type not in valid_types:
         raise HTTPException(status_code=400, detail=f"Invalid type. Allowed: {sorted(valid_types)}")
     if payload.category and payload.category not in ALL_CATEGORIES:
@@ -443,6 +588,7 @@ async def create_listing(payload: ListingIn, user=Depends(get_current_user)):
         raise HTTPException(status_code=400, detail=f"Max active listings reached ({max_l})")
 
     doc = payload.model_dump()
+    doc.update(await normalize_listing(doc, user))
     # Iter 50 (Phase C): sanitize free-text HTML on write. Strips <script>,
     # inline event handlers, javascript: URLs, etc. before persistence.
     for k in ("title", "description", "location"):
@@ -476,7 +622,7 @@ async def create_listing(payload: ListingIn, user=Depends(get_current_user)):
     await log_activity(user["id"], "listing.create", "listing", doc["id"], doc.get("title"))
 
     # Iter 54b — fire part alerts asynchronously on part-listings
-    if payload.type == "parts":
+    if doc.get("type") == "part":
         try:
             asyncio.create_task(_notify_part_alerts(doc))
         except Exception:
@@ -491,6 +637,8 @@ async def update_listing(listing_id: str, payload: ListingIn, user=Depends(get_c
     if not l:
         raise HTTPException(status_code=404, detail="Listing not found")
     update = payload.model_dump(exclude_unset=True)
+    update.update(await normalize_listing({**l, **update}, user))
+    update.pop("_id", None)
     if "promo_consent" in update:
         now = datetime.now(timezone.utc).isoformat()
         new, old = bool(update["promo_consent"]), bool(l.get("promo_consent"))

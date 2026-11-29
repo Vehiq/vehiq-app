@@ -2,6 +2,7 @@ import { consumeNext } from "@/lib/nextPath";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useUnits } from "@/lib/units";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import Logo from "@/components/Logo";
 import Confetti from "@/components/Confetti";
@@ -14,6 +15,7 @@ const POPULAR_MAKES = ["Audi", "BMW", "Mercedes-Benz", "Porsche", "Volkswagen", 
 
 export default function Onboarding() {
   const { t } = useTranslation();
+  const U = useUnits();
   const navigate = useNavigate();
   const { updateProfile } = useAuth();
 
@@ -69,10 +71,10 @@ export default function Onboarding() {
         year: form.year ? parseInt(form.year) : null,
         photos: form.photos,
         cover_photo_index: 0,
-        mileage_current: form.mileage_current ? parseInt(form.mileage_current) : 0,
+        mileage_current: form.mileage_current ? U.toKm(parseInt(form.mileage_current)) : 0,
         purchase_date: form.purchase_date || null,
         status: "active",
-        fuel: "petrol",
+        fuel: "petrol_95",
       };
       const { data } = await api.post("/vehicles", payload);
       setSavedVehicle(data);
@@ -213,7 +215,7 @@ function WizardCard({ stage, setStage, form, setForm, handlePhoto, submitVehicle
           <p className="text-sm text-vehiq-muted">{t("onboarding.step3.desc")}</p>
           <div className="space-y-4">
             <div>
-              <label className="vehiq-overline mb-2 block">{t("vehicle.mileage")}</label>
+              <label className="vehiq-overline mb-2 block">{t("vehicle.mileage")} ({U.unit})</label>
               <input data-testid="onboarding-mileage" type="number" inputMode="numeric" min="0" value={form.mileage_current} onChange={(e) => setForm({ ...form, mileage_current: e.target.value })} className="vehiq-input text-lg py-3" />
             </div>
             <div>

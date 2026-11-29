@@ -8,6 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { trackEvent } from "@/hooks/usePageTracking";
 import BusinessProfileForm from "@/components/BusinessProfileForm";
 import { SERVICE_TYPE_KEYS, serviceTypeLabel } from "@/lib/labels";
+import { useUnits } from "@/lib/units";
 
 const TABS = ["overview", "profile", "cars", "entries"];
 
@@ -179,6 +180,7 @@ function Cars({ acc, reload, entryFor, setEntryFor, verified }) {
 
 function Entries() {
   const { t, i18n } = useTranslation();
+  const U = useUnits();
   const [items, setItems] = useState(null);
   useEffect(() => { api.get("/business/me/entries").then((r) => setItems(r.data.items)).catch(() => setItems([])); }, []);
   if (!items) return null;
@@ -190,7 +192,7 @@ function Entries() {
           <span className="text-vehiq-muted">{(e.date || "").slice(0, 10)}</span>
           <span className="font-medium">{[e.vehicle?.make, e.vehicle?.model, e.vehicle?.year].filter(Boolean).join(" ")}</span>
           <span>{serviceTypeLabel(e.service_type || e.type, i18n.language)}</span>
-          {e.mileage != null && <span className="text-vehiq-muted">{Number(e.mileage).toLocaleString("pl-PL")} km</span>}
+          {e.mileage != null && <span className="text-vehiq-muted">{U.dist(e.mileage)}</span>}
         </li>))}
     </ul>
   );

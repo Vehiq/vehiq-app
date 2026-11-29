@@ -8,6 +8,10 @@ import api, { apiErrorMessage } from "@/lib/api";
 import { toast } from "sonner";
 import { ArrowLeft, Plus, X } from "lucide-react";
 import BulkPhotoUploader from "@/components/BulkPhotoUploader";
+import ListingTypeFields from "@/components/listing/ListingTypeFields";
+import { MoneyInput } from "@/components/MoneyInput";
+import { useUnits } from "@/lib/units";
+import { COUNTRIES, userCountry } from "@/lib/catalog";
 import ListingFormRentalCar from "@/components/listing/ListingFormRentalCar";
 import ListingFormRentalGarage from "@/components/listing/ListingFormRentalGarage";
 import ListingFormPart from "@/components/listing/ListingFormPart";
@@ -18,6 +22,7 @@ import {
 } from "@/constants/marketplace";
 
 const MAKES = Object.keys(POPULAR_MODELS);
+const FORM_TYPES = { car: "vehicle", parts: "part", full_parts: "for_parts", project: "project" };
 
 export default function CreateListing() {
   const { t } = useTranslation();
@@ -36,7 +41,9 @@ export default function CreateListing() {
   const isEdit = !!editId;
   const [vehicles, setVehicles] = useState([]);
   const [garagePhotos, setGaragePhotos] = useState([]); // Bug 22: photos of selected vehicle
+  const U = useUnits();
   const [form, setForm] = useState({
+    country: userCountry(U.lang), currency: U.currency,
     type: "car", category: "", title: "", description: "", price: "", location: "",
     photos: [], vehicle_id: "", make: "", model: "", year: "",
     condition: "", mileage: "", steering: "left", promo_consent: false,
@@ -75,8 +82,12 @@ export default function CreateListing() {
       .then(({ data }) => {
         setForm((f) => ({
           ...f,
-          type: data.type || "car",
+          type: ({ vehicle: "car", part: "parts", for_parts: "full_parts" })[data.type] || data.type || "car",
           category: data.category || "",
+          country: data.country || f.country, currency: data.currency || f.currency,
+          fuel: data.fuel || "", transmission: data.transmission || "", body_type: data.body_type || "", power_hp: data.power_hp || "",
+          engine: data.engine || "", working: data.working || [], parts_separately: !!data.parts_separately,
+          stage: data.stage ?? 50, done_text: data.done_text || "", todo_text: data.todo_text || "", documents: data.documents || "",
           title: data.title || "",
           description: data.description || "",
           price: data.price ?? "",
@@ -87,14 +98,14 @@ export default function CreateListing() {
           model: data.model || "",
           year: data.year || "",
           condition: data.condition || "",
-          mileage: data.mileage ?? "",
+          mileage: data.mileage != null ? U.fromKm(data.mileage) : "",
           steering: data.steering || "left",
           parts_category: data.parts_category || "",
           parts_subcategory: data.parts_subcategory || "",
           desired_swaps: data.desired_swaps || [],
           rental: data.rental || f.rental,
           service: data.service || f.service,
-          part: data.part || f.part,
+          part: data.part ? { ...data.part, category14: data.part.part_category } : f.part,
           promo_consent: !!data.promo_consent,
         }));
       })
@@ -110,6 +121,9 @@ export default function CreateListing() {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setForm((f) => ({ ...f, type: "rental", category: cat }));
     }
+    const tp = searchParams.get("type");
+    const legacy = ({ vehicle: "car", part: "parts", for_parts: "full_parts" })[tp] || tp;
+    if (["car", "parts", "full_parts", "project", "swap"].includes(legacy)) setForm((f) => ({ ...f, type: legacy }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -130,7 +144,7 @@ export default function CreateListing() {
               make: v.make || "",
               model: v.model || "",
               year: v.year || "",
-              mileage: v.mileage_current || "",
+              mileage: v.mileage_current ? U.fromKm(v.mileage_current) : "",
               photos: capPhotos(full), // Paczka 8: max photo limit (7) from the garage
             }));
             applyDraft(v.id);
@@ -177,7 +191,7 @@ export default function CreateListing() {
       make: v.make || "",
       model: v.model || "",
       year: v.year || "",
-      mileage: v.mileage_current || "",
+      mileage: v.mileage_current ? U.fromKm(v.mileage_current) : "",
       photos: seed,
     }));
     applyDraft(vid);
@@ -220,9 +234,15 @@ export default function CreateListing() {
         photos: Array.isArray(form.photos) ? form.photos.filter(Boolean) : [],
         desired_swaps: Array.isArray(form.desired_swaps) ? form.desired_swaps : [],
         price: parseFloat(form.price) || 0,
-        mileage: form.mileage ? parseInt(form.mileage) : null,
+        mileage: form.mileage ? U.toKm(parseInt(form.mileage)) : null,
         year: form.year ? parseInt(form.year) : null,
         promo_consent: !!form.promo_consent,
+        country: form.country, currency: form.currency,
+        fuel: form.fuel || null, transmission: form.transmission || null, body_type: form.body_type || null,
+        power_hp: form.power_hp ? parseInt(form.power_hp) : null, engine: s(form.engine) || null,
+        working: form.type === "full_parts" ? (form.working || []) : null, parts_separately: form.type === "full_parts" ? !!form.parts_separately : null,
+        stage: form.type === "project" ? Number(form.stage ?? 50) : null, done_text: s(form.done_text) || null, todo_text: s(form.todo_text) || null,
+        documents: form.type === "project" ? (form.documents || null) : null,
       };
       // Drop fields not relevant for current type — but ALWAYS send valid types
       if (payload.type !== "parts") { payload.parts_category = null; payload.parts_subcategory = null; }
@@ -307,7 +327,8 @@ export default function CreateListing() {
       if (form.type === "parts") {
         const pr = form.part || {};
         payload.part = {
-          part_category: form.parts_category || null,
+          part_category: pr.category14 || null,
+          fits: (pr.fits || []).filter((x) => x.make && (x.model || x.other_model)).map((x) => ({ ...x, model: x.other_model ? "other" : x.model, year_from: x.year_from ? parseInt(x.year_from) : null, year_to: x.year_to ? parseInt(x.year_to) : null })),
           part_subcategory: form.parts_subcategory || null,
           part_condition: pr.part_condition || null,
           part_make: s(pr.part_make) || null,
@@ -321,6 +342,7 @@ export default function CreateListing() {
       } else {
         payload.part = null;
       }
+      if (form.type === "parts" && (!payload.part.part_category || !payload.part.fits.length)) { toast.error(t("mp.partRequired")); return; }
       // Title is required by backend — block empty submission early
       if (!payload.title.trim()) { toast.error(t("marketplace.titleRequired")); return; }
       if (isEdit) {
@@ -423,7 +445,7 @@ export default function CreateListing() {
                     </div>
                     <div className="text-[11px] text-vehiq-muted">
                       {v.year || ""}{v.year && v.mileage_current ? " · " : ""}
-                      {v.mileage_current != null ? `${Number(v.mileage_current).toLocaleString("pl-PL")} km` : ""}
+                      {v.mileage_current != null ? U.dist(v.mileage_current) : ""}
                     </div>
                   </div>
                 </button>
@@ -454,11 +476,12 @@ export default function CreateListing() {
             else newCategory = "";
             setForm({...form, type: newType, category: newCategory});
           }} className="vehiq-input" data-testid="listing-type">
-            {LISTING_TYPES.map((tp) => (
-              <option key={tp.id} value={tp.id}>{t(tp.labelKey)}</option>
+            {LISTING_TYPES.filter((tp) => FORM_TYPES[tp.id] || tp.id === form.type).map((tp) => (
+              <option key={tp.id} value={tp.id}>{FORM_TYPES[tp.id] ? t(`mp.types.${FORM_TYPES[tp.id]}`) : t(tp.labelKey)}</option>
             ))}
           </select>
         </div>
+        <ListingTypeFields form={form} setForm={setForm} />
 
         {form.type === "rental" && (
           <div data-testid="listing-rental-category">
@@ -531,7 +554,7 @@ export default function CreateListing() {
                 <input type="number" inputMode="numeric" min="1900" max="2030" value={form.year} onChange={(e) => setForm({...form, year: e.target.value})} className="vehiq-input" data-testid="listing-year" />
               </div>
               <div>
-                <label className="vehiq-overline mb-2 block">{t("vehicle.mileage")}</label>
+                <label className="vehiq-overline mb-2 block">{t("vehicle.mileage")} ({U.unit})</label>
                 <input type="number" inputMode="numeric" min="0" value={form.mileage} onChange={(e) => setForm({...form, mileage: e.target.value})} className="vehiq-input" data-testid="listing-mileage" />
               </div>
               <div>
@@ -633,12 +656,18 @@ export default function CreateListing() {
           {!(form.category === "rental_car" || form.category === "rental_garage" || isServiceType) && (
             <div>
               <label className="vehiq-overline mb-2 block">{t("marketplace.price")}</label>
-              <input required type="number" inputMode="decimal" step="0.01" value={form.price} onChange={(e) => setForm({...form, price: e.target.value})} className="vehiq-input" data-testid="listing-price" />
+              <MoneyInput amount={form.price} currency={form.currency} onAmount={(v) => setForm((f) => ({ ...f, price: v }))} onCurrency={(c) => setForm((f) => ({ ...f, currency: c }))} testId="listing-price" />
             </div>
           )}
           <div>
             <label className="vehiq-overline mb-2 block">{t("marketplace.filterLocation")}</label>
             <input value={form.location} onChange={(e) => setForm({...form, location: e.target.value})} className="vehiq-input" data-testid="listing-location" />
+          </div>
+          <div>
+            <label className="vehiq-overline mb-2 block">{t("mp.country")}</label>
+            <select value={form.country} onChange={(e) => setForm({ ...form, country: e.target.value })} className="vehiq-input" data-testid="listing-country">
+              {COUNTRIES.map((c) => <option key={c} value={c}>{t(`mp.countries.${c}`)}</option>)}
+            </select>
           </div>
         </div>
 

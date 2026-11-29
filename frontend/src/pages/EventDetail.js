@@ -7,10 +7,12 @@ import { toast } from "sonner";
 import { MapPin, Calendar, Users, Trash2, ArrowLeft, Check, X, MessageCircle, Edit3 } from "lucide-react";
 import PhotoUploader from "@/components/PhotoUploader";
 import MapView from "@/components/MapView";
+import { useUnits } from "@/lib/units";
 
 export default function EventDetail() {
   const { slug } = useParams();
   const { t } = useTranslation();
+  const U = useUnits();
   const { user } = useAuth();
   const navigate = useNavigate();
   const [e, setE] = useState(null);
@@ -82,7 +84,7 @@ export default function EventDetail() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-vehiq-border text-sm">
           <div className="inline-flex items-center gap-2"><MapPin size={14} className="text-vehiq-gold"/> {e.location?.city || "—"}</div>
           <div className="inline-flex items-center gap-2"><Users size={14} className="text-vehiq-gold"/> {e.participant_count || 0}{e.max_participants ? `/${e.max_participants}` : ""} {t("events.participants")}</div>
-          <div className="text-vehiq-gold font-semibold">{(e.price || 0) === 0 ? t("events.freeEntry") : `${e.price} PLN`}</div>
+          <div className="text-vehiq-gold font-semibold">{(e.price || 0) === 0 ? t("events.freeEntry") : U.money(e.price, e.currency)}</div>
         </div>
 
         {user && (

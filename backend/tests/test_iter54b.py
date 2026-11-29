@@ -290,7 +290,7 @@ class TestMarketplacePartsAndService:
         r = requests.post(f"{API}/marketplace/listings", json=payload, headers=h, timeout=15)
         assert r.status_code in (200, 201), r.text
         d = r.json()
-        assert d.get("type") == "parts"
+        assert d.get("type") == "part"  # Paczka 14: canonical type
         assert d.get("part", {}).get("part_condition") == "used"
         assert d.get("part", {}).get("part_oem") == "12417797510"
 

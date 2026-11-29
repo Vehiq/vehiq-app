@@ -3,15 +3,15 @@ import PublicStatus, { errorKind, PUBLIC_TIMEOUT } from "@/components/PublicStat
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import api from "@/lib/api";
-import { fuelLabel, serviceTypeLabel, editedLabel } from "@/lib/labels";
-import { WorkshopStamp } from "@/components/WorkshopStamp";
+import { fuelLabel } from "@/lib/labels";
 import { toast } from "sonner";
 import { Car as CarIcon, ArrowLeft, Share2, Check, Calendar, Gauge, Fuel, Palette, Wrench, Eye } from "lucide-react";
 import SocialShare from "@/components/SocialShare";
 import VehicleQr from "@/components/VehicleQr";
 import { photoUrl, photoThumb } from "@/lib/photos";
 import { useAuth } from "@/contexts/AuthContext";
-import { fmtDistance, fmtPrice, getUnits } from "@/lib/units";
+import { fmtDistance, fmtMoney, getUnits } from "@/lib/units";
+import { Timeline } from "@/components/Timeline";
 import Logo from "@/components/Logo";
 
 function getOrCreateSessionId() {
@@ -26,7 +26,7 @@ function getOrCreateSessionId() {
 export default function PublicVehicle() {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
-  const units = getUnits(user);
+  const units = getUnits(user, i18n.language?.startsWith("en") ? "en" : "pl");
   const { slug, token } = useParams();
   // Iter 51: same component serves 3 modes:
   //   1. /vehicles/{slug}       → full public profile
@@ -133,7 +133,8 @@ export default function PublicVehicle() {
 
   const photos = v.photos || [];
   const cover = photoUrl(photos[activePhoto]) || v.cover_photo;
-  const fmt = (n) => (typeof n === "number" ? n.toLocaleString(lang === "en" ? "en-US" : "pl-PL") : n);
+  const fmt = (n) => (typeof n === "number" ? n.toLocaleString(lang === "en" ? "en-GB" : "pl-PL") : n);
+  const ownerUnits = v.owner_units ? { ...units, distance: v.owner_units.distance } : units;
   // Short shareable URL — falls back to current page if id missing.
   const shortId = v.id ? v.id.slice(0, 8) : null;
   const shareUrl = shortId
@@ -227,7 +228,7 @@ export default function PublicVehicle() {
 
             <ul className="grid grid-cols-2 gap-3 mt-6">
               <Spec Icon={Calendar} label={t("vehicle.year")} value={v.year || "—"} />
-              <Spec Icon={Gauge} label={t("vehicle.mileage")} value={v.mileage_current != null ? fmtDistance(v.mileage_current, units) : "—"} />
+              <Spec Icon={Gauge} label={t("vehicle.mileage")} value={v.mileage_current != null ? fmtDistance(v.mileage_current, ownerUnits, lang) : "—"} />
               <Spec Icon={Fuel} label={t("vehicle.fuel")} value={v.fuel ? fuelLabel(v.fuel, lang) : "—"} />
               <Spec Icon={Palette} label={t("vehicle.color")} value={v.color || "—"} />
             </ul>
@@ -238,7 +239,7 @@ export default function PublicVehicle() {
                   <div className="vehiq-overline">{t("share.forSale")}</div>
                   <div className="text-vehiq-text font-medium">{v.active_listing.title}</div>
                 </div>
-                <div className="vehiq-display text-2xl text-vehiq-gold">{fmtPrice(v.active_listing.price, units)}</div>
+                <div className="vehiq-display text-2xl text-vehiq-gold">{fmtMoney(v.active_listing.price, v.active_listing.currency, lang)}</div>
               </Link>
             )}
 
@@ -249,9 +250,9 @@ export default function PublicVehicle() {
                 data-testid="service-history-see-full"
               >
                 <div>
-                  <div className="vehiq-overline">{lang === "pl" ? "Pełny profil" : "Full profile"}</div>
+                  <div className="vehiq-overline">{t("ui.fullProfile")}</div>
                   <div className="text-vehiq-text font-medium text-sm">
-                    {lang === "pl" ? "Sprawdź to auto na Sharago →" : "See this vehicle on Sharago →"}
+                    {t("ui.seeOnSharago")}
                   </div>
                 </div>
                 <CarIcon size={20} className="text-vehiq-gold" />
@@ -286,39 +287,24 @@ export default function PublicVehicle() {
           </div>
         </section>
 
-        {/* Service history (always shown in service-history share mode) */}
-        {(isServiceHistory || (Array.isArray(v.service_entries) && v.service_entries.length > 0)) && (
-          <section className="vehiq-card p-5">
-            <div className="flex items-center gap-2 mb-3">
+        {(isServiceHistory || Array.isArray(v.service_entries)) && (
+          <section className="vehiq-card p-5" data-testid="public-timeline">
+            <div className="flex items-center gap-2 mb-3 flex-wrap">
               <Wrench size={16} className="text-vehiq-gold" />
-              <div className="vehiq-overline">{t("service.title")}</div>
+              <div className="vehiq-overline">{t("timeline.title")}</div>
               {!v.is_owner && !isServiceHistory && <span className="text-[10px] text-vehiq-muted ml-auto">{t("share.servicePublicNote")}</span>}
-              {isServiceHistory && <span className="text-[10px] text-vehiq-muted ml-auto">{lang === "pl" ? "Widok bez danych finansowych" : "Non-financial view"}</span>}
+              {isServiceHistory && <span className="text-[10px] text-vehiq-muted ml-auto">{t("ui.nonFinancialView")}</span>}
             </div>
-            {(!v.service_entries || v.service_entries.length === 0) ? (
-              <div className="text-sm text-vehiq-muted py-4 text-center" data-testid="service-history-empty">
-                {lang === "pl" ? "Brak wpisów serwisowych." : "No service entries."}
-              </div>
-            ) : (
-              <ul className="divide-y divide-vehiq-border">
-                {v.service_entries.slice(0, 50).map((s, i) => (
-                  <li key={i} className="py-2 flex items-center gap-3 text-sm" data-testid={`public-service-${i}`}>
-                    <span className="text-vehiq-muted text-xs min-w-[90px]">{s.date}</span>
-                    <span className="flex-1 min-w-0">
-                      <span className="text-vehiq-text block truncate">{serviceTypeLabel(s.service_type || s.type, lang)}</span>
-                      {s.business_name && s.business_id && s.business_verified !== false && <WorkshopStamp name={s.business_name} slug={s.business_slug} />}
-                      {s.edited_at && <span className="block text-[10px] text-vehiq-muted" data-testid={`public-service-edited-${i}`}>{editedLabel(s.edited_at, lang)}</span>}
-                    </span>
-                    {v.is_owner && s.cost ? <span className="text-vehiq-gold text-xs">{fmtPrice(s.cost, units)}</span> : null}
-                  </li>
-                ))}
-              </ul>
-            )}
+            <Timeline
+              events={(v.service_entries || []).map((s, i) => ({ id: s.id || `s${i}`, type: s.service_type || s.type, date: s.date, mileage: s.mileage, notes: s.notes,
+                attachments: (s.attachments || []).filter((u) => typeof u === "string" && u.startsWith("http")), edited_at: s.edited_at,
+                business_name: s.business_name, business_slug: s.business_slug, business_verified: !!(s.business_id && s.business_verified !== false) }))}
+              milestones={v.milestones} units={ownerUnits} showCosts={false} emptyText={t("timeline.empty")} />
           </section>
         )}
 
         <footer className="text-center pt-6 pb-4 text-xs text-vehiq-muted">
-          <Link to="/" className="hover:text-vehiq-gold">{lang === "en" ? "Powered by Sharago — your virtual garage" : "Wspierane przez Sharago — Twój wirtualny garaż"}</Link>
+          <Link to="/" className="hover:text-vehiq-gold">{t("ui.poweredBy")}</Link>
         </footer>
       </main>
     </div>

@@ -1,3 +1,4 @@
+import { moneyNow } from "@/lib/units";
 import i18n from "@/i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -139,7 +140,7 @@ export default function RentalsMap({ listings = [], selectedId = null, onSelect,
                 )}
                 <div style={{ fontWeight: 600, marginBottom: 4, fontSize: 13 }}>{p.title}</div>
                 <div style={{ fontSize: 13, color: "#2B7FE8", fontWeight: 600 }}>
-                  {p.rental?.price_per_day ?? p.price} PLN
+                  {moneyNow(p.rental?.price_per_day ?? p.price, p.rental?.currency || p.currency)}
                   <span style={{ fontSize: 11, color: "#888", fontWeight: 400 }}> / {i18n.t("map.perDay")}</span>
                 </div>
                 <Link

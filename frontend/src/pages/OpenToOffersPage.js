@@ -8,6 +8,7 @@ import { resolveCover } from "@/lib/photos";
 import LazyImage from "@/components/LazyImage";
 import EmptyState from "@/components/EmptyState";
 import { SkeletonList } from "@/components/Skeleton";
+import { useUnits } from "@/lib/units";
 
 /**
  * "Chętnie odkupię" — public list of vehicles whose owners have flipped the
@@ -16,6 +17,7 @@ import { SkeletonList } from "@/components/Skeleton";
  */
 export default function OpenToOffersPage() {
   const { t } = useTranslation();
+  const U = useUnits();
   const [items, setItems] = useState(null);
 
   useEffect(() => {
@@ -79,7 +81,7 @@ export default function OpenToOffersPage() {
                 <div className="text-xs text-vehiq-muted mt-1 flex flex-wrap gap-3">
                   {v.year && <span>{v.year}</span>}
                   {v.mileage_current != null && (
-                    <span>{Number(v.mileage_current).toLocaleString("pl-PL")} km</span>
+                    <span>{U.dist(v.mileage_current)}</span>
                   )}
                   {v.engine && <span>{v.engine}</span>}
                 </div>

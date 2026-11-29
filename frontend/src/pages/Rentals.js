@@ -9,7 +9,7 @@ import LazyImage from "@/components/LazyImage";
 import { SkeletonListingGrid } from "@/components/Skeleton";
 import { photoThumb, resolveCover } from "@/lib/photos";
 import { useAuth } from "@/contexts/AuthContext";
-import { fmtPrice, getUnits } from "@/lib/units";
+import { moneyNow } from "@/lib/units";
 import RentalsMap from "@/components/RentalsMap";
 import useDocumentHead from "@/lib/useDocumentHead";
 
@@ -87,7 +87,6 @@ export default function Rentals() {
     jsonLd: RENTALS_JSON_LD,
   });
   const { user } = useAuth();
-  const units = getUnits(user);
   const [params, setParams] = useSearchParams();
   const [tab, setTab] = useState(params.get("cat") || "rental_car");
   const [data, setData] = useState(null);
@@ -250,7 +249,6 @@ export default function Rentals() {
                   <RentalCard
                     key={l.id}
                     listing={l}
-                    units={units}
                     lang={lang}
                     eager={idx < 4}
                     selected={selectedId === l.id}
@@ -298,7 +296,7 @@ export default function Rentals() {
   );
 }
 
-function RentalCard({ listing, units, lang, eager, selected, onSelect }) {
+function RentalCard({ listing, lang, eager, selected, onSelect }) {
   const r = listing.rental || {};
   const priceDay = r.price_per_day ?? listing.price;
   const isBusiness = r.owner_type === "business";
@@ -346,7 +344,7 @@ function RentalCard({ listing, units, lang, eager, selected, onSelect }) {
           </span>
         </div>
         <div className="text-vehiq-gold font-medium text-sm sm:text-base">
-          {priceDay ? fmtPrice(priceDay, units) : "—"}
+          {priceDay ? moneyNow(priceDay, r.currency || listing.currency) : "—"}
           <span className="text-[11px] text-vehiq-muted ml-1">/ {lang === "en" ? "day" : "dzień"}</span>
         </div>
         {(listing.make || listing.model) && (

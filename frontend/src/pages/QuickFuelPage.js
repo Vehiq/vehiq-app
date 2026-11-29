@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useUnits } from "@/lib/units";
+import { CurrencySelect } from "@/components/MoneyInput";
 import api, { apiErrorMessage } from "@/lib/api";
 import { toast } from "sonner";
 import { Fuel, ArrowLeft, CheckCircle2 } from "lucide-react";
@@ -20,8 +22,8 @@ import { Fuel, ArrowLeft, CheckCircle2 } from "lucide-react";
 export default function QuickFuelPage() {
   const { shortId } = useParams();
   const navigate = useNavigate();
-  const { i18n } = useTranslation();
-  const lang = i18n.language?.startsWith("en") ? "en" : "pl";
+  const { t } = useTranslation();
+  const U = useUnits();
 
   const [loading, setLoading] = useState(true);
   const [ctx, setCtx] = useState(null); // { vehicle, last_log }
@@ -35,6 +37,7 @@ export default function QuickFuelPage() {
     liters: "",
     price_per_liter: "",
     full_tank: true,
+    currency: U.currency,
   });
 
   useEffect(() => {
@@ -48,11 +51,12 @@ export default function QuickFuelPage() {
         setCtx(data);
         setForm((f) => ({
           ...f,
-          mileage: data.vehicle?.mileage_current || "",
+          mileage: data.vehicle?.mileage_current ? U.fromKm(data.vehicle.mileage_current) : "",
           price_per_liter: data.last_log?.price_per_liter ?? "",
+          currency: data.last_log?.currency || f.currency,
         }));
       })
-      .catch((err) => setError(apiErrorMessage(err, lang === "pl" ? "Pojazd nie znaleziony" : "Vehicle not found")))
+      .catch((err) => setError(apiErrorMessage(err, t("quickFuel.notFound"))))
       .finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shortId]);
@@ -70,13 +74,14 @@ export default function QuickFuelPage() {
         date: form.date,
         liters: Number(form.liters),
         price_per_liter: Number(form.price_per_liter),
-        mileage: form.mileage ? Number(form.mileage) : null,
+        mileage: form.mileage ? U.toKm(Number(form.mileage)) : null,
+        currency: form.currency,
         full_tank: !!form.full_tank,
       });
-      toast.success(lang === "pl" ? "Zapisano" : "Saved");
+      toast.success(t("quickFuel.savedShort"));
       setDone(true);
     } catch (err) {
-      toast.error(apiErrorMessage(err, lang === "pl" ? "Błąd" : "Error"));
+      toast.error(apiErrorMessage(err, t("common.error")));
     } finally { setBusy(false); }
   };
 
@@ -88,7 +93,7 @@ export default function QuickFuelPage() {
       <div className="max-w-md mx-auto p-6 space-y-4" data-testid="quickfuel-error">
         <div className="text-red-400 text-sm">{error}</div>
         <Link to="/garage" className="vehiq-btn-secondary inline-flex items-center gap-2">
-          <ArrowLeft size={14} /> {lang === "pl" ? "Do garażu" : "To garage"}
+          <ArrowLeft size={14} /> {t("quickFuel.toGarage")}
         </Link>
       </div>
     );
@@ -98,19 +103,19 @@ export default function QuickFuelPage() {
       <div className="max-w-md mx-auto p-6 space-y-4 text-center" data-testid="quickfuel-done">
         <CheckCircle2 size={48} className="text-emerald-400 mx-auto" />
         <h1 className="vehiq-display text-2xl text-vehiq-text">
-          {lang === "pl" ? "Zapisano tankowanie" : "Refuel saved"}
+          {t("quickFuel.saved")}
         </h1>
         <div className="text-sm text-vehiq-muted">
-          {ctx.vehicle.make} {ctx.vehicle.model} · {form.liters}L · {total} PLN
+          {ctx.vehicle.make} {ctx.vehicle.model} · {form.liters}L · {U.money(total, form.currency)}
         </div>
         <div className="flex gap-2 justify-center">
           <button
             type="button"
-            onClick={() => { setDone(false); setForm({ ...form, liters: "", mileage: ctx.vehicle.mileage_current || "" }); }}
+            onClick={() => { setDone(false); setForm({ ...form, liters: "", mileage: ctx.vehicle.mileage_current ? U.fromKm(ctx.vehicle.mileage_current) : "" }); }}
             className="vehiq-btn-secondary"
             data-testid="quickfuel-add-another"
           >
-            {lang === "pl" ? "Dodaj kolejne" : "Add another"}
+            {t("quickFuel.another")}
           </button>
           <button
             type="button"
@@ -118,7 +123,7 @@ export default function QuickFuelPage() {
             className="vehiq-btn-primary"
             data-testid="quickfuel-go-vehicle"
           >
-            {lang === "pl" ? "Otwórz pojazd" : "Open vehicle"}
+            {t("quickFuel.open")}
           </button>
         </div>
       </div>
@@ -133,7 +138,7 @@ export default function QuickFuelPage() {
         </div>
         <div>
           <h1 className="vehiq-display text-xl text-vehiq-text">
-            {lang === "pl" ? "Szybkie tankowanie" : "Quick refuel"}
+            {t("quickFuel.title")}
           </h1>
           <div className="text-xs text-vehiq-muted">
             {ctx.vehicle.make} {ctx.vehicle.model} {ctx.vehicle.year ? `· ${ctx.vehicle.year}` : ""}
@@ -143,7 +148,7 @@ export default function QuickFuelPage() {
 
       <form onSubmit={submit} className="rounded-lg border border-vehiq-border bg-vehiq-card p-4 space-y-3" data-testid="quickfuel-form">
         <div>
-          <label className="vehiq-overline mb-1 block">{lang === "pl" ? "Data" : "Date"}</label>
+          <label className="vehiq-overline mb-1 block">{t("quickFuel.date")}</label>
           <input
             type="date" required
             value={form.date}
@@ -153,7 +158,7 @@ export default function QuickFuelPage() {
           />
         </div>
         <div>
-          <label className="vehiq-overline mb-1 block">{lang === "pl" ? "Przebieg (km)" : "Mileage (km)"}</label>
+          <label className="vehiq-overline mb-1 block">{t("timeline.mileagePh", { unit: U.unit })}</label>
           <input
             type="number" min={0} inputMode="numeric"
             value={form.mileage}
@@ -164,7 +169,7 @@ export default function QuickFuelPage() {
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="vehiq-overline mb-1 block">{lang === "pl" ? "Litry" : "Liters"}</label>
+            <label className="vehiq-overline mb-1 block">{t("fuel.litres")}</label>
             <input
               type="number" step="0.01" min={0} inputMode="decimal" required autoFocus
               value={form.liters}
@@ -174,7 +179,7 @@ export default function QuickFuelPage() {
             />
           </div>
           <div>
-            <label className="vehiq-overline mb-1 block">{lang === "pl" ? "Cena/L (PLN)" : "Price/L (PLN)"}</label>
+            <label className="vehiq-overline mb-1 block">{t("fuel.pricePerLitre")}</label>
             <input
               type="number" step="0.01" min={0} inputMode="decimal" required
               value={form.price_per_liter}
@@ -182,6 +187,7 @@ export default function QuickFuelPage() {
               className="vehiq-input"
               data-testid="quickfuel-price"
             />
+            <CurrencySelect value={form.currency} onChange={(c) => setForm({ ...form, currency: c })} testId="quickfuel-currency" className="mt-2" />
           </div>
         </div>
         <label className="inline-flex items-center gap-2 text-xs text-vehiq-muted cursor-pointer">
@@ -192,11 +198,11 @@ export default function QuickFuelPage() {
             className="accent-vehiq-gold"
             data-testid="quickfuel-fulltank"
           />
-          {lang === "pl" ? "Pełny bak" : "Full tank"}
+          {t("quickFuel.fullTank")}
         </label>
         {total && (
           <div className="text-sm text-vehiq-gold text-right" data-testid="quickfuel-total">
-            {lang === "pl" ? "Koszt" : "Cost"}: {total} PLN
+            {t("fuel.cost")}: {U.money(total, form.currency)}
           </div>
         )}
         <button
@@ -205,12 +211,12 @@ export default function QuickFuelPage() {
           className="vehiq-btn-primary w-full py-3 text-sm font-medium"
           data-testid="quickfuel-submit"
         >
-          {busy ? "…" : (lang === "pl" ? "Zapisz tankowanie" : "Save refuel")}
+          {busy ? "…" : t("quickFuel.save")}
         </button>
       </form>
 
       <Link to={`/garage/${ctx.vehicle.id}`} className="text-xs text-vehiq-muted hover:text-vehiq-gold inline-flex items-center gap-1">
-        <ArrowLeft size={12} /> {lang === "pl" ? "Otwórz profil pojazdu" : "Open vehicle profile"}
+        <ArrowLeft size={12} /> {t("quickFuel.openProfile")}
       </Link>
     </div>
   );

@@ -21,6 +21,7 @@ import logging
 from db_helper import get_db
 from auth_utils import get_current_user
 from sanitizer import sanitize_plain
+from units import clean_currency, user_units, sum_by_currency, primary_currency
 
 router = APIRouter(prefix="/vehicles", tags=["timeline"])
 logger = logging.getLogger(__name__)
@@ -86,11 +87,14 @@ async def get_timeline(
                 "id": f"svc-{e['id']}",
                 "source": "service",
                 "type": _service_type_for_entry(e),
+                "title": e.get("title"),
                 "date": e.get("date"),
                 "mileage": e.get("mileage"),
                 "description": e.get("notes") or e.get("workshop") or "",
                 "workshop": e.get("workshop"),
                 "cost": e.get("cost"),
+                "currency": clean_currency(e.get("currency")),
+                "attachments": [a for a in (e.get("attachments") or []) if isinstance(a, str) and a.startswith("http")][:6],
                 "status": None,
                 "ref_id": e["id"],
                 "notes": e.get("notes"),
@@ -106,7 +110,7 @@ async def get_timeline(
     # future dates).
     if want in ("", "project"):
         proj = await db.project_items.find(
-            {"vehicle_id": vehicle_id, "status": "done"}, {"_id": 0}
+            {"vehicle_id": vehicle_id, "status": {"$in": ["done", "installed"]}, "history_entry_id": {"$exists": False}}, {"_id": 0}
         ).to_list(2000)
         for p in proj:
             events.append({
@@ -117,94 +121,89 @@ async def get_timeline(
                 "mileage": None,
                 "description": f"{p.get('title','')} — {p.get('description') or ''}".strip(" —"),
                 "cost": p.get("actual_cost") or p.get("budget"),
+                "currency": clean_currency(p.get("currency")),
                 "status": p.get("status"),
                 "ref_id": p["id"],
             })
 
     # Sort desc by date (strings compare lexicographically for ISO dates).
     events.sort(key=lambda e: (e.get("date") or ""), reverse=True)
-    return {"events": events[:max(1, min(limit, 2000))], "total": len(events)}
+    from routers.vehicles import vehicle_milestones
+    return {"events": events[:max(1, min(limit, 2000))], "total": len(events),
+            "milestones": vehicle_milestones(veh, include_price=True)}
 
 
 # ---------------- Project Mode ----------------
 
+TASK_STATUSES = ("todo", "done", "to_buy", "bought", "installed")
+
+
 class ProjectItemIn(BaseModel):
-    type: Literal["modification", "part", "note"] = "modification"
+    type: Literal["modification", "repair", "part"] = "modification"
     title: str = Field(min_length=1, max_length=200)
     description: Optional[str] = Field(default=None, max_length=2000)
-    budget: Optional[float] = None
-    actual_cost: Optional[float] = None
-    status: Literal["planned", "ordered", "in_progress", "done", "cancelled"] = "planned"
-    planned_date: Optional[str] = None
-    completed_date: Optional[str] = None
-    priority: Literal["low", "medium", "high"] = "medium"
-    tags: Optional[List[str]] = Field(default_factory=list)
+    status: Optional[Literal["todo", "done", "to_buy", "bought", "installed"]] = None
 
 
 class ProjectItemPatch(BaseModel):
-    title: Optional[str] = None
-    description: Optional[str] = None
-    budget: Optional[float] = None
-    actual_cost: Optional[float] = None
-    status: Optional[Literal["planned", "ordered", "in_progress", "done", "cancelled"]] = None
-    planned_date: Optional[str] = None
-    completed_date: Optional[str] = None
-    priority: Optional[Literal["low", "medium", "high"]] = None
-    tags: Optional[List[str]] = None
+    title: Optional[str] = Field(default=None, min_length=1, max_length=200)
+    type: Optional[Literal["modification", "repair", "part"]] = None
+    status: Optional[Literal["todo", "done", "to_buy", "bought", "installed"]] = None
+    history_entry_id: Optional[str] = None
+
+
+def task_is_done(it: dict) -> bool:
+    return it.get("status") in ("done", "installed")
+
+
+def _valid_status(kind: str, status: Optional[str]) -> str:
+    if kind == "part":
+        return status if status in ("to_buy", "bought", "installed") else ("installed" if status == "done" else "to_buy")
+    return "done" if status in ("done", "installed") else "todo"
 
 
 class ProjectBudgetIn(BaseModel):
     budget: Optional[float] = Field(default=None, ge=0)
+    budget_currency: Optional[str] = None
     notes: Optional[str] = Field(default=None, max_length=4000)
 
 
-def _sum_spent(items: list[dict]) -> float:
-    """Actual money spent — actual_cost preferred, budget only for done
-    items with no actual_cost recorded."""
+def _sum_spent(items: list[dict], currency: str) -> float:
+    """Legacy money on items (pre-Paczka 14) — actual_cost, else budget of done items; one currency only."""
     total = 0.0
     for it in items:
-        if it.get("status") == "cancelled":
+        if clean_currency(it.get("currency")) != currency:
             continue
         actual = it.get("actual_cost")
         if isinstance(actual, (int, float)) and actual > 0:
             total += float(actual)
-            continue
-        if it.get("status") == "done":
-            b = it.get("budget")
-            if isinstance(b, (int, float)):
-                total += float(b)
+        elif task_is_done(it) and isinstance(it.get("budget"), (int, float)):
+            total += float(it["budget"])
     return round(total, 2)
 
 
 @router.get("/{vehicle_id}/project")
 async def get_project(vehicle_id: str, user=Depends(get_current_user)):
-    """Full Project Mode payload: budget + stats + items grouped by type."""
+    """Project tab: one task list + legacy budget (shown only when it already exists)."""
     db = get_db()
     v = await _owned_vehicle(db, vehicle_id, user["id"])
-
-    items = await db.project_items.find(
-        {"vehicle_id": vehicle_id}, {"_id": 0}
-    ).sort("created_at", -1).to_list(500)
-
-    total_budget = float(v.get("project_budget") or 0.0)
-    spent = _sum_spent(items)
-    remaining = max(0.0, round(total_budget - spent, 2)) if total_budget else 0.0
-
-    # Group for a fast render on the frontend.
-    by_type = {"modification": [], "part": [], "note": []}
+    items = await db.project_items.find({"vehicle_id": vehicle_id}, {"_id": 0}).sort("created_at", -1).to_list(500)
     for it in items:
-        t = it.get("type") or "modification"
-        by_type.setdefault(t, []).append(it)
-
+        it["type"] = it.get("type") if it.get("type") in ("modification", "repair", "part") else "modification"
+        it["status"] = _valid_status(it["type"], it.get("status"))
+    items.sort(key=lambda it: (task_is_done(it), "" if not task_is_done(it) else it.get("updated_at", "")), reverse=False)
+    cur = clean_currency(v.get("project_budget_currency"), user_units(user)["currency"])
+    total_budget = float(v.get("project_budget") or 0.0)
+    spent = _sum_spent(items, cur)
+    has_money = bool(total_budget or spent)
     return {
         "budget": {
-            "total": total_budget,
-            "spent": spent,
-            "remaining": remaining,
-            "notes": v.get("project_notes"),
+            "total": total_budget, "spent": spent, "currency": cur,
+            "remaining": max(0.0, round(total_budget - spent, 2)) if total_budget else 0.0,
+            "notes": v.get("project_notes"), "visible": has_money,
         },
         "items": items,
-        "by_type": by_type,
+        "progress": {"done": sum(1 for it in items if task_is_done(it)), "total": len(items)},
     }
 
 
@@ -213,6 +212,7 @@ async def add_project_item(vehicle_id: str, payload: ProjectItemIn, user=Depends
     db = get_db()
     await _owned_vehicle(db, vehicle_id, user["id"])
     doc = payload.model_dump()
+    doc["status"] = _valid_status(doc["type"], doc.get("status"))
     # Iter 50 (Phase C): sanitize free-text HTML before persistence.
     if doc.get("title"):
         doc["title"] = sanitize_plain(doc["title"])
@@ -237,18 +237,18 @@ async def update_project_item(
 ):
     db = get_db()
     await _owned_vehicle(db, vehicle_id, user["id"])
-    update = {k: v for k, v in payload.model_dump(exclude_unset=True).items() if v is not None or k in ("description",)}
+    update = {k: v for k, v in payload.model_dump(exclude_unset=True).items() if v is not None}
     if not update:
         raise HTTPException(status_code=400, detail="Nothing to update")
-    # Iter 50 (Phase C): sanitize free-text HTML before persistence.
-    if "title" in update and update["title"]:
+    cur = await db.project_items.find_one({"id": item_id, "vehicle_id": vehicle_id, "user_id": user["id"]}, {"_id": 0})
+    if not cur:
+        raise HTTPException(status_code=404, detail="Item not found")
+    if update.get("title"):
         update["title"] = sanitize_plain(update["title"])
-    if "description" in update and update["description"]:
-        update["description"] = sanitize_plain(update["description"])
-    # When status flips to 'done', auto-stamp completed_date so the timeline
-    # groups the event correctly.
-    if update.get("status") == "done" and not update.get("completed_date"):
-        update["completed_date"] = datetime.now(timezone.utc).isoformat()
+    kind = update.get("type") or cur.get("type") or "modification"
+    if "status" in update or "type" in update:
+        update["status"] = _valid_status(kind, update.get("status") or cur.get("status"))
+        update["completed_date"] = datetime.now(timezone.utc).isoformat() if task_is_done(update) else None
     update["updated_at"] = datetime.now(timezone.utc).isoformat()
     res = await db.project_items.update_one(
         {"id": item_id, "vehicle_id": vehicle_id, "user_id": user["id"]},
@@ -279,6 +279,8 @@ async def set_project_budget(vehicle_id: str, payload: ProjectBudgetIn, user=Dep
     update: dict = {}
     if payload.budget is not None:
         update["project_budget"] = float(payload.budget)
+    if payload.budget_currency is not None:
+        update["project_budget_currency"] = clean_currency(payload.budget_currency)
     if payload.notes is not None:
         update["project_notes"] = sanitize_plain(payload.notes)
     if not update:
@@ -295,6 +297,7 @@ class FuelLogIn(BaseModel):
     price_per_liter: float = Field(ge=0)
     total_cost: Optional[float] = None
     mileage: Optional[int] = Field(default=None, ge=0)
+    currency: Optional[str] = None
     full_tank: bool = True
     notes: Optional[str] = Field(default=None, max_length=500)
 
@@ -325,7 +328,9 @@ async def fuel_stats(vehicle_id: str, user=Depends(get_current_user)):
         {"vehicle_id": vehicle_id}, {"_id": 0}
     ).to_list(2000)
 
-    total_cost = round(sum(float(f.get("total_cost") or 0) for f in logs), 2)
+    totals_by_currency = sum_by_currency(logs, "total_cost")
+    currency = primary_currency(totals_by_currency, user_units(user)["currency"])
+    total_cost = totals_by_currency.get(currency, 0.0)
     total_liters = round(sum(float(f.get("liters") or 0) for f in logs), 2)
 
     # Consumption between full tanks only.
@@ -359,11 +364,14 @@ async def fuel_stats(vehicle_id: str, user=Depends(get_current_user)):
         except Exception:
             continue
         key = f"{d.year:04d}-{d.month:02d}"
-        monthly[key] = round(monthly.get(key, 0.0) + float(f.get("total_cost") or 0), 2)
+        if clean_currency(f.get("currency")) == currency:
+            monthly[key] = round(monthly.get(key, 0.0) + float(f.get("total_cost") or 0), 2)
     monthly_series = [{"month": k, "amount": monthly[k]} for k in sorted(monthly.keys())[-12:]]
 
     return {
         "total_cost": total_cost,
+        "currency": currency,
+        "totals_by_currency": totals_by_currency,
         "total_liters": total_liters,
         "avg_consumption": avg_consumption,
         "cost_per_km": cost_per_km,
@@ -380,6 +388,7 @@ async def add_fuel(vehicle_id: str, payload: FuelLogIn, user=Depends(get_current
     if doc.get("notes"):
         doc["notes"] = sanitize_plain(doc["notes"])
     doc["total_cost"] = doc.get("total_cost") or round(doc["liters"] * doc["price_per_liter"], 2)
+    doc["currency"] = clean_currency(doc.get("currency"), user_units(user)["currency"])
     doc.update({
         "id": str(uuid.uuid4()),
         "vehicle_id": vehicle_id,
@@ -427,7 +436,7 @@ async def fuel_quick_context(short_id: str, user=Depends(get_current_user)):
     if not v:
         raise HTTPException(status_code=404, detail="Vehicle not found")
     last = await db.fuel_logs.find_one(
-        {"vehicle_id": v["id"]}, {"_id": 0, "price_per_liter": 1, "mileage": 1, "date": 1},
+        {"vehicle_id": v["id"]}, {"_id": 0, "price_per_liter": 1, "mileage": 1, "date": 1, "currency": 1},
         sort=[("date", -1)],
     )
     return {

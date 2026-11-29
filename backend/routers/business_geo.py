@@ -51,9 +51,9 @@ async def business_config():
 
 # ---------------- geo lookup for drivers ----------------
 @router.get("/geo/lookup", dependencies=[Depends(rate_limit("geo_lookup", 30, 60))])
-async def geo_lookup(q: str = Query(..., min_length=2, max_length=64)):
+async def geo_lookup(q: str = Query(..., min_length=2, max_length=64), country: str = Query("PL", pattern="^[A-Z]{2}$")):
     from geocode import geocode
-    hit = await geocode(q.strip(), "PL")
+    hit = await geocode(q.strip(), country)
     if not hit:
         raise HTTPException(status_code=404, detail="not_found")
     return hit

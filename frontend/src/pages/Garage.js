@@ -10,9 +10,11 @@ import { useAuth } from "@/contexts/AuthContext";
 import { SkeletonGarageGrid } from "@/components/Skeleton";
 import EmptyState from "@/components/EmptyState";
 import LazyImage from "@/components/LazyImage";
+import { useUnits } from "@/lib/units";
 
 export default function Dashboard() {
   const { t, i18n } = useTranslation();
+  const U = useUnits();
   const navigate = useNavigate();
   const { user } = useAuth();
   const [vehicles, setVehicles] = useState(null);
@@ -125,8 +127,8 @@ export default function Dashboard() {
           {stats && (
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mt-8" data-testid="garage-stats">
               <Stat label={t("garage.totalVehicles")} value={stats.total_vehicles} />
-              <Stat label={t("garage.totalKm")} value={`${(stats.total_km || 0).toLocaleString("pl-PL")} km`} />
-              <Stat label={t("garage.totalSpent")} value={`${(stats.total_spent || 0).toLocaleString("pl-PL", { maximumFractionDigits: 0 })} PLN`} />
+              <Stat label={t("garage.totalKm")} value={U.dist(stats.total_km || 0)} />
+              <Stat label={t("garage.totalSpent")} value={U.totals(stats.total_spent_by_currency)} />
             </div>
           )}
         </section>
@@ -142,6 +144,7 @@ export default function Dashboard() {
 }
 
 function VehicleCard({ v, t, eager = false, lang = "pl" }) {
+  const U = useUnits();
   const fmt = (n) => Number(n || 0).toLocaleString(lang === "en" ? "en-US" : "pl-PL", { maximumFractionDigits: 0 });
   // Compute net P&L for archived (sold) vehicles
   let plNode = null;
@@ -150,7 +153,7 @@ function VehicleCard({ v, t, eager = false, lang = "pl" }) {
     const profit = net >= 0;
     plNode = (
       <div className={`text-xs font-medium mt-1 ${profit ? "text-vehiq-gold" : "text-red-400"}`} data-testid={`vehicle-pl-${v.id}`}>
-        {profit ? "+" : ""}{fmt(net)} PLN {profit ? "✅" : "❌"}
+        {profit ? "+" : ""}{U.money(net, v.sale_price_currency)} {profit ? "✅" : "❌"}
       </div>
     );
   }
@@ -329,7 +332,7 @@ function FeaturedListings({ items, loading, t }) {
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="text-sm text-vehiq-text font-medium truncate">{l.title}</div>
-                  <div className="text-xs text-vehiq-gold">{l.price?.toLocaleString("pl-PL")} PLN</div>
+                  <div className="text-xs text-vehiq-gold">{U.money(l.price, l.currency)}</div>
                 </div>
               </Link>
             </li>

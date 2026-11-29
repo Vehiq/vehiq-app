@@ -5,9 +5,11 @@ import api from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Send, MessagesSquare } from "lucide-react";
 import EmptyState from "@/components/EmptyState";
+import { useUnits } from "@/lib/units";
 
 export default function Messages() {
   const { t } = useTranslation();
+  const U = useUnits();
   const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const [threads, setThreads] = useState(null);
@@ -112,7 +114,7 @@ export default function Messages() {
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="text-sm text-vehiq-text font-medium truncate">{activeListing.title}</div>
-                      <div className="text-xs text-vehiq-gold">{activeListing.price?.toLocaleString("pl-PL")} PLN</div>
+                      <div className="text-xs text-vehiq-gold">{U.money(activeListing.price, activeListing.currency)}</div>
                     </div>
                   </Link>
                 )}

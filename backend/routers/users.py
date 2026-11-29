@@ -3,6 +3,7 @@ from fastapi import APIRouter, HTTPException, Depends
 from typing import Optional
 
 from db_helper import get_db
+from units import user_units
 from auth_utils import get_optional_user
 
 router = APIRouter(prefix="/users", tags=["users"])
@@ -153,6 +154,7 @@ async def _build_card(db, p: dict, viewer_is_owner: bool) -> dict:
         },
         "vehicle_count": len(public_vehicles),
         "total_km_driven": total_km,
+        "units": user_units(p),
         "vehicle_thumbs": thumbs,
         "extra_vehicles": max(0, len(public_vehicles) - len(thumbs)),
         "badges": badges,

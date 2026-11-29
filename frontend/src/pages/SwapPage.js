@@ -9,6 +9,7 @@ import LazyImage from "@/components/LazyImage";
 import EmptyState from "@/components/EmptyState";
 import { SkeletonList } from "@/components/Skeleton";
 import { resolveCover } from "@/lib/photos";
+import { useUnits } from "@/lib/units";
 
 /**
  * Swap deck — swipe-style browse of vehicles other users have listed for
@@ -340,6 +341,7 @@ export default function SwapPage() {
 }
 
 function SwapCard({ card, onReact, busy }) {
+  const U = useUnits();
   const v = card.vehicle;
   // Bug 21 (Iter 51): explicit placeholder when cover_photo is missing —
   // LazyImage returns null for `!src` which left cards imageless.
@@ -361,7 +363,7 @@ function SwapCard({ card, onReact, busy }) {
           </h2>
           <div className="text-xs text-vehiq-muted mt-1 flex flex-wrap gap-3">
             {v.mileage_current != null && (
-              <span>{Number(v.mileage_current).toLocaleString("pl-PL")} km</span>
+              <span>{U.dist(v.mileage_current)}</span>
             )}
             {v.engine && <span>{v.engine}</span>}
             {v.fuel && <span>{fuelLabel(v.fuel)}</span>}
