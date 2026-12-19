@@ -1,0 +1,44 @@
+{
+  "summary": "Paczka 18 frontend-only browser test (production build, fresh context, 1920x800 + 360x740). Points 1, 2, 3 and the inactive-listing check all PASS. 3 minor issues found: a raw i18n key on the listing detail, a stale 'next' in the header login link after in-app navigation, and badge labels that use the plural form.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "ListingDetail meta line (ListingDetail.js:93)", "issue": "Shows the raw key 'marketplace.types.part' (also hit by vehicle/for_parts). It uses t(`marketplace.types.${listing.type}`), but marketplace.types only has the legacy keys (car, parts, swap, ...). Use the ListingCard approach: mp.types.<canon(type)> with a fallback to marketplace.types. Seen for guests and logged-in users, desktop and mobile.", "selector": "listing detail title card", "priority": "MEDIUM"},
+      {"component": "PublicHeader login link", "issue": "The href is built from window.location.pathname at render time, and the header does not re-render on client-side navigation. After clicking a card from /marketplace?type=latest, the listing page header 'Zaloguj' still points to /login?next=%2Fmarketplace%3Ftype%3Dlatest, not the current listing. Fix: use useLocation() in PublicHeader.", "selector": "[data-testid=landing-login-link]", "priority": "LOW"},
+      {"component": "ListingCard type badge", "issue": "The badge uses the plural tab labels (POJAZDY / CZĘŚCI / PARTS). The spec asks for 'Pojazd'/'Vehicle' style singular labels.", "selector": "[data-testid=mp-card-type]", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Swap listing guest CTA", "issue": "'Zaproponuj wymianę' -> login -> back on the same listing works. But logged-in users get no separate swap-proposal UI, only the message form, so the CTA promises an action that has no dedicated form.", "affected_selectors": ["[data-testid=swap-guest-login]"]}
+    ],
+    "design_issues": [
+      {"screen": "/marketplace search", "issues": ["Submitting search puts '?type=latest' into the URL (submit pushes type: 'latest'). Harmless but not a clean canonical URL. Clear filters also leaves ?type=latest."]}
+    ]
+  },
+  "passed": [
+    "Guest /marketplace: no redirect. public-market-shell and public-header show logo, Giełda, Blog, Znajdź warsztat, Dla warsztatów, EN, Zaloguj (desktop). Mobile shows logo, Giełda, Blog, EN, Zaloguj; the header fits 360px with no horizontal overflow (scrollWidth 360).",
+    "Tabs Najnowsze|Pojazdy|Części|Auto na części|Projekt do ukończenia have no counts. Latest is active by default. Vehicle tab -> ?type=vehicle with all badges POJAZDY. Części shows parts-catalog. Project tab shows mp-empty. Latest tab returns to /marketplace.",
+    "Search 'bmw' -> 32 results; mp-more-toggle opens mp-more-filters; no overflow at 360px on list, parts, filters or listing pages.",
+    "EN toggle shows Latest / List yours for free / Marketplace (h1 and nav) / Log in.",
+    "Home '/': Giełda comes before Blog on desktop and mobile. landing-feature-marketplace -> /marketplace.",
+    "Card click -> /marketplace/<id> as guest with listing-guest-actions. contact-guest-login -> /login?next=/marketplace/<id> -> one login -> same listing with contact-message visible.",
+    "mp-guest-list-yours and listing-guest-list-yours -> /register?next=%2Fmarketplace%2Fnew; register-login-link keeps next.",
+    "Guest /marketplace/new and /marketplace/mine -> /login?next=... -> after login lands on that page.",
+    "/marketplace/00000000-... -> public-status-not-found with public-status-marketplace href=/marketplace, meta robots noindex, no login redirect."
+  ],
+  "test_report_links": [],
+  "action_items": [
+    "ListingDetail.js:93: replace t(`marketplace.types.${listing.type}`) with the canon/mp.types lookup used in ListingCard (raw key 'marketplace.types.part' is visible).",
+    "PublicHeader: build the login 'next' from useLocation() so it follows client-side navigation.",
+    "Optional: singular type badges (Pojazd/Część/Vehicle/Part) per spec; drop type=latest from the search URL; decide on a swap-proposal UI for logged-in users."
+  ],
+  "critical_code_review_comments": [
+    "PublicHeader reads window.location at render, which goes stale in the SPA; use the router location.",
+    "Latest feed queries type=vehicle,part,for_parts,project, so legacy swap/car/service listings are excluded from the list (API total 92 vs 81). Swap listings are still reachable by direct URL. Confirm this is intended."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "not tested (frontend only)", "frontend": "~93% (all required flows pass; 3 minor UI issues)"},
+  "seed_data_creation": "None. Did not register users or send messages. Logged in as smoke-test-vehiq@example.com only.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Listing used: dad6c583-de03-4c42-b84b-3874eb4dc7a6 (part); swap listing 44fed6c8-f781-46d2-9d79-2959218f4b43. Tab testids: mp-tab-latest/vehicle/part/for_parts/project. The cookie banner reappears after clearing localStorage and covers login-submit at 360px, so accept it first. The newest 12 listings are all test parts, so the type mix on the Latest view shows only on later pages (data-driven, not a bug)."
+}

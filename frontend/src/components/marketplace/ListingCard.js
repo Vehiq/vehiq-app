@@ -1,4 +1,4 @@
-import { userCountry, countryFlag } from "@/lib/catalog";
+import { userCountry, countryFlag, typeLabel } from "@/lib/catalog";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { MapPin } from "lucide-react";
@@ -30,7 +30,7 @@ export function ListingCard({ l, eager }) {
       <LazyImage src={resolveCover(l.cover_photo) || photoThumb(l.photos?.[0])} alt={l.title} className="aspect-[16/10] bg-vehiq-bg overflow-hidden" eager={eager}
         fallback={<div className="aspect-[16/10] bg-vehiq-bg flex items-center justify-center text-vehiq-muted text-[10px]">{t("marketplace.noPhoto")}</div>} />
       <div className="p-3 sm:p-4 flex-1 flex flex-col gap-1 min-w-0">
-        <span className="self-start text-[9px] uppercase tracking-widest px-2 py-0.5 rounded bg-vehiq-gold-dim text-vehiq-gold" data-testid="mp-card-type">{t(`mp.types.${canon(l.type)}`, { defaultValue: t(`marketplace.types.${l.type}`, { defaultValue: l.type }) })}</span>
+        <span className="self-start text-[9px] uppercase tracking-widest px-2 py-0.5 rounded bg-vehiq-gold-dim text-vehiq-gold" data-testid="mp-card-type">{typeLabel(l.type, t)}</span>
         <div className="vehiq-display text-base sm:text-lg text-vehiq-text leading-tight line-clamp-2">{l.title}</div>
         <div className="text-vehiq-gold font-medium text-sm sm:text-base" data-testid="mp-card-price">{U.money(l.price, l.currency, { dp: 0 })}</div>
         <KeyFacts l={l} />

@@ -1661,7 +1661,13 @@
     "titleRestore": "Przywróć automatyczny",
     "partName": "Nazwa części",
     "partNameHint": "Wpisz, co to za część, np. klocki hamulcowe przód",
-    "fitsAll": "Pasuje do"
+    "fitsAll": "Pasuje do",
+    "typeOne": {
+      "vehicle": "Pojazd",
+      "part": "Część",
+      "for_parts": "Auto na części",
+      "project": "Projekt"
+    }
   },
   "reminders": {
     "overdueMsg": "Ostatnia usługa {{months}} mies. temu (zalecana co {{limit}}).",

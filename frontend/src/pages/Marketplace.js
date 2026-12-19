@@ -100,7 +100,7 @@ export default function Marketplace() {
   const push = (next) => setParams(Object.fromEntries(Object.entries(next).filter(([, v]) => v !== "" && v != null && v !== false)));
   const setF = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   const tab = (k) => push({ type: k === "latest" ? "" : k, country: p.country });
-  const submit = (e) => { e.preventDefault(); push({ ...form, type }); };
+  const submit = (e) => { e.preventDefault(); push({ ...form, type: type === "latest" ? "" : type }); };
   const partPath = { make: p.make, model: p.model, years: p.years, category: p.cat };
   const setPartPath = (pp) => push({ type: "part", country: p.country, make: pp.make, model: pp.model, years: pp.years, cat: pp.category });
 
@@ -137,7 +137,7 @@ export default function Marketplace() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <button type="button" onClick={() => setMore((m) => !m)} className="text-xs text-vehiq-gold inline-flex items-center gap-1 h-9" data-testid="mp-more-toggle"><SlidersHorizontal size={12} /> {t("mp.moreFilters")}</button>
               <div className="flex gap-2">
-                <button type="button" onClick={() => push({ type })} className="vehiq-btn-secondary inline-flex items-center gap-2" data-testid="mp-clear"><X size={14} /> {t("marketplace.clearFilters")}</button>
+                <button type="button" onClick={() => push({ type: type === "latest" ? "" : type })} className="vehiq-btn-secondary inline-flex items-center gap-2" data-testid="mp-clear"><X size={14} /> {t("marketplace.clearFilters")}</button>
                 <button type="submit" className="vehiq-btn-primary inline-flex items-center gap-2" data-testid="mp-search-btn"><Search size={14} /> {t("common.search")}</button>
               </div>
             </div>

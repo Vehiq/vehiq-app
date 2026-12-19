@@ -7,7 +7,7 @@ import { ArrowLeft, Send, Flag, ShieldAlert, Building2, User as UserIcon, Calend
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { useUnits } from "@/lib/units";
-import { userCountry, countryFlag } from "@/lib/catalog";
+import { userCountry, countryFlag, typeLabel } from "@/lib/catalog";
 
 // Paczka 18: ended / deleted listing page must not be indexed.
 function NoIndex() {
@@ -90,7 +90,7 @@ export default function ListingDetail() {
           <div className="vehiq-card p-6">
             <h1 className="vehiq-display text-3xl text-vehiq-text" data-testid="listing-title">{listing.title}</h1>
             <div className="text-vehiq-gold text-2xl font-medium mt-2">{U.money(listing.price, listing.currency)}</div>
-            <div className="text-sm text-vehiq-muted mt-2">{listing.location || "—"} • {t(`marketplace.types.${listing.type}`)}</div>
+            <div className="text-sm text-vehiq-muted mt-2">{listing.location || "—"} • {typeLabel(listing.type, t)}</div>
             {(listing.year || listing.mileage || listing.condition) && (
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-4 pt-4 border-t border-vehiq-border" data-testid="listing-specs">
                 {listing.year && <Spec label={t("vehicle.year")} value={listing.year} />}

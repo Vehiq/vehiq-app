@@ -2383,3 +2383,9 @@ A1 login: establishSession (token → /me → user; epoch guard against a stale 
 B1 business pages via i18n (BusinessLanding), B2 DateInput (DD.MM.RRRR / DD/MM/YYYY), B3 profile.show_foreign_listings + flags + foreign-listing notice, B4 purchase-cost types grouped under "Zakup auta", B5 PDF without costs (DejaVu, logo, QR, Page X of Y), B6 forum tabs, B7 automatic part title + fits.engine + part.name, B8 FreeBetaNotice (no admin override), B9 new slogan (i18n landing.heroH1/heroSub, seo/pages.js, index.html OG).
 Migrations: scripts/migrate_paczka16.py (dry-run / --apply / --finish-ids). Tests: tests/test_paczka15a.py (10), iteration_42 (A), iteration_43 (B5/B8).
 Open: 15B pt 7 (marketplace start view), 15C (car handover); business landing pages without a header/language switcher for guests; time inputs in the business panel follow the browser locale.
+
+## Paczka 18 (19.12.2026) — marketplace open to guests
+- /marketplace and /marketplace/:id outside PrivateRoute (PublicMarketRoute: Layout for logged-in users, PublicHeader for guests). PublicHeader is shared with the home page (Giełda first).
+- API: public_listing() strips PRIVATE_LISTING_FIELDS (contact, VIN, geo, promo_consent, vehicle_id…); list = active only; detail of an inactive listing → 410 listing_inactive (owner sees it); guest_rate_limit 240/min/IP.
+- "Najnowsze" = 4 types (type=vehicle,part,for_parts,project), singular badges mp.typeOne; guest CTAs → /login|/register?next=…
+- Sitemap: active listings for the domain's country; middleware: 410 → 404 + noindex. Tests: tests/test_paczka18.py, iteration_44.

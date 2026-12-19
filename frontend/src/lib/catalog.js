@@ -35,3 +35,10 @@ export const userCountry = (lang) => {
 // Two-letter code → flag emoji (regional indicators).
 export const countryFlag = (cc) => (cc && cc.length === 2 ? String.fromCodePoint(...[...cc.toUpperCase()].map((c) => 0x1f1a5 + c.charCodeAt(0))) : "");
 export const normModel = (m) => String(m || "").trim().replace(/\s+/g, " ").replace(/^./, (c) => c.toUpperCase());
+
+// Paczka 18: singular type label for badges / listing meta ("Pojazd", "Część"…); legacy types fall back.
+const CANON = { car: "vehicle", parts: "part", full_parts: "for_parts" };
+export const typeLabel = (type, t) => {
+  const c = CANON[type] || type;
+  return t(`mp.typeOne.${c}`, { defaultValue: t(`marketplace.types.${type}`, { defaultValue: type }) });
+};

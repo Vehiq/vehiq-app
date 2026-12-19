@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import Logo from "@/components/Logo";
 
@@ -6,6 +6,7 @@ import Logo from "@/components/Logo";
 export default function PublicHeader({ className = "" }) {
   const { t, i18n } = useTranslation();
   const lang = (i18n.language || "pl").startsWith("en") ? "en" : "pl";
+  const loc = useLocation();
   const link = "text-vehiq-muted hover:text-vehiq-text transition-colors";
   return (
     <nav className={`max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-2 flex items-center justify-between gap-3 text-sm ${className}`} data-testid="public-header">
@@ -18,7 +19,7 @@ export default function PublicHeader({ className = "" }) {
         <button type="button" onClick={() => i18n.changeLanguage(lang === "pl" ? "en" : "pl")} className={`${link} text-xs uppercase tracking-widest`} data-testid="landing-lang-toggle">
           {lang === "pl" ? "EN" : "PL"}
         </button>
-        <Link to={window.location.pathname === "/" ? "/login" : `/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`} className={link} data-testid="landing-login-link">{t("pubnav.login")}</Link>
+        <Link to={loc.pathname === "/" ? "/login" : `/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} className={link} data-testid="landing-login-link">{t("pubnav.login")}</Link>
       </div>
     </nav>
   );

@@ -1654,7 +1654,13 @@
     "titleRestore": "Restore automatic",
     "partName": "Part name",
     "partNameHint": "What is the part, e.g. front brake pads",
-    "fitsAll": "Fits"
+    "fitsAll": "Fits",
+    "typeOne": {
+      "vehicle": "Vehicle",
+      "part": "Part",
+      "for_parts": "Car for parts",
+      "project": "Project"
+    }
   },
   "reminders": {
     "overdueMsg": "Last done {{months}} months ago (recommended every {{limit}}).",
