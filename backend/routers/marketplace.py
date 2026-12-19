@@ -1,4 +1,4 @@
-from rate_guard import rate_limit
+from rate_guard import rate_limit, guest_rate_limit
 """Marketplace router — listings + messaging."""
 from fastapi import APIRouter, HTTPException, Depends, Query, Header
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -16,6 +16,7 @@ from sanitizer import sanitize_plain
 router = APIRouter(prefix="/marketplace", tags=["marketplace"])
 
 # ---- Paczka 14 B7/B8: 4 listing types, country, catalogue ----
+GUEST_LIMIT = Depends(guest_rate_limit("mp_guest", 240, 60))  # Paczka 18: per-IP limit for anonymous browsing
 LISTING_TYPES = ("vehicle", "part", "for_parts", "project")
 TYPE_ALIASES = {"vehicle": ["vehicle", "car"], "part": ["part", "parts"], "for_parts": ["for_parts", "full_parts"], "project": ["project"]}
 LEGACY_TYPE = {"car": "vehicle", "parts": "part", "full_parts": "for_parts"}
@@ -72,7 +73,7 @@ def _year_bucket(f: dict) -> str:
     return f"{a or b or ''}-{b or a or ''}".strip("-") or "any"
 
 
-@router.get("/parts/tree")
+@router.get("/parts/tree", dependencies=[GUEST_LIMIT])
 async def parts_tree(make: Optional[str] = None, model: Optional[str] = None, years: Optional[str] = None,
                      category: Optional[str] = None, country: Optional[str] = None, international: bool = False,
                      user=Depends(get_optional_user)):
@@ -306,7 +307,22 @@ def _strip_owner(l: dict) -> dict:
     return l
 
 
-@router.get("/listings")
+# Paczka 18: fields that never leave the backend for anyone but the listing owner.
+PRIVATE_LISTING_FIELDS = (
+    "contact_email", "contact_phone", "promo_consent", "promo_consent_at", "promo_consent_withdrawn_at",
+    "geo", "report_count", "vin", "plate", "registration", "registration_number", "is_demo", "legacy_type",
+    "vehicle_id", "ended_reason", "ended_at", "moderation", "admin_note",
+)
+
+
+def public_listing(l: dict) -> dict:
+    out = {k: v for k, v in l.items() if k not in PRIVATE_LISTING_FIELDS}
+    if isinstance(out.get("rental"), dict):
+        out["rental"] = {k: v for k, v in out["rental"].items() if k not in ("garage_address", "contact_phone", "contact_email")}
+    return out
+
+
+@router.get("/listings", dependencies=[GUEST_LIMIT])
 async def list_listings(
     type: Optional[str] = None,
     category: Optional[str] = None,
@@ -346,7 +362,7 @@ async def list_listings(
     user=Depends(get_optional_user),
 ):
     db = get_db()
-    f = {"status": status}
+    f = {"status": "active"}  # Paczka 18: public list = active listings only (status param ignored)
     # Hide demo seed data from public marketplace browsing (Iter 30).
     # Demo users see public listings + their own demo seeds (not other demos').
     if not user:
@@ -428,8 +444,8 @@ async def list_listings(
         "rental": 1,
         "photos": {"$slice": 1},  # only first photo for card thumbnail
         "location": 1, "city": 1, "country": 1, "currency": 1, "part": 1, "engine": 1, "stage": 1,
-        "created_at": 1, "featured": 1,
-        "user_id": 1, "is_demo": 1,
+        "created_at": 1, "featured": 1, "mileage_unit": 1,
+        "user_id": 1,
     }
     # allow_disk_use: fallback to disk if sort exceeds 32MB RAM (e.g. when indexes
     # aren't yet built on a fresh Atlas cluster). Indexes on featured+created_at
@@ -494,7 +510,7 @@ async def list_my_listings(user=Depends(get_current_user)):
     return {"items": items, "total": len(items)}
 
 
-@router.get("/listings/{listing_id}")
+@router.get("/listings/{listing_id}", dependencies=[GUEST_LIMIT])
 async def get_listing(listing_id: str, authorization: Optional[str] = Header(None)):
     db = get_db()
     l = await db.listings.find_one({"id": listing_id}, {"_id": 0})
@@ -515,13 +531,12 @@ async def get_listing(listing_id: str, authorization: Optional[str] = Header(Non
         except Exception:
             viewer_id = None
     is_owner = viewer_id and viewer_id == l.get("user_id")
-    if not is_owner:
-        from security import mask_email, mask_phone
-        if l.get("contact_email"):
-            l["contact_email"] = mask_email(l["contact_email"])
-        if l.get("contact_phone"):
-            l["contact_phone"] = mask_phone(l["contact_phone"])
-    return l
+    if is_owner:
+        return l
+    # Paczka 18: ended / sold / deleted listings → 410 for everyone but the owner ("no longer available" page).
+    if l.get("status") != "active":
+        raise HTTPException(status_code=410, detail="listing_inactive")
+    return public_listing(l)
 
 
 @router.post("/listings", dependencies=[Depends(rate_limit("listing", 10, 86400))])

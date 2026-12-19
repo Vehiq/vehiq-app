@@ -38,3 +38,13 @@ def rate_limit(scope: str, limit: int, window_s: int):
             await db.rate_hits.delete_one({"_id": res.inserted_id})
             raise HTTPException(status_code=429, detail="Too many requests. Please try again later.")
     return dep
+
+
+def guest_rate_limit(scope: str, limit: int, window_s: int):
+    """Paczka 18: per-IP limit only for anonymous callers (no Authorization header); signed-in users are not counted."""
+    inner = rate_limit(scope, limit, window_s)
+
+    async def dep(request: Request):
+        if not request.headers.get("authorization"):
+            await inner(request)
+    return dep

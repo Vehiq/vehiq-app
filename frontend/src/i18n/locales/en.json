@@ -1749,5 +1749,22 @@
   "landing": {
     "heroH1": "Build it. Fix it. Sell it. Keep the story.",
     "heroSub": "Your free online garage – service history, MOT & insurance reminders and a marketplace for car people."
+  },
+  "pubnav": {
+    "marketplace": "Marketplace",
+    "findWorkshop": "Find a workshop",
+    "forWorkshops": "For workshops",
+    "login": "Log in"
+  },
+  "pubmp": {
+    "latest": "Latest",
+    "listYours": "List yours for free",
+    "writeMessage": "Write a message",
+    "proposeSwap": "Propose a swap",
+    "loginHint": "Log in or create a free account to message the seller.",
+    "listingInactive": "This listing is no longer available",
+    "backToMarket": "Go to the marketplace",
+    "verifiedBiz": "Verified business",
+    "private": "Private"
   }
 }

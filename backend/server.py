@@ -257,6 +257,24 @@ async def sitemap_xml(site: str = "pl"):
                     )
         except Exception as e:
             logger.warning(f"sitemap: business query failed: {e}")
+        # ---- Active marketplace listings of this domain's country (Paczka 18); ended/deleted ones drop out ----
+        try:
+            from routers.marketplace import TYPE_ALIASES
+            types = [x for v in TYPE_ALIASES.values() for x in v]
+            cc = "GB" if site == "com" else "PL"
+            async for l in db.listings.find({"status": "active", "is_demo": {"$ne": True}, "type": {"$in": types}, "country": cc},
+                                            {"_id": 0, "id": 1, "updated_at": 1, "created_at": 1}).sort("created_at", -1).limit(10000):
+                loc = xml_escape(f"{base_url}/marketplace/{l['id']}")
+                urls.append(
+                    f"  <url>\n"
+                    f"    <loc>{loc}</loc>\n"
+                    f"    <lastmod>{_w3c_date(l.get('updated_at') or l.get('created_at'))}</lastmod>\n"
+                    f"    <changefreq>daily</changefreq>\n"
+                    f"    <priority>0.6</priority>\n"
+                    f"  </url>"
+                )
+        except Exception as e:
+            logger.warning(f"sitemap: listings query failed: {e}")
 
     body = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'

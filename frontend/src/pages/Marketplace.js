@@ -61,7 +61,8 @@ export default function Marketplace() {
   const U = useUnits();
   const [params, setParams] = useSearchParams();
   const p = Object.fromEntries(params.entries());
-  const type = LISTING_TYPES.includes(p.type) ? p.type : "vehicle";
+  // Paczka 18: default view "latest" = newest of all 4 types together (with a type badge on each card).
+  const type = LISTING_TYPES.includes(p.type) ? p.type : "latest";
   const { user } = useAuth();
   // Paczka 16 B3: "show listings from other countries" lives in the profile. Off → viewer's country only;
   // on → all countries, optional country filter under "More filters".
@@ -75,7 +76,7 @@ export default function Marketplace() {
   useEffect(() => setForm(Object.fromEntries(params.entries())), [params]);
 
   const query = useCallback(async (page = 1) => {
-    const q = { type, country, international, page, limit: 12 };
+    const q = { type: type === "latest" ? LISTING_TYPES.join(",") : type, country, international, page, limit: 12 };
     ["q", "max_price", "year_from", "year_to", "fuel", "transmission", "body_type", "part_condition", "part_category", "shipping", "parts_separately", "documents", "min_stage", "sort"].forEach((k) => { if (p[k]) q[k] = p[k]; });
     if (p.max_mileage) q.max_mileage = U.toKm(Number(p.max_mileage));
     if (p.city) {
@@ -98,7 +99,7 @@ export default function Marketplace() {
   };
   const push = (next) => setParams(Object.fromEntries(Object.entries(next).filter(([, v]) => v !== "" && v != null && v !== false)));
   const setF = (k, v) => setForm((f) => ({ ...f, [k]: v }));
-  const tab = (k) => push({ type: k, country: p.country });
+  const tab = (k) => push({ type: k === "latest" ? "" : k, country: p.country });
   const submit = (e) => { e.preventDefault(); push({ ...form, type }); };
   const partPath = { make: p.make, model: p.model, years: p.years, category: p.cat };
   const setPartPath = (pp) => push({ type: "part", country: p.country, make: pp.make, model: pp.model, years: pp.years, cat: pp.category });
@@ -110,16 +111,20 @@ export default function Marketplace() {
           <div className="vehiq-overline">{t("mp.overline")}</div>
           <h1 className="vehiq-display text-4xl sm:text-5xl text-vehiq-text mt-1">{t("marketplace.title")}</h1>
         </div>
+        {!user ? (
+          <Link to={`/register?next=${encodeURIComponent("/marketplace/new")}`} className="vehiq-btn-primary inline-flex items-center gap-2" data-testid="mp-guest-list-yours"><Plus size={14} /> {t("pubmp.listYours")}</Link>
+        ) : (
         <div className="flex gap-2 flex-wrap">
           <Link to="/marketplace/mine" className="vehiq-btn-secondary inline-flex items-center gap-2" data-testid="marketplace-mine-link"><Store size={14} /> {t("marketplace.myListings")}</Link>
           <Link to="/marketplace/messages" className="vehiq-btn-secondary inline-flex items-center gap-2" data-testid="marketplace-messages-link"><MessageCircle size={14} /> {t("marketplace.messages")}</Link>
-          <Link to={`/marketplace/new?type=${type}`} className="vehiq-btn-primary inline-flex items-center gap-2" data-testid="marketplace-create"><Plus size={14} /> {t("marketplace.create")}</Link>
+          <Link to={`/marketplace/new${type === "latest" ? "" : `?type=${type}`}`} className="vehiq-btn-primary inline-flex items-center gap-2" data-testid="marketplace-create"><Plus size={14} /> {t("marketplace.create")}</Link>
         </div>
+        )}
       </div>
       <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-1 px-1 border-b border-vehiq-border" role="tablist" data-testid="mp-tabs">
-        {LISTING_TYPES.map((k) => (
+        {["latest", ...LISTING_TYPES].map((k) => (
           <button key={k} type="button" role="tab" aria-selected={type === k} onClick={() => tab(k)} data-testid={`mp-tab-${k}`}
-            className={`shrink-0 px-4 h-11 text-sm border-b-2 transition-colors ${type === k ? "border-vehiq-gold text-vehiq-gold" : "border-transparent text-vehiq-muted hover:text-vehiq-text"}`}>{t(`mp.types.${k}`)}</button>
+            className={`shrink-0 px-4 h-11 text-sm border-b-2 transition-colors ${type === k ? "border-vehiq-gold text-vehiq-gold" : "border-transparent text-vehiq-muted hover:text-vehiq-text"}`}>{k === "latest" ? t("pubmp.latest") : t(`mp.types.${k}`)}</button>
         ))}
       </div>
       <form onSubmit={submit} className="vehiq-card p-4 space-y-3" data-testid="mp-filters">
@@ -151,7 +156,8 @@ export default function Marketplace() {
         <PartsCatalog path={partPath} setPath={setPartPath} country={country} international={international} />
       ) : data === null ? <SkeletonListingGrid count={6} /> : data.items.length === 0 ? (
         <EmptyState icon={Store} title={t("marketplace.noListings")} description={t("marketplace.noListingsHint")} dataTestId="mp-empty"
-          action={<Link to={`/marketplace/new?type=${type}`} className="vehiq-btn-primary inline-flex items-center gap-2"><Plus size={14} /> {t("marketplace.create")}</Link>} />
+          action={user ? <Link to={`/marketplace/new${type === "latest" ? "" : `?type=${type}`}`} className="vehiq-btn-primary inline-flex items-center gap-2"><Plus size={14} /> {t("marketplace.create")}</Link>
+            : <Link to={`/register?next=${encodeURIComponent("/marketplace/new")}`} className="vehiq-btn-primary inline-flex items-center gap-2"><Plus size={14} /> {t("pubmp.listYours")}</Link>} />
       ) : (
         <>
           <div className="text-xs text-vehiq-muted" data-testid="mp-found">{t("marketplace.found", { count: data.total })}</div>

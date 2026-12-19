@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect, lazy, Suspense } from "react";
 import "@/App.css";
 import "@/i18n";
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation, Outlet } from "react-router-dom";
 import { Toaster } from "sonner";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { usePageTracking } from "@/hooks/usePageTracking";
 import Layout from "@/components/layout/Layout";
-import Logo from "@/components/Logo";
+import PublicHeader from "@/components/layout/PublicHeader";
 import CookieBanner from "@/components/CookieBanner";
 
 import LoginPage from "@/pages/LoginPage";
@@ -130,18 +130,15 @@ function PrivateRoute({ children }) {
   return children;
 }
 
-// Listing links open without login: logged-in users get the app layout, guests a plain page.
-function ListingRoute() {
+// Paczka 18: the marketplace list + single listing are public. Signed-in → app layout; guests → home-page header.
+function PublicMarketRoute() {
   const { user, loading } = useAuth();
   if (loading) return null;
   if (user) return <Layout />;
   return (
-    <div className="min-h-screen bg-vehiq-bg">
-      <header className="border-b border-vehiq-border"><div className="max-w-5xl mx-auto px-4 md:px-6 py-3 flex items-center justify-between">
-        <a href="/" data-testid="listing-public-logo"><Logo size="md" /></a>
-        <a href="/login" className="vehiq-btn-secondary text-xs" data-testid="listing-public-login">Zaloguj / Log in</a>
-      </div></header>
-      <div className="max-w-5xl mx-auto px-4 md:px-6 py-6"><ListingDetail /></div>
+    <div className="min-h-screen bg-vehiq-bg" data-testid="public-market-shell">
+      <header className="border-b border-vehiq-border"><PublicHeader className="!pt-3 !pb-3" /></header>
+      <main className="max-w-6xl mx-auto px-4 md:px-6 py-6"><Outlet /></main>
     </div>
   );
 }
@@ -219,7 +216,10 @@ function App() {
           <Route path={ROUTES.vehicleShort} element={<VehicleShort />} />
           <Route path={ROUTES.publicProfile} element={<PublicProfile />} />
           <Route path={ROUTES.verifyEmail} element={<VerifyEmailPage />} />
-          <Route path={ROUTES.listing} element={<ListingRoute />}><Route index element={<ListingDetail />} /></Route>
+          <Route element={<PublicMarketRoute />}>
+            <Route path={ROUTES.marketplace} element={<Marketplace />} />
+            <Route path={ROUTES.listing} element={<ListingDetail />} />
+          </Route>
 
           {/* Blog (public) */}
           <Route path={ROUTES.blog} element={<Blog />} />
@@ -255,7 +255,6 @@ function App() {
             <Route path={ROUTES.garage} element={<Garage />} />
             <Route path={ROUTES.garageNew} element={<AddVehicle />} />
             <Route path={ROUTES.garageVehicle} element={<VehicleProfile />} />
-            <Route path={ROUTES.marketplace} element={<Marketplace />} />
             <Route path={ROUTES.marketplaceMine} element={<MyListings />} />
             <Route path={ROUTES.marketplaceMessages} element={<Messages />} />
             <Route path={ROUTES.marketplaceNew} element={<CreateListing />} />

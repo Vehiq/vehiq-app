@@ -1756,5 +1756,22 @@
   "landing": {
     "heroH1": "Buduj. Naprawiaj. Sprzedawaj. Historia zostaje.",
     "heroSub": "Twój darmowy garaż online – historia serwisowa, przypomnienia o przeglądzie i OC oraz giełda dla ludzi od aut."
+  },
+  "pubnav": {
+    "marketplace": "Giełda",
+    "findWorkshop": "Znajdź warsztat",
+    "forWorkshops": "Dla warsztatów",
+    "login": "Zaloguj"
+  },
+  "pubmp": {
+    "latest": "Najnowsze",
+    "listYours": "Wystaw swoje za darmo",
+    "writeMessage": "Napisz wiadomość",
+    "proposeSwap": "Zaproponuj wymianę",
+    "loginHint": "Zaloguj się lub załóż darmowe konto, aby napisać do sprzedającego.",
+    "listingInactive": "To ogłoszenie jest już nieaktualne",
+    "backToMarket": "Przejdź do giełdy",
+    "verifiedBiz": "Weryfikowana firma",
+    "private": "Prywatny"
   }
 }

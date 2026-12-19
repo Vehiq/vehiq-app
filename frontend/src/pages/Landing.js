@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import FoundingCounter from "@/components/FoundingCounter";
 import Logo from "@/components/Logo";
+import PublicHeader from "@/components/layout/PublicHeader";
 
 /**
  * Public landing page (Iter 35).
@@ -37,8 +38,8 @@ const FEATURES = [
     pl_desc: "Masz pytanie o swoje auto? Zapytaj AI Mechanika — odpowie w kilka sekund, 24/7.",
     en_title: "AI Mechanic",
     en_desc: "Got a question about your car? Ask the AI Mechanic — answers in seconds, 24/7." },
-  { key: "marketplace", Icon: ShoppingBag,
-    pl_title: "Marketplace",
+  { key: "marketplace", Icon: ShoppingBag, to: "/marketplace",
+    pl_title: "Giełda",
     pl_desc: "Kup lub sprzedaj auto bezpośrednio. Żadnych pośredników, żadnych ukrytych kosztów.",
     en_title: "Marketplace",
     en_desc: "Buy or sell directly. No middlemen, no hidden fees." },
@@ -142,32 +143,7 @@ export default function Landing() {
     <div className="min-h-screen bg-vehiq-bg text-vehiq-text overflow-x-hidden" data-testid="landing-page">
       {/* HERO */}
       <header className="relative">
-        <nav className="max-w-6xl mx-auto px-6 pt-6 flex items-center justify-between text-sm">
-          <div className="flex items-center gap-2">
-            <Logo size="md" />
-          </div>
-          <div className="flex items-center gap-4">
-            <Link to="/blog" data-testid="landing-nav-blog" className="text-vehiq-muted hover:text-vehiq-text">
-              Blog
-            </Link>
-            <Link to="/warsztaty" data-testid="landing-nav-workshops" className="text-vehiq-muted hover:text-vehiq-text hidden sm:inline">
-              {lang === "en" ? "Find workshop" : "Znajdź warsztat"}
-            </Link>
-            <Link to="/dla-warsztatow" data-testid="landing-nav-for-workshops" className="text-vehiq-muted hover:text-vehiq-text hidden sm:inline">
-              {lang === "en" ? "For workshops" : "Dla warsztatów"}
-            </Link>
-            <button
-              onClick={() => i18n.changeLanguage(lang === "pl" ? "en" : "pl")}
-              className="text-vehiq-muted hover:text-vehiq-text text-xs uppercase tracking-widest"
-              data-testid="landing-lang-toggle"
-            >
-              {lang === "pl" ? "EN" : "PL"}
-            </button>
-            <Link to="/login" data-testid="landing-login-link" className="text-vehiq-muted hover:text-vehiq-text">
-              {tx.login}
-            </Link>
-          </div>
-        </nav>
+        <PublicHeader />
 
         <div className="max-w-3xl mx-auto px-6 pt-16 pb-20 text-center">
           <img src="/logo-stacked.png" alt="Sharago — Wirtualny Garaż" className="h-28 md:h-36 w-auto mx-auto mb-8 object-contain" data-testid="landing-hero-logo" />
@@ -217,23 +193,27 @@ export default function Landing() {
             <p className="text-vehiq-muted">{tx.featuresSub}</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {FEATURES.map(({ key, Icon, pl_title, pl_desc, en_title, en_desc }) => (
-              <div
+            {FEATURES.map(({ key, Icon, to, pl_title, pl_desc, en_title, en_desc }) => {
+              const Tile = to ? Link : "div";
+              return (
+              <Tile
                 key={key}
+                {...(to ? { to } : {})}
                 data-testid={`landing-feature-${key}`}
-                className="bg-vehiq-nav border border-vehiq-border rounded-lg p-6 hover:border-[#2B7FE8]/60 transition-colors"
+                className={`block bg-vehiq-nav border border-vehiq-border rounded-lg p-6 hover:border-[#2B7FE8]/60 transition-colors ${to ? "cursor-pointer" : ""}`}
               >
                 <div className="h-10 w-10 rounded bg-[#2B7FE8]/15 text-[#2B7FE8] flex items-center justify-center mb-4">
                   <Icon size={20} />
                 </div>
                 <h3 className="font-medium text-lg mb-1.5 text-vehiq-text">
-                  {lang === "pl" ? pl_title : en_title}
+                  {key === "marketplace" ? t("pubnav.marketplace") : (lang === "pl" ? pl_title : en_title)}
                 </h3>
                 <p className="text-sm text-vehiq-muted leading-relaxed">
                   {lang === "pl" ? pl_desc : en_desc}
                 </p>
-              </div>
-            ))}
+              </Tile>
+              );
+            })}
           </div>
         </div>
       </section>

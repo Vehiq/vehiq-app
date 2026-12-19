@@ -95,12 +95,13 @@ export async function resolvePage(pathname, lang) {
   }
   if (route.pattern === ROUTES.listing && !["new", "mine", "messages"].includes(route.params.id)) {
     const { status, data: l } = await apiStatus(`/marketplace/listings/${encodeURIComponent(route.params.id)}`);
-    if (status === 404) return { status: 404, seo: null };
+    // Paczka 18: ended / deleted listing → the SPA shows "no longer available"; never indexed.
+    if (status === 404 || status === 410) return { status: 404, seo: null };
     if (!l) return { status: 200, seo: null };
     const ph = (l.photos || [])[0];
     const img = typeof ph === "string" ? ph : ph?.url || ph?.full || ph?.thumb;
     return { status: 200, seo: entitySeo(`/marketplace/${l.id}`, {
-      title: `${l.title}${l.price ? ` – ${Number(l.price).toLocaleString("pl-PL")} ${l.currency || "PLN"}` : ""}`,
+      title: `${l.title}${l.price ? ` – ${Number(l.price).toLocaleString(en ? "en-GB" : "pl-PL")} ${l.currency || (en ? "GBP" : "PLN")}` : ""}`,
       description: (l.description || "").slice(0, 180),
       image: img,
     }, lang) };

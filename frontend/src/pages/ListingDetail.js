@@ -9,6 +9,17 @@ import { toast } from "sonner";
 import { useUnits } from "@/lib/units";
 import { userCountry, countryFlag } from "@/lib/catalog";
 
+// Paczka 18: ended / deleted listing page must not be indexed.
+function NoIndex() {
+  useEffect(() => {
+    const m = document.createElement("meta");
+    m.name = "robots"; m.content = "noindex";
+    document.head.appendChild(m);
+    return () => m.remove();
+  }, []);
+  return null;
+}
+
 export default function ListingDetail() {
   const { t } = useTranslation();
   const U = useUnits();
@@ -28,7 +39,7 @@ export default function ListingDetail() {
       .catch(e => setError(errorKind(e)));
   }, [id, retry]);
 
-  if (error) return <PublicStatus kind={error} entity="listing" onRetry={() => setRetry((n) => n + 1)} />;
+  if (error) return <><NoIndex /><PublicStatus kind={error} entity="listing" onRetry={() => setRetry((n) => n + 1)} /></>;
   if (!listing) return <div className="text-vehiq-muted">{t("common.loading")}</div>;
   const isOwner = user?.id === listing.user_id;
 
@@ -147,13 +158,13 @@ export default function ListingDetail() {
                   className="inline-flex items-center gap-2 text-xs px-3 py-1.5 rounded bg-vehiq-gold-dim text-vehiq-gold border border-vehiq-gold/30"
                   data-testid="listing-business-badge"
                 >
-                  <Building2 size={12} /> Weryfikowana firma
+                  <Building2 size={12} /> {t("pubmp.verifiedBiz")}
                   {listing.rental.business_name ? ` · ${listing.rental.business_name}` : ""}
                 </div>
               )}
               {listing.rental.owner_type === "private" && (
                 <div className="inline-flex items-center gap-2 text-xs px-3 py-1.5 rounded bg-vehiq-bg/60 text-vehiq-muted border border-vehiq-border" data-testid="listing-private-badge">
-                  <UserIcon size={12} /> Prywatny
+                  <UserIcon size={12} /> {t("pubmp.private")}
                 </div>
               )}
               <div
@@ -191,7 +202,17 @@ export default function ListingDetail() {
             </form>
           )}
 
-          {!isOwner && (
+          {/* Paczka 18: guests see the listing; acting needs an account and brings them back here. */}
+          {!user && (
+            <div className="vehiq-card p-5 space-y-3" data-testid="listing-guest-actions">
+              <div className="vehiq-overline">{t("marketplace.contact")}</div>
+              <Link to={`/login?next=${encodeURIComponent(`/marketplace/${id}`)}`} className="vehiq-btn-primary w-full inline-flex items-center justify-center gap-2" data-testid="contact-guest-login"><Send size={14} /> {t("pubmp.writeMessage")}</Link>
+              {listing.type === "swap" && <Link to={`/login?next=${encodeURIComponent(`/marketplace/${id}`)}`} className="vehiq-btn-secondary w-full text-center block" data-testid="swap-guest-login">{t("pubmp.proposeSwap")}</Link>}
+              <p className="text-xs text-vehiq-muted">{t("pubmp.loginHint")}</p>
+              <Link to={`/register?next=${encodeURIComponent("/marketplace/new")}`} className="text-sm text-vehiq-gold hover:underline block" data-testid="listing-guest-list-yours">{t("pubmp.listYours")}</Link>
+            </div>
+          )}
+          {!isOwner && user && (
             <button onClick={report} className="text-sm text-vehiq-muted hover:text-red-400 inline-flex items-center gap-1" data-testid="listing-report"><Flag size={12}/> {t("marketplace.report")}</button>
           )}
 
