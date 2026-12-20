@@ -1,0 +1,26 @@
+{
+  "summary": "Guest-only browser tests (360x800 and 1920x1080) for Paczka 17A A7 + B4. ALL requested checks PASS at both viewports. A7: listing 97ef6a85 meta line shows 'Kraków • Pojazd' (PL) / 'Kraków • Vehicle' (EN); listing-specs shows 'ROK 2006 | STAN POJAZDU Uszkodzony, jeździ | KIEROWNICA Lewa (standardowa)' (PL) and 'YEAR 2006 | VEHICLE CONDITION Damaged, drivable | STEERING Left-hand' (EN); no raw keys ('marketplace.types', 'mp.types', 'damaged_runs') found in page text. /marketplace Latest cards: badges 'CZĘŚĆ'/'POJAZD' (PL, CSS uppercase) and 'PART'/'VEHICLE' (EN). Login link href = /login?next=%2Fmarketplace%2F97ef6a85-2252-44e9-b98a-604818b77322 on direct open AND after client-side nav from /marketplace card; clicking it lands on exactly that URL. B4: Parts tab -> make level 'BMW (13) | Audi (4) | Mercedes-Benz (1)' -> Audi -> 'A4 (4)' -> generation level 'B6 (2000–2004) (1) | B7 (2004–2008) (4)' (no year-range labels). Year input 2001 live-filters to only 'B6 (2000–2004) (1)'; clearing restores both. B7 -> 'Hamulce (4)' -> listings: TEST_B4 zacisk A4 B6+B7, TEST_B4 tarcze A4 2004-2008, TEST_B4 klocki A4 2005-2007, TEST_p17b a (pre-existing test listing). Breadcrumb 'Części > Audi > A4 > B7 (2004–2008) > Hamulce'. Back via crumb -> B6 -> 'Hamulce (1)' -> only TEST_B4 zacisk A4 B6+B7; breadcrumb 'B6 (2000–2004)'. Browser back also works (URL state ?type=part&make=Audi&model=A4&gen=B6).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/marketplace Parts tab (360 + 1920)", "issues": ["An empty rounded bar (no content) is rendered between the tabs row and the parts search/breadcrumb area – looks like an empty filter/country container; verify it is intended or hide when empty"]},
+      {"screen": "Listing detail after switching to EN (1920)", "issues": ["Banner 'Listing from another country...' with PL flag appears for a PL listing once language is EN – likely viewer country derived from language; check if intended (not in scope, observation only)"]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Optional: check the empty bar above parts catalogue on Parts tab",
+    "Optional: confirm 'Listing from another country' banner logic when UI language is EN on a PL preview domain"
+  ],
+  "critical_code_review_comments": [
+    "PartsCatalog genLabels is only populated when the generation level is fetched; deep-linking directly to ?gen=B7 (category/listings level) would show breadcrumb 'B7' instead of 'B7 (2004–2008)' (not tested, code reading)."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "100%"},
+  "seed_data_creation": "None. No data created or modified.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "A7/B4 verified guest-only at 360 and 1920. Cookie banner accepted via '[data-testid*=cookie] button'. Note: browser_automation tool rewrites screenshot paths – avoid f-strings in path argument."
+}

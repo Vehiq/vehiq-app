@@ -2389,3 +2389,14 @@ Open: 15B pt 7 (marketplace start view), 15C (car handover); business landing pa
 - API: public_listing() strips PRIVATE_LISTING_FIELDS (contact, VIN, geo, promo_consent, vehicle_id…); list = active only; detail of an inactive listing → 410 listing_inactive (owner sees it); guest_rate_limit 240/min/IP.
 - "Najnowsze" = 4 types (type=vehicle,part,for_parts,project), singular badges mp.typeOne; guest CTAs → /login|/register?next=…
 - Sitemap: active listings for the domain's country; middleware: 410 → 404 + noindex. Tests: tests/test_paczka18.py, iteration_44.
+
+## Paczka 17A + poprawki 18 (20.12.2026) — DONE
+- A1 logged-in non-owner = guest projection on list/detail (owner + admin full); service-listing contact fields (seller-entered) unchanged.
+- A2 seller.name: profiles.name only when name_source=user (email signup / user edited); Google-origin → @slug.
+- A3 condition keys damaged_runs/damaged_dead translated. A4 www.sharago.com = EN (middleware HOSTS, vercel rewrite, sitemap site=en|com fix → GB listings + sharago.com URLs).
+- A5 PL cookie banner = EN content + Cookie Policy link. A6 EN footer copy; TikTok removed from landing footer (still in index.html JSON-LD sameAs).
+- B1 PurchaseTotal (timeline purchase milestone, owner only; P&L tab); /pl includes purchase price + "purchase_formalities" bucket, purchase_items; net = sale − total_cost.
+- B2 PublicHeader on /dla-warsztatow, /dla-dealerow for guests. B3 TimeInput24 for opening hours.
+- B4 backend/data/generations.py + generations_service.py + db.generation_overrides (admin POST /api/marketplace/admin/generations, UI in AdminMarketplace); GET /api/marketplace/generations; tree Make→Model→Generation→Category; fits.generations, listing.generations (for_parts); filters generation & fit_year; title with generation.
+- Migration: scripts/migrate_paczka17a.py (dry-run default, --apply).
+- Tests: tests/test_paczka17a.py, test_paczka17b.py; browser iteration_45 all pass.
