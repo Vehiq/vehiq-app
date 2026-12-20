@@ -206,7 +206,8 @@ def _w3c_date(value) -> str:
 @api_router.get("/sitemap.xml")
 async def sitemap_xml(site: str = "pl"):
     """Sitemap: public pages + published blog posts (served at sharago.pl/sitemap.xml via Vercel rewrite)."""
-    base_url = SITEMAP_BASE_URLS.get(site, SITEMAP_BASE_URL)
+    site = "en" if site in ("en", "com") else "pl"  # Paczka 17A A4: sharago.com / www.sharago.com → EN sitemap
+    base_url = SITEMAP_BASE_URLS[site]
     now_w3c = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     urls: List[str] = []
 
@@ -261,7 +262,7 @@ async def sitemap_xml(site: str = "pl"):
         try:
             from routers.marketplace import TYPE_ALIASES
             types = [x for v in TYPE_ALIASES.values() for x in v]
-            cc = "GB" if site == "com" else "PL"
+            cc = "GB" if site == "en" else "PL"
             async for l in db.listings.find({"status": "active", "is_demo": {"$ne": True}, "type": {"$in": types}, "country": cc},
                                             {"_id": 0, "id": 1, "updated_at": 1, "created_at": 1}).sort("created_at", -1).limit(10000):
                 loc = xml_escape(f"{base_url}/marketplace/{l['id']}")

@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import adminApi from "@/lib/adminApi";
+import AdminGenerations from "@/pages/admin/AdminGenerations";
 import { useUnits } from "@/lib/units";
 
 const PAGE_SIZE = 20;
@@ -168,6 +169,7 @@ export default function AdminMarketplace() {
           </button>
         </div>
       </div>
+      <AdminGenerations />
     </div>
   );
 }

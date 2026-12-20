@@ -6,7 +6,7 @@ export const config = {
   matcher: ["/((?!api/|assets/|.*\\..*).*)", "/robots.txt"],
 };
 
-const HOSTS = { "sharago.pl": "pl", "sharago.com": "en" };
+const HOSTS = { "sharago.pl": "pl", "sharago.com": "en", "www.sharago.com": "en" };
 const API_TIMEOUT_MS = 2500;
 const ROBOTS_EN = "User-agent: *\nAllow: /\n\nSitemap: https://sharago.com/sitemap.xml\n";
 

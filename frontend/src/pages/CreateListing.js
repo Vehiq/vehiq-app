@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { ArrowLeft, Plus, X } from "lucide-react";
 import BulkPhotoUploader from "@/components/BulkPhotoUploader";
 import ListingTypeFields from "@/components/listing/ListingTypeFields";
+import { GenerationPicker, useGenerations, genSpan } from "@/components/listing/GenerationPicker";
 import { MoneyInput } from "@/components/MoneyInput";
 import { useUnits, kmToDisplay, displayToKm, withDistance } from "@/lib/units";
 import { COUNTRIES, userCountry } from "@/lib/catalog";
@@ -74,6 +75,7 @@ export default function CreateListing() {
   });
   const [busy, setBusy] = useState(false);
   const [limitModal, setLimitModal] = useState(false);
+  const forPartsGens = useGenerations(form.type === "full_parts" ? form.make : "", form.model);
 
   // Bug 23 (Iter 51): Edit mode — load the existing listing and prefill.
   useEffect(() => {
@@ -107,6 +109,7 @@ export default function CreateListing() {
           rental: data.rental || f.rental,
           service: data.service || f.service,
           part: data.part ? { ...data.part, category14: data.part.part_category } : f.part,
+          generations: data.generations || [],
           title_manual: true,
           promo_consent: !!data.promo_consent,
         }));
@@ -248,6 +251,7 @@ export default function CreateListing() {
         working: form.type === "full_parts" ? (form.working || []) : null, parts_separately: form.type === "full_parts" ? !!form.parts_separately : null,
         stage: form.type === "project" ? Number(form.stage ?? 50) : null, done_text: s(form.done_text) || null, todo_text: s(form.todo_text) || null,
         documents: form.type === "project" ? (form.documents || null) : null,
+        generations: form.type === "full_parts" ? (form.generations || []) : null,
       };
       // Drop fields not relevant for current type — but ALWAYS send valid types
       if (payload.type !== "parts") { payload.parts_category = null; payload.parts_subcategory = null; }
@@ -552,6 +556,15 @@ export default function CreateListing() {
                 <input value={form.model} onChange={(e) => setForm({...form, model: e.target.value})} className="vehiq-input" data-testid="listing-model" />
               )}
             </div>
+            {form.type === "full_parts" && (
+              <div className="md:col-span-2">
+                <GenerationPicker gens={forPartsGens} value={form.generations} onChange={(codes) => {
+                  const sp = genSpan(forPartsGens, codes);
+                  const y = Number(form.year);
+                  setForm({ ...form, generations: codes, year: sp && !(y >= sp[0] && y <= sp[1]) ? "" : form.year });
+                }} testId="listing-generation" />
+              </div>
+            )}
           </div>
         )}
 

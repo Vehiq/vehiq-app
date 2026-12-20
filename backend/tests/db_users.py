@@ -36,3 +36,8 @@ def make_user(prefix="test_p11"):
                             "onboarded": True, "created_at": datetime.now(timezone.utc).isoformat()})
     tok = jwt.encode({"sub": uid, "type": "user", "tv": 0, "exp": datetime.now(timezone.utc) + timedelta(hours=2)}, SECRET, algorithm="HS256")
     return {"email": email, "id": uid, "token": tok, "h": {"Authorization": f"Bearer {tok}"}}
+
+
+def reset_rate(*scopes):
+    """Tests create many listings from one IP; clear only these scopes' hits in the preview DB."""
+    DB.rate_hits.delete_many({"scope": {"$in": list(scopes)}})

@@ -319,7 +319,9 @@
       "fuel": "Fuel",
       "insurance": "Insurance",
       "inspection": "MOT & inspections",
-      "other": "Other"
+      "other": "Other",
+      "purchase": "Purchase price",
+      "purchase_formalities": "Purchase & paperwork"
     }
   },
   "ai": {
@@ -359,9 +361,11 @@
       "project": "Project",
       "damaged": "Damaged",
       "for_parts": "For parts",
-      "damagedRuns": "Damaged (drives)",
-      "damagedDead": "Damaged (doesn't drive)",
-      "restoration": "Restoration project"
+      "damagedRuns": "Damaged, drivable",
+      "damagedDead": "Damaged, not drivable",
+      "restoration": "Restoration project",
+      "damaged_runs": "Damaged, drivable",
+      "damaged_dead": "Damaged, not drivable"
     },
     "steering": {
       "left": "Left-hand",
@@ -1660,7 +1664,10 @@
       "part": "Part",
       "for_parts": "Car for parts",
       "project": "Project"
-    }
+    },
+    "generation": "Generation",
+    "allYears": "All years",
+    "fitYear": "Year (fits)"
   },
   "reminders": {
     "overdueMsg": "Last done {{months}} months ago (recommended every {{limit}}).",
@@ -1772,5 +1779,19 @@
     "backToMarket": "Go to the marketplace",
     "verifiedBiz": "Verified business",
     "private": "Private"
+  },
+  "purchaseCost": {
+    "total": "Total purchase cost",
+    "price": "Purchase price",
+    "formalPct": "Import & paperwork costs: {{amount}} ({{pct}}% of purchase price)",
+    "formal": "Import & paperwork costs: {{amount}}"
+  },
+  "admGen": {
+    "title": "Model generations (parts catalogue)",
+    "load": "Show",
+    "none": "No generations in the dictionary – the catalogue shows a single \"All years\" branch.",
+    "code": "Generation code",
+    "add": "Add generation",
+    "hide": "Hide"
   }
 }

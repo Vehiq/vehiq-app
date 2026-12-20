@@ -6,6 +6,7 @@ import "leaflet/dist/leaflet.css";
 import "@/components/MapView"; // registers default Leaflet marker icons
 import { Upload, CheckCircle2 } from "lucide-react";
 import api from "@/lib/api";
+import { TimeInput24 } from "@/components/TimeInput24";
 
 export const VOIVODESHIPS = ["dolnośląskie", "kujawsko-pomorskie", "lubelskie", "lubuskie", "łódzkie", "małopolskie", "mazowieckie", "opolskie",
   "podkarpackie", "podlaskie", "pomorskie", "śląskie", "świętokrzyskie", "warmińsko-mazurskie", "wielkopolskie", "zachodniopomorskie"];
@@ -99,8 +100,8 @@ export default function BusinessProfileForm({ biz, onSaved }) {
             <span className="w-28 text-sm">{t(`bizp.profile.days.${d}`)}</span>
             {(f.opening_hours[d] || []).map((s, i) => (
               <span key={i} className="inline-flex items-center gap-1">
-                <input type="time" value={s.open} onChange={(e) => setSlot(d, i, "open", e.target.value)} className="vehiq-input py-1 text-sm" data-testid={`bizform-open-${d}-${i}`} />–
-                <input type="time" value={s.close} onChange={(e) => setSlot(d, i, "close", e.target.value)} className="vehiq-input py-1 text-sm" data-testid={`bizform-close-${d}-${i}`} />
+                <TimeInput24 value={s.open} onChange={(v) => setSlot(d, i, "open", v)} testId={`bizform-open-${d}-${i}`} />–
+                <TimeInput24 value={s.close} onChange={(v) => setSlot(d, i, "close", v)} testId={`bizform-close-${d}-${i}`} />
                 <button type="button" onClick={() => set("opening_hours", { ...f.opening_hours, [d]: f.opening_hours[d].filter((_, j) => j !== i) })} className="text-xs text-red-400 px-1">×</button>
               </span>))}
             {(f.opening_hours[d] || []).length === 0 && <span className="text-xs text-vehiq-muted">{t("bizp.form.closed")}</span>}

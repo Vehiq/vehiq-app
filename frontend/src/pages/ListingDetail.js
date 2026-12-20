@@ -96,6 +96,7 @@ export default function ListingDetail() {
                 {listing.year && <Spec label={t("vehicle.year")} value={listing.year} />}
                 {listing.mileage != null && <Spec label={t("vehicle.mileage")} value={U.dual(listing.mileage, listing.mileage_unit)} />}
                 {listing.condition && <Spec label={t("marketplace.conditionLabel")} value={t(`marketplace.conditions.${listing.condition}`, { defaultValue: listing.condition })} />}
+                {listing.generations?.length > 0 && <Spec label={t("mp.generation")} value={listing.generations.join(", ")} />}
                 {listing.steering && <Spec label={t("marketplace.steeringLabel")} value={t(`marketplace.steering.${listing.steering}`, { defaultValue: listing.steering })} />}
               </div>
             )}
@@ -105,7 +106,7 @@ export default function ListingDetail() {
                 <div className="vehiq-overline mb-1">{t("mp.fitsAll")}</div>
                 <ul className="text-sm text-vehiq-text list-disc pl-5 space-y-0.5">
                   {listing.part.fits.map((f, i) => (
-                    <li key={i}>{[f.make, f.model === "other" ? t("mp.otherModel") : f.model, [f.year_from, f.year_to].filter(Boolean).join("–"), f.engine].filter(Boolean).join(" – ")}</li>
+                    <li key={i}>{[f.make, f.model === "other" ? t("mp.otherModel") : [f.model, (f.generations || []).join("/")].filter(Boolean).join(" "), [f.year_from, f.year_to].filter(Boolean).join("–"), f.engine].filter(Boolean).join(" – ")}</li>
                   ))}
                 </ul>
               </div>

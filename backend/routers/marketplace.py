@@ -12,6 +12,7 @@ from auth_utils import get_current_user, get_optional_user
 from email_service import send_email, fire_and_forget, send_notification, tpl_new_message
 from activity import log_activity
 from sanitizer import sanitize_plain
+from generations_service import merged, apply_to_fit, branch_codes, covering, overrides as gen_overrides
 
 router = APIRouter(prefix="/marketplace", tags=["marketplace"])
 
@@ -49,7 +50,12 @@ async def normalize_listing(doc: dict, user: dict) -> dict:
             part["fits"] = [{"make": mk, "model": md or "other", "year_from": part.get("part_year_from") or doc.get("year"),
                              "year_to": part.get("part_year_to") or doc.get("year"), "other_model": not md}]
         part["fits"] = [{**f, "model": f["model"] if not f.get("other_model") else "other"} for f in (part.get("fits") or [])][:10]
+        ov = await gen_overrides(get_db())
+        part["fits"] = [apply_to_fit(f, merged(f.get("make"), f.get("model"), ov)) for f in part["fits"]]
         out["part"] = part
+    if t == "for_parts":
+        gens = merged(doc.get("make"), doc.get("model"), await gen_overrides(get_db()))
+        out["generations"] = [c for c in (doc.get("generations") or []) if c in {g["code"] for g in gens}]
     if doc.get("working") is not None:
         out["working"] = [w for w in doc["working"] if w in WORKING_PARTS]
     if doc.get("stage") is not None:
@@ -68,40 +74,58 @@ async def normalize_listing(doc: dict, user: dict) -> dict:
     return out
 
 
-def _year_bucket(f: dict) -> str:
-    a, b = f.get("year_from"), f.get("year_to")
-    return f"{a or b or ''}-{b or a or ''}".strip("-") or "any"
+@router.get("/generations", dependencies=[GUEST_LIMIT])
+async def list_generations(make: str, model: str, year: Optional[int] = None):
+    """Paczka 17A B4: generations of a model ([] = not in the dictionary); ?year= → only those covering that year."""
+    gens = merged(make, model, await gen_overrides(get_db()))
+    return {"items": covering(gens, year, year) if year else gens}
 
 
 @router.get("/parts/tree", dependencies=[GUEST_LIMIT])
-async def parts_tree(make: Optional[str] = None, model: Optional[str] = None, years: Optional[str] = None,
+async def parts_tree(make: Optional[str] = None, model: Optional[str] = None, generation: Optional[str] = None,
                      category: Optional[str] = None, country: Optional[str] = None, international: bool = False,
                      user=Depends(get_optional_user)):
-    """Catalogue: Make → Model → Years → Category → listings. Only branches that have listings; counts after country filter."""
+    """Catalogue: Make → Model → Generation → Category → listings. Only branches that have listings; one listing
+    fitting 2 generations shows in both. Models without generations in the dictionary → single 'all' branch."""
     db = get_db()
     f = {"status": "active", "type": {"$in": TYPE_ALIASES["part"]}, "is_demo": {"$ne": True}, "part.fits": {"$exists": True, "$ne": []}}
     if not international:
         f["country"] = (country or user_country(user)).upper()
     docs = await db.listings.find(f, {"_id": 0, "id": 1, "part": 1}).to_list(5000)
-    path = [("make", make), ("model", model), ("years", years), ("category", category)]
+    ov = await gen_overrides(db)
+    gen_cache: dict = {}
+    path = [("make", make), ("model", model), ("generation", generation), ("category", category)]
     level = next((i for i, (_, v) in enumerate(path) if not v), 4)
     counts: dict = {}
+    labels: dict = {}
     matched: list = []
     for d in docs:
         cat = (d.get("part") or {}).get("part_category") or "other"
         hit = False
         for fit in (d.get("part") or {}).get("fits") or []:
-            vals = {"make": fit.get("make"), "model": fit.get("model"), "years": _year_bucket(fit), "category": cat}
-            if any(vals[k] != v for k, v in path[:level]):
-                continue
-            hit = True
-            if level < 4:
-                key = vals[path[level][0]]
-                counts.setdefault(key, set()).add(d["id"])
+            key = (fit.get("make"), fit.get("model"))
+            if key not in gen_cache:
+                gen_cache[key] = merged(*key, ov)
+            gens = gen_cache[key]
+            for code in (branch_codes(fit, gens) if level >= 2 else [None]):
+                vals = {"make": fit.get("make"), "model": fit.get("model"), "generation": code, "category": cat}
+                if any(vals[k] != v for k, v in path[:level]):
+                    continue
+                hit = True
+                if level < 4:
+                    counts.setdefault(vals[path[level][0]], set()).add(d["id"])
+                    if level == 2:
+                        labels[code] = next(({"label": g["label"], "year_from": g["year_from"], "year_to": g["year_to"]}
+                                             for g in gens if g["code"] == code), {})
         if hit and level == 4:
             matched.append(d["id"])
-    options = sorted(({"key": k, "count": len(v)} for k, v in counts.items()), key=lambda o: (-o["count"], o["key"]))
-    return {"level": ["make", "model", "years", "category", "listings"][level], "options": options, "listing_ids": matched}
+    opts = [{"key": k, "count": len(v), **(labels.get(k, {}) if level == 2 else {})} for k, v in counts.items()]
+    if level == 2:  # generations in chronological order, 'all' last
+        order = {g["code"]: i for i, g in enumerate(merged(make, model, ov))}
+        opts.sort(key=lambda o: order.get(o["key"], 10_000))
+    else:
+        opts.sort(key=lambda o: (-o["count"], o["key"]))
+    return {"level": ["make", "model", "generation", "category", "listings"][level], "options": opts, "listing_ids": matched}
 
 
 def _empty_to_none(v):
@@ -194,6 +218,7 @@ class PartFit(BaseModel):
     year_to: Optional[int] = Field(default=None, ge=1900, le=2100)
     engine: Optional[str] = Field(default=None, max_length=30)  # Paczka 16 B7, e.g. 2.0 TFSI / OM602
     other_model: bool = False
+    generations: Optional[List[str]] = Field(default=None, max_length=10)  # Paczka 17A B4: codes from the dictionary
 
 
 class PartDetails(BaseModel):
@@ -271,6 +296,7 @@ class ListingIn(BaseModel):
     done_text: Optional[str] = None
     todo_text: Optional[str] = None
     documents: Optional[str] = None
+    generations: Optional[List[str]] = Field(default=None, max_length=10)  # Paczka 17A B4: "for parts" car generation(s)
 
     @field_validator(
         "type", "category", "title", "description", "location", "vehicle_id",
@@ -315,6 +341,32 @@ PRIVATE_LISTING_FIELDS = (
 )
 
 
+SELLER_FIELDS = {"_id": 0, "id": 1, "name": 1, "avatar": 1, "location": 1, "created_at": 1, "slug": 1, "auth_provider": 1, "name_source": 1}
+
+
+def seller_card(p: Optional[dict]) -> Optional[dict]:
+    """Paczka 17A A2: a Google full name is never shown unless the user set it as their name; else the @username (slug)."""
+    if not p:
+        return None
+    src = p.get("name_source") or ("google" if p.get("auth_provider") == "google" else "user")
+    name = p.get("name") if src == "user" else (p.get("slug") or "")
+    return {"id": p["id"], "name": name or p.get("slug") or "", "avatar": p.get("avatar"),
+            "location": p.get("location"), "created_at": p.get("created_at")}
+
+
+async def viewer_is_admin(authorization: Optional[str], user: Optional[dict]) -> bool:
+    if (user or {}).get("role") == "admin":
+        return True
+    if not authorization:
+        return False
+    try:
+        from auth_utils import get_admin
+        await get_admin(authorization)
+        return True
+    except Exception:
+        return False
+
+
 def public_listing(l: dict) -> dict:
     out = {k: v for k, v in l.items() if k not in PRIVATE_LISTING_FIELDS}
     if isinstance(out.get("rental"), dict):
@@ -351,6 +403,8 @@ async def list_listings(
     parts_separately: Optional[bool] = None,
     documents: Optional[str] = None,
     min_stage: Optional[int] = None,
+    generation: Optional[str] = None,
+    fit_year: Optional[int] = None,
     lat: Optional[float] = None,
     lng: Optional[float] = None,
     radius: int = 25,
@@ -360,6 +414,7 @@ async def list_listings(
     page: int = 1,
     limit: int = 10,
     user=Depends(get_optional_user),
+    authorization: Optional[str] = Header(None),
 ):
     db = get_db()
     f = {"status": "active"}  # Paczka 18: public list = active listings only (status param ignored)
@@ -411,6 +466,13 @@ async def list_listings(
         f["parts_separately"] = parts_separately
     if min_stage is not None:
         f["stage"] = {"$gte": min_stage}
+    # Paczka 17A B4: generation filter; a typed year matches parts whose fit (years filled from the generation) covers it.
+    if generation:
+        f.setdefault("$and", []).append({"$or": [{"part.fits.generations": generation[:20]}, {"generations": generation[:20]}]})
+    if fit_year is not None:
+        f.setdefault("$and", []).append({"$or": [
+            {"part.fits": {"$elemMatch": {"year_from": {"$lte": fit_year}, "year_to": {"$gte": fit_year}}}},
+            {"type": {"$nin": TYPE_ALIASES["part"]}, "year": fit_year}]})
     if year_from is not None or year_to is not None:
         f["year"] = {k: v for k, v in (("$gte", year_from), ("$lte", year_to)) if v is not None}
     if q:
@@ -462,7 +524,8 @@ async def list_listings(
     user_ids = list({i["user_id"] for i in items})
     sellers = {}
     if user_ids:
-        async for u in db.profiles.find({"id": {"$in": user_ids}}, {"_id": 0, "id": 1, "name": 1, "avatar": 1, "location": 1}):
+        async for u in db.profiles.find({"id": {"$in": user_ids}}, SELLER_FIELDS):
+            u = seller_card(u)
             # Iter 43: sanitise seller avatar — never leak base64 in list payload.
             av = u.get("avatar")
             if isinstance(av, str) and not (av.startswith("http://") or av.startswith("https://")):
@@ -494,6 +557,10 @@ async def list_listings(
             else:
                 i["cover_photo"] = None
         i.pop("photos", None)
+    # Paczka 17A A1: logged-in non-owners get the same safe projection as guests; owner + admin unchanged.
+    admin = await viewer_is_admin(authorization, user)
+    uid = (user or {}).get("id")
+    items = [i if admin or i.get("user_id") == uid else public_listing(i) for i in items]
     return {"items": items, "total": total, "page": page, "limit": limit}
 
 
@@ -516,22 +583,11 @@ async def get_listing(listing_id: str, authorization: Optional[str] = Header(Non
     l = await db.listings.find_one({"id": listing_id}, {"_id": 0})
     if not l:
         raise HTTPException(status_code=404, detail="Listing not found")
-    seller = await db.profiles.find_one({"id": l["user_id"]}, {"_id": 0, "id": 1, "name": 1, "avatar": 1, "location": 1, "created_at": 1})
-    l["seller"] = seller
-
-    # Iter 48: mask contact details from anonymous viewers to reduce scraper
-    # PII harvest. The owner sees full values; logged-in users see masked
-    # ones (they can still initiate contact via /marketplace/messages).
-    viewer_id = None
-    if authorization:
-        try:
-            from auth_utils import decode_token
-            payload = decode_token(authorization.replace("Bearer ", "").strip())
-            viewer_id = (payload or {}).get("sub")
-        except Exception:
-            viewer_id = None
-    is_owner = viewer_id and viewer_id == l.get("user_id")
-    if is_owner:
+    seller = await db.profiles.find_one({"id": l["user_id"]}, SELLER_FIELDS)
+    l["seller"] = seller_card(seller)
+    # Paczka 17A A1: owner + admin see everything; any other viewer (guest or logged-in) gets the public projection.
+    user = await get_optional_user(authorization)
+    if (user and user["id"] == l.get("user_id")) or await viewer_is_admin(authorization, user):
         return l
     # Paczka 18: ended / sold / deleted listings → 410 for everyone but the owner ("no longer available" page).
     if l.get("status") != "active":
@@ -921,3 +977,28 @@ async def listing_cover_stream(listing_id: str):
         raise HTTPException(status_code=404, detail="No cover")
     return _base64_to_response(data)
 
+
+
+# ---- Paczka 17A B4: admin can add / correct generations (overrides merged over the fixed list) ----
+class GenerationIn(BaseModel):
+    make: str = Field(min_length=1, max_length=40)
+    model: str = Field(min_length=1, max_length=60)
+    code: str = Field(min_length=1, max_length=20)
+    year_from: int = Field(ge=1900, le=2100)
+    year_to: Optional[int] = Field(default=None, ge=1900, le=2100)
+    disabled: bool = False
+
+
+@router.post("/admin/generations")
+async def admin_upsert_generation(payload: GenerationIn, authorization: Optional[str] = Header(None)):
+    from auth_utils import get_admin
+    admin = await get_admin(authorization)
+    if payload.year_to and payload.year_to < payload.year_from:
+        raise HTTPException(status_code=422, detail="year_to_before_year_from")
+    from generations_service import canon_make, canon_model
+    mk = canon_make(payload.make) or payload.make.strip()
+    md = (canon_model(mk, payload.model) if canon_make(payload.make) else None) or " ".join(payload.model.split())
+    doc = {"make": mk, "model": md, "code": payload.code.strip(), "year_from": payload.year_from, "year_to": payload.year_to,
+           "disabled": payload.disabled, "updated_by": admin["email"], "updated_at": datetime.now(timezone.utc).isoformat()}
+    await get_db().generation_overrides.update_one({"make": mk, "model": md, "code": doc["code"]}, {"$set": doc}, upsert=True)
+    return {"ok": True, "items": merged(mk, md, await gen_overrides(get_db()))}

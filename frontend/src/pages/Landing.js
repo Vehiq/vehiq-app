@@ -57,7 +57,6 @@ const FEATURES = [
 
 const SOCIALS = [
   { name: "Instagram",  href: "https://www.instagram.com/sharago.pl" },
-  { name: "TikTok",     href: "https://www.tiktok.com/@sharago.pl" },
   { name: "Facebook",   href: "https://www.facebook.com/sharago" },
   { name: "LinkedIn",   href: "https://www.linkedin.com/company/sharago" },
   { name: "X",          href: "https://x.com/sharagopl" },
@@ -127,7 +126,7 @@ export default function Landing() {
       ctaBtn: "Try the demo now",
       ctaSub: "Full access to every feature. No credit card. Data wiped after 24h.",
       ctaJoin: "Join the drivers already managing their cars on Sharago.",
-      footerCopy: "Sharago — Virtual Garage for every driver in Poland.",
+      footerCopy: "Sharago — Virtual garage for car people.",
       legalPriv: "Privacy policy",
       legalTerm: "Terms of service",
       legalCont: "Contact",

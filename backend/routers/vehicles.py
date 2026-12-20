@@ -852,6 +852,10 @@ async def add_service_entry(vehicle_id: str, payload: dict, user=Depends(get_cur
     return doc
 
 
+PURCHASE_TYPES = ("transport", "excise", "import_duty", "registration_fees", "registration_inspection",
+                  "doc_translation", "purchase_insurance", "formal_other")
+
+
 @router.get("/{vehicle_id}/pl")
 async def get_pl(vehicle_id: str, user=Depends(get_current_user)):
     """Bug 15 (Iter 50): full cost centre — total, cost/month, cost/km, and
@@ -865,17 +869,25 @@ async def get_pl(vehicle_id: str, user=Depends(get_current_user)):
     all_services = await db.service_entries.find({"vehicle_id": vehicle_id}, {"_id": 0}).to_list(2000)
     all_fuel = await db.fuel_logs.find({"vehicle_id": vehicle_id}, {"_id": 0}).to_list(2000)
     totals_by_currency = merge_totals(sum_by_currency(all_services, "cost"), sum_by_currency(all_fuel, "total_cost"))
+    # Paczka 17A B1: the purchase price is part of the car's total cost (owner-only endpoint).
+    purchase = float(v.get("purchase_price") or 0)
+    purchase_cur = clean_currency(v.get("purchase_price_currency"), user_units(user)["currency"])
+    if purchase:
+        totals_by_currency = merge_totals(totals_by_currency, {purchase_cur: purchase})
     cur = primary_currency(totals_by_currency, clean_currency(v.get("purchase_price_currency"), user_units(user)["currency"]))
     services = [x for x in all_services if clean_currency(x.get("currency")) == cur]
     fuel = [x for x in all_fuel if clean_currency(x.get("currency")) == cur]
 
     # Category breakdown. `service_type` uses the 24-subtype vocabulary from
     # Iter 38 — group by domain for a readable summary in the UI.
-    cat_totals = {"service_repairs": 0.0, "fuel": 0.0, "insurance": 0.0, "inspection": 0.0, "other": 0.0}
+    cat_totals = {"purchase": purchase if purchase_cur == cur else 0.0, "purchase_formalities": 0.0,
+                  "service_repairs": 0.0, "fuel": 0.0, "insurance": 0.0, "inspection": 0.0, "other": 0.0}
     for s in services:
         cost = float(s.get("cost") or 0)
         st = (s.get("service_type") or s.get("type") or "").lower()
-        if "insurance" in st:
+        if st in PURCHASE_TYPES:
+            cat_totals["purchase_formalities"] += cost
+        elif "insurance" in st:
             cat_totals["insurance"] += cost
         elif "inspection" in st or "mot" in st:
             cat_totals["inspection"] += cost
@@ -924,11 +936,13 @@ async def get_pl(vehicle_id: str, user=Depends(get_current_user)):
         monthly[key] = round(monthly.get(key, 0.0) + cost_val, 2)
     monthly_series = [{"month": k, "amount": monthly[k]} for k in sorted(monthly.keys())[-12:]]
 
-    purchase = float(v.get("purchase_price") or 0)
     sale = float(v.get("sale_price") or 0)
     current_value = float(v.get("current_value") or 0)
     same_cur = all(clean_currency(v.get(k), cur) == cur for k in ("purchase_price_currency", "sale_price_currency"))
-    net = (sale - purchase - total_cost) if (sale and same_cur) else None
+    net = (sale - total_cost) if (sale and same_cur) else None  # total_cost already includes the purchase price
+    purchase_items = [{"type": (x.get("service_type") or x.get("type")), "cost": float(x.get("cost") or 0),
+                       "currency": clean_currency(x.get("currency"))}
+                      for x in all_services if (x.get("service_type") or x.get("type") or "").lower() in PURCHASE_TYPES and x.get("cost")]
 
     return {
         "vehicle_id": vehicle_id,
@@ -951,6 +965,7 @@ async def get_pl(vehicle_id: str, user=Depends(get_current_user)):
         "monthly_series": monthly_series,
         "net_result": net,
         "is_sold": bool(sale and v.get("status") == "archived"),
+        "purchase_items": purchase_items,
     }
 
 

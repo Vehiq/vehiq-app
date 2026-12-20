@@ -1,4 +1,6 @@
 import { Link } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
+import PublicHeader from "@/components/layout/PublicHeader";
 import { useTranslation } from "react-i18next";
 import { Wrench, QrCode, Users, Search, Store, TrendingUp, Check, ArrowRight, BadgeCheck } from "lucide-react";
 
@@ -16,6 +18,7 @@ export function FreeBetaNotice({ className = "" }) {
 
 export default function BusinessLanding({ kind, ctaHref, ctaLabel, testId, ctaTestId }) {
   const { t } = useTranslation();
+  const { user, loading } = useAuth();
   const k = (x) => t(`bizland.${kind}.${x}`);
   const BadgeIcon = kind === "ws" ? Wrench : Store;
   const Cta = ({ suffix = "" }) => (
@@ -25,6 +28,7 @@ export default function BusinessLanding({ kind, ctaHref, ctaLabel, testId, ctaTe
   );
   return (
     <div className="min-h-screen bg-vehiq-bg text-vehiq-text" data-testid={testId}>
+      {!user && !loading && <header className="border-b border-vehiq-border"><PublicHeader className="!pt-3 !pb-3" /></header>}
       <section className="max-w-4xl mx-auto px-6 pt-16 pb-12 text-center">
         <div className="inline-flex items-center gap-2 rounded-full border border-vehiq-gold/40 bg-vehiq-gold-dim px-3 py-1 text-[11px] text-vehiq-gold uppercase tracking-widest mb-6">
           <BadgeIcon size={12} /> {k("badge")}

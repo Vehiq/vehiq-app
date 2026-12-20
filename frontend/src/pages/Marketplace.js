@@ -10,12 +10,13 @@ import { SkeletonListingGrid } from "@/components/Skeleton";
 import usePageSeo from "@/hooks/usePageSeo";
 import { ROUTES } from "@/routes/paths";
 import { useUnits } from "@/lib/units";
-import { LISTING_TYPES, COUNTRIES, FUEL_OPTIONS, TRANSMISSIONS, BODY_TYPES, PART_CONDITIONS, PART_CATEGORIES, DOCUMENTS, SORTS, RADII, userCountry, countryFlag } from "@/lib/catalog";
+import { LISTING_TYPES, COUNTRIES, FUEL_OPTIONS, TRANSMISSIONS, BODY_TYPES, PART_CONDITIONS, PART_CATEGORIES, DOCUMENTS, SORTS, RADII, ALL_MAKES, userCountry, countryFlag } from "@/lib/catalog";
+import { useGenerations } from "@/components/listing/GenerationPicker";
 import { ListingCard } from "@/components/marketplace/ListingCard";
 import { PartsCatalog } from "@/components/marketplace/PartsCatalog";
 
 // Paczka 14 B7/B8: 4 type tabs, basic search (phrase, country, international, max price) + "More filters" per tab.
-const ADV = ["year_from", "year_to", "max_mileage", "fuel", "transmission", "body_type", "part_condition", "part_category", "shipping", "parts_separately", "documents", "min_stage", "city", "radius", "sort"];
+const ADV = ["make", "model", "generation", "fit_year", "year_from", "year_to", "max_mileage", "fuel", "transmission", "body_type", "part_condition", "part_category", "shipping", "parts_separately", "documents", "min_stage", "city", "radius", "sort"];
 const Sel = ({ k, value, onChange, opts, label, t }) => (
   <label className="block min-w-0"><span className="vehiq-overline mb-1 block">{label}</span>
     <select value={value || ""} onChange={(e) => onChange(k, e.target.value)} className="vehiq-input w-full" data-testid={`mp-adv-${k}`}>
@@ -43,7 +44,8 @@ function MoreFilters({ type, f, set }) {
         <Sel k="part_category" value={f.part_category} onChange={set} t={t} label={t("mp.partCategory")} opts={PART_CATEGORIES.map((v) => ({ v, l: t(`mp.partCat.${v}`) }))} />
         <Sel k="part_condition" value={f.part_condition} onChange={set} t={t} label={t("mp.condition")} opts={PART_CONDITIONS.map((v) => ({ v, l: t(`mp.partCondition.${v}`) }))} />
         <Sel k="shipping" value={f.shipping} onChange={set} t={t} label={t("mp.shipping")} opts={yes} /></>}
-      {type === "for_parts" && <Sel k="parts_separately" value={f.parts_separately} onChange={set} t={t} label={t("mp.partsSeparately")} opts={yes} />}
+      {type === "for_parts" && <><Sel k="parts_separately" value={f.parts_separately} onChange={set} t={t} label={t("mp.partsSeparately")} opts={yes} />
+        <GenerationFilter f={f} set={set} /></>}
       {type === "project" && <>
         <Sel k="min_stage" value={f.min_stage} onChange={set} t={t} label={t("mp.minStage")} opts={[25, 50, 75].map((v) => ({ v, l: `${v}%` }))} />
         <Sel k="documents" value={f.documents} onChange={set} t={t} label={t("mp.documents")} opts={DOCUMENTS.map((v) => ({ v, l: t(`mp.docs.${v}`) }))} /></>}
@@ -53,6 +55,22 @@ function MoreFilters({ type, f, set }) {
       <Sel k="sort" value={f.sort} onChange={set} t={t} label={t("mp.sort")} opts={SORTS.map((v) => ({ v, l: t(`mp.sorts.${v}`) }))} />
     </div>
   );
+}
+
+// Paczka 17A B4: make → model → generation; a typed year keeps only the generations covering it.
+function GenerationFilter({ f, set }) {
+  const { t } = useTranslation();
+  const gens = useGenerations(f.make, f.model);
+  const y = Number(f.fit_year);
+  const shown = y > 1900 ? gens.filter((g) => g.year_from <= y && y <= (g.year_to || new Date().getFullYear())) : gens;
+  return (<>
+    <Sel k="make" value={f.make} onChange={(k, v) => { set(k, v); set("generation", ""); }} t={t} label={t("vehicle.make")} opts={ALL_MAKES.map((v) => ({ v, l: v }))} />
+    <label className="block min-w-0"><span className="vehiq-overline mb-1 block">{t("vehicle.model")}</span>
+      <input value={f.model || ""} onChange={(e) => { set("model", e.target.value); set("generation", ""); }} className="vehiq-input w-full" data-testid="mp-adv-model" /></label>
+    <label className="block min-w-0"><span className="vehiq-overline mb-1 block">{t("mp.fitYear")}</span>
+      <input type="number" min={1900} value={f.fit_year || ""} onChange={(e) => set("fit_year", e.target.value)} className="vehiq-input w-full" data-testid="mp-adv-fit_year" /></label>
+    {gens.length > 0 && <Sel k="generation" value={f.generation} onChange={set} t={t} label={t("mp.generation")} opts={shown.map((g) => ({ v: g.code, l: g.label }))} />}
+  </>);
 }
 
 export default function Marketplace() {
@@ -77,7 +95,7 @@ export default function Marketplace() {
 
   const query = useCallback(async (page = 1) => {
     const q = { type: type === "latest" ? LISTING_TYPES.join(",") : type, country, international, page, limit: 12 };
-    ["q", "max_price", "year_from", "year_to", "fuel", "transmission", "body_type", "part_condition", "part_category", "shipping", "parts_separately", "documents", "min_stage", "sort"].forEach((k) => { if (p[k]) q[k] = p[k]; });
+    ["q", "max_price", "make", "model", "generation", "fit_year", "year_from", "year_to", "fuel", "transmission", "body_type", "part_condition", "part_category", "shipping", "parts_separately", "documents", "min_stage", "sort"].forEach((k) => { if (p[k]) q[k] = p[k]; });
     if (p.max_mileage) q.max_mileage = U.toKm(Number(p.max_mileage));
     if (p.city) {
       try { const g = await api.get("/geo/lookup", { params: { q: p.city, country: international ? undefined : country } }); Object.assign(q, { lat: g.data.lat, lng: g.data.lng, radius: Number(p.radius || 25) }); }
@@ -101,8 +119,8 @@ export default function Marketplace() {
   const setF = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   const tab = (k) => push({ type: k === "latest" ? "" : k, country: p.country });
   const submit = (e) => { e.preventDefault(); push({ ...form, type: type === "latest" ? "" : type }); };
-  const partPath = { make: p.make, model: p.model, years: p.years, category: p.cat };
-  const setPartPath = (pp) => push({ type: "part", country: p.country, make: pp.make, model: pp.model, years: pp.years, cat: pp.category });
+  const partPath = { make: p.make, model: p.model, generation: p.gen, category: p.cat };
+  const setPartPath = (pp) => push({ type: "part", country: p.country, make: pp.make, model: pp.model, gen: pp.generation, cat: pp.category });
 
   return (
     <div className="space-y-5 animate-fade-in max-w-full overflow-x-hidden" data-testid="marketplace-page">

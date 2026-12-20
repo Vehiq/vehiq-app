@@ -5,6 +5,7 @@ import { WorkshopStamp } from "@/components/WorkshopStamp";
 import { RichText } from "@/components/RichText";
 import { serviceTypeLabel, normalizeServiceType, groupOfType, TYPE_GROUPS, editedLabel } from "@/lib/labels";
 import { fmtDistance, fmtMoney, fmtDate } from "@/lib/units";
+import { PurchaseTotal } from "@/components/PurchaseTotal";
 
 const ICONS = {
   oil_change: Wrench, timing_belt: Cog, brake_pads: Disc, brake_discs: Disc, tires: Circle, inspection: ClipboardList,
@@ -56,7 +57,7 @@ export function TimelineFilter({ value, onChange }) {
   );
 }
 
-function TimelineItem({ ev, lang, units, showCosts, renderExtra }) {
+function TimelineItem({ ev, lang, units, showCosts, ownerTotals, renderExtra }) {
   const { t } = useTranslation();
   const Icon = ICONS[ev.type] || Wrench;
   const title = ev.milestone ? t(`timeline.${ev.type}`) : (ev.title || serviceTypeLabel(ev.type, lang));
@@ -87,6 +88,9 @@ function TimelineItem({ ev, lang, units, showCosts, renderExtra }) {
             ))}
           </ul>
         )}
+        {ownerTotals && ev.type === "purchase" && ev.milestone && (
+          <PurchaseTotal price={ev.price} currency={ev.currency} items={(ev.children || []).map((c) => ({ type: c.type, cost: c.cost, currency: c.currency }))} lang={lang} testId="timeline-purchase-total" />
+        )}
         {ev.edited_at && <div className="text-[10px] text-vehiq-muted mt-1" data-testid="timeline-item-edited">{editedLabel(ev.edited_at, lang)}</div>}
         {renderExtra && renderExtra(ev)}
       </div>
@@ -94,7 +98,7 @@ function TimelineItem({ ev, lang, units, showCosts, renderExtra }) {
   );
 }
 
-export function Timeline({ events, milestones, units, showCosts = false, renderExtra, emptyText }) {
+export function Timeline({ events, milestones, units, showCosts = false, ownerTotals = false, renderExtra, emptyText }) {
   const { i18n } = useTranslation();
   const lang = i18n.language?.startsWith("en") ? "en" : "pl";
   const [filter, setFilter] = useState("all");
@@ -118,7 +122,7 @@ export function Timeline({ events, milestones, units, showCosts = false, renderE
         <section key={g.year} data-testid={`timeline-year-${g.year}`}>
           <div className="vehiq-overline mb-2">{g.year}</div>
           <ol className="space-y-3 border-l border-vehiq-border ml-[18px] pl-0 [&>li]:-ml-[18px]">
-            {g.items.map((ev) => <TimelineItem key={ev.id} ev={ev} lang={lang} units={units} showCosts={showCosts} renderExtra={renderExtra} />)}
+            {g.items.map((ev) => <TimelineItem key={ev.id} ev={ev} lang={lang} units={units} showCosts={showCosts} ownerTotals={ownerTotals} renderExtra={renderExtra} />)}
           </ol>
         </section>
       ))}

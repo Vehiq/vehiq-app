@@ -5,9 +5,10 @@ import { toast } from "sonner";
 import { Pencil, Check } from "lucide-react";
 import { useUnits, KM_PER_MILE } from "@/lib/units";
 import { CurrencySelect } from "@/components/MoneyInput";
+import { PurchaseTotal } from "@/components/PurchaseTotal";
 
 // P&L tab: sums only within one currency (no FX); other currencies shown as separate totals.
-const CAT_COLORS = { service_repairs: "bg-blue-500", fuel: "bg-amber-500", insurance: "bg-purple-500", inspection: "bg-emerald-500", other: "bg-vehiq-muted" };
+const CAT_COLORS = { purchase: "bg-vehiq-gold", purchase_formalities: "bg-orange-500", service_repairs: "bg-blue-500", fuel: "bg-amber-500", insurance: "bg-purple-500", inspection: "bg-emerald-500", other: "bg-vehiq-muted" };
 
 function InlineEditMoney({ label, value, currency, onSave, testId }) {
   const U = useUnits();
@@ -68,6 +69,7 @@ export default function PLTab({ vehicle }) {
       {others.length > 0 && <div className="text-xs text-vehiq-muted" data-testid="pl-multi-currency">{t("pl.multiCurrency", { list: U.totals(pl.totals_by_currency) })}</div>}
       <section className="rounded-lg border border-vehiq-border bg-vehiq-card p-4 space-y-3" data-testid="pl-value-panel">
         <InlineEditMoney label={t("vehicle.purchasePrice")} value={pl.purchase_price} currency={pl.purchase_price_currency} onSave={(v, c) => patch("purchase_price", v, c)} testId="pl-purchase-price" />
+        <PurchaseTotal price={pl.purchase_price} currency={pl.purchase_price_currency || cur} items={pl.purchase_items} lang={U.lang} testId="pl-purchase-total" />
         <InlineEditMoney label={t("pl.currentValue")} value={pl.current_value} currency={pl.current_value_currency} onSave={(v, c) => patch("current_value", v, c)} testId="pl-current-value" />
         {pl.net_result != null && (
           <div className="pt-2 border-t border-vehiq-border">

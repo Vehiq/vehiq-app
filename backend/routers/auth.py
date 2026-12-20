@@ -152,6 +152,7 @@ async def register(payload: RegisterIn, request: Request):
         "id": user_id,
         "email": payload.email.lower(),
         "name": payload.name,
+        "name_source": "user",
         "slug": slug,
         "password_hash": hash_password(payload.password),
         "avatar": None,
@@ -521,6 +522,7 @@ async def google_callback(code: Optional[str] = None, state: Optional[str] = Non
             "id": user_id,
             "email": email,
             "name": name,
+            "name_source": "google",
             "slug": slug,
             "password_hash": None,
             "avatar": picture,
@@ -597,6 +599,8 @@ async def get_user_avatar(user_id: str):
 async def update_me(payload: UpdateProfileIn, user=Depends(get_current_user)):
     db = get_db()
     update = {k: v for k, v in payload.model_dump().items() if v is not None}
+    if update.get("name") and update["name"] != user.get("name"):
+        update["name_source"] = "user"  # Paczka 17A A2: user chose this name → may be shown to buyers
     if "units" in update:
         update["units"] = normalize_units(update["units"], user.get("language"))
     if update:

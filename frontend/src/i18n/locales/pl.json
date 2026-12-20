@@ -318,7 +318,9 @@
       "fuel": "Paliwo",
       "insurance": "Ubezpieczenie",
       "inspection": "Przeglądy",
-      "other": "Inne"
+      "other": "Inne",
+      "purchase": "Cena zakupu",
+      "purchase_formalities": "Zakup i formalności"
     }
   },
   "ai": {
@@ -358,9 +360,11 @@
       "project": "Projekt",
       "damaged": "Uszkodzony",
       "for_parts": "Na części",
-      "damagedRuns": "Uszkodzony (jeździ)",
-      "damagedDead": "Uszkodzony (nie jeździ)",
-      "restoration": "Do renowacji"
+      "damagedRuns": "Uszkodzony, jeździ",
+      "damagedDead": "Uszkodzony, nie jeździ",
+      "restoration": "Do renowacji",
+      "damaged_runs": "Uszkodzony, jeździ",
+      "damaged_dead": "Uszkodzony, nie jeździ"
     },
     "steering": {
       "left": "Lewa (standardowa)",
@@ -633,7 +637,7 @@
   },
   "cookies": {
     "title": "Używamy plików cookies",
-    "message": "Stosujemy cookies aby zapewnić najlepsze doświadczenie. Niezbędne pliki cookies są zawsze włączone.",
+    "message": "Używamy niezbędnych plików cookies, aby strona działała, oraz – za Twoją zgodą – analitycznych cookies (Google Analytics), żeby wiedzieć, co poprawić. Szczegóły w <cp>Polityce cookies</cp>.",
     "acceptAll": "Akceptuj wszystkie",
     "rejectNonEssential": "Odrzuć opcjonalne",
     "settings": "Ustawienia",
@@ -1667,7 +1671,10 @@
       "part": "Część",
       "for_parts": "Auto na części",
       "project": "Projekt"
-    }
+    },
+    "generation": "Generacja",
+    "allYears": "Wszystkie roczniki",
+    "fitYear": "Rocznik (pasuje do)"
   },
   "reminders": {
     "overdueMsg": "Ostatnia usługa {{months}} mies. temu (zalecana co {{limit}}).",
@@ -1779,5 +1786,19 @@
     "backToMarket": "Przejdź do giełdy",
     "verifiedBiz": "Weryfikowana firma",
     "private": "Prywatny"
+  },
+  "purchaseCost": {
+    "total": "Całkowity koszt zakupu",
+    "price": "Cena zakupu",
+    "formalPct": "Koszty importu/formalności: {{amount}} ({{pct}}% ceny zakupu)",
+    "formal": "Koszty importu/formalności: {{amount}}"
+  },
+  "admGen": {
+    "title": "Generacje modeli (katalog części)",
+    "load": "Pokaż",
+    "none": "Brak generacji w słowniku – w katalogu jedna gałąź „Wszystkie roczniki”.",
+    "code": "Kod generacji",
+    "add": "Dodaj generację",
+    "hide": "Ukryj"
   }
 }

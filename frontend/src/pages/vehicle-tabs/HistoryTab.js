@@ -72,7 +72,7 @@ export default function HistoryTab({ vehicle, isOwner = true }) {
       {isOwner && showForm && <AddEntryForm vehicleId={vehicle.id} odometerUnit={vehicle.odometer_unit} onDone={() => { setShowForm(false); load(); }} />}
       {isOwner && showShare && <ServiceBookShareModal vehicle={vehicle} onClose={() => setShowShare(false)} />}
       {data === null ? <div className="text-sm text-vehiq-muted py-8 text-center">…</div> : (
-        <Timeline events={data.events} milestones={data.milestones} units={U.units} showCosts={isOwner} renderExtra={actions} emptyText={t("timeline.empty")} />
+        <Timeline events={data.events} milestones={data.milestones} units={U.units} showCosts={isOwner} ownerTotals={isOwner} renderExtra={actions} emptyText={t("timeline.empty")} />
       )}
       {isOwner && <VehicleWorkshopAccess vehicle={vehicle} />}
     </div>
