@@ -1,3 +1,4 @@
+import { useSiteSettings } from "@/lib/siteSettings";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -12,6 +13,7 @@ import { useUnits } from "@/lib/units";
 
 export default function MyListings() {
   const { t } = useTranslation();
+  const { sections } = useSiteSettings(); // Paczka 21 A4
   const U = useUnits();
   const navigate = useNavigate();
   const [items, setItems] = useState(null);
@@ -93,8 +95,8 @@ export default function MyListings() {
         {[
           { v: "all", label: t("marketplace.filter.all", { defaultValue: "Wszystkie" }) },
           { v: "vehicles", label: t("marketplace.filter.vehicles", { defaultValue: "Pojazdy" }) },
-          { v: "rental", label: t("marketplace.filter.rental", { defaultValue: "Wynajem" }) },
-          { v: "service", label: t("marketplace.filter.service", { defaultValue: "Usługi" }) },
+          ...(sections.rentals ? [{ v: "rental", label: t("marketplace.filter.rental", { defaultValue: "Wynajem" }) }] : []),
+          ...(sections.services ? [{ v: "service", label: t("marketplace.filter.service", { defaultValue: "Usługi" }) }] : []),
           { v: "sold", label: t("marketplace.sold"), badge: soldCount },
         ].map((opt) => (
           <button

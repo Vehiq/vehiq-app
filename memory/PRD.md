@@ -2400,3 +2400,10 @@ Open: 15B pt 7 (marketplace start view), 15C (car handover); business landing pa
 - B4 backend/data/generations.py + generations_service.py + db.generation_overrides (admin POST /api/marketplace/admin/generations, UI in AdminMarketplace); GET /api/marketplace/generations; tree Make→Model→Generation→Category; fits.generations, listing.generations (for_parts); filters generation & fit_year; title with generation.
 - Migration: scripts/migrate_paczka17a.py (dry-run default, --apply).
 - Tests: tests/test_paczka17a.py, test_paczka17b.py; browser iteration_45 all pass.
+
+## Paczka 21 – zaufanie i dopracowanie (26.12.2026) — DONE
+- New admin switches (app_settings, default OFF): section_rentals/swaps/services/events_enabled, landing_founding_visible, blog_dates_visible; social_* URLs (footer icons only when set). Backend: sections.py (router-level 404 for services/events/swaps, listings rental/swap/service hidden, search, sitemap). Frontend: lib/siteSettings.js (useSiteSettings, SectionGate).
+- Landing rebuilt (no hero logo, real app screenshots /landing-app-{pl,en}[-terms].jpg, 4 features, demo text with real TTL = demo_ttl_days default 7). One Footer component (landing + app).
+- Demo: VW Golf VII seeded (PL km/PLN, EN miles/GBP), 5 entries + stamp, OC/MOT reminders, no rentals, nick GolfMk7, activity entries. Garage greeting first/back; featured listings = 3 newest active from user country.
+- DM Sans everywhere (serif removed), tabular lining numerals. FAB hidden on forms (useHideFab) + bottom spacer. Badges wrap. Register without location. Forum make/model selects. Parts tab without empty bar. Blog dates hidden by default.
+- Tests: tests/test_paczka21.py; browser iteration_46 (cookie banner overlap + 2 minor fixed after).

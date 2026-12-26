@@ -51,7 +51,7 @@ export default function Landing() {
     <div className="min-h-screen bg-vehiq-bg text-vehiq-text overflow-x-hidden" data-testid="landing-page">
       <header className="relative">
         <PublicHeader />
-        <div className="max-w-3xl mx-auto px-6 pt-6 sm:pt-12 pb-16 text-center">
+        <div className="max-w-3xl mx-auto px-6 pt-6 sm:pt-10 pb-16 text-center flex flex-col">
           <h1 className="mb-4 sm:mb-6" data-testid="landing-hero-h1">
             <span className="block text-4xl sm:text-5xl lg:text-6xl font-semibold leading-tight">{t("landing.heroH1")}</span>
           </h1>
@@ -129,12 +129,12 @@ export default function Landing() {
 function AppShot({ lang, t }) {
   const frame = "rounded-[1.6rem] border-[5px] border-[#1E2A42] bg-[#0B1220] shadow-2xl overflow-hidden";
   return (
-    <div className="mx-auto mb-5 sm:mb-8 flex items-start justify-center gap-3 sm:gap-5 max-w-[560px]" data-testid="landing-app-shot">
+    <div className="order-last sm:order-none mx-auto mt-8 sm:mt-0 mb-0 sm:mb-8 flex items-start justify-center gap-3 sm:gap-5 max-w-[560px]" data-testid="landing-app-shot">
       <div className={`${frame} w-1/2 max-w-[250px]`}>
-        <img src={`/landing-app-${lang}.jpg`} alt={t("landing.appShotAlt")} width="390" height="800" className="w-full h-[170px] sm:h-auto object-cover object-top block" />
+        <img src={`/landing-app-${lang}.jpg`} alt={t("landing.appShotAlt")} width="390" height="800" className="w-full h-[260px] sm:h-[300px] object-cover object-top block" />
       </div>
       <div className={`${frame} w-1/2 max-w-[250px] mt-6`}>
-        <img src={`/landing-app-${lang}-terms.jpg`} alt={t("landing.appShotTermsAlt")} width="390" height="800" className="w-full h-[170px] sm:h-auto object-cover object-top block" />
+        <img src={`/landing-app-${lang}-terms.jpg`} alt={t("landing.appShotTermsAlt")} width="390" height="800" className="w-full h-[260px] sm:h-[300px] object-cover object-top block" />
       </div>
     </div>
   );

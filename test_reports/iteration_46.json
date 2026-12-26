@@ -1,0 +1,44 @@
+{
+  "summary": "Paczka 21 browser tests (A1, A3, A4, B1, B3) at 360px and 1920px, PL and EN, guest and demo. Most checks pass. One requirement fails: A1 cookie banner at 360px covers the primary CTA. There are also two minor issues: the footer link 'Polityka Prywatności' is capitalised, and /marketplace/mine still shows the Wynajem/Usługi filter tabs. 3 demo sessions used (PL x2, EN x1).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "CookieBanner (A1, 360px)", "issue": "The banner is not a low bar. It is 166px tall: title, a 4-line message and 3 buttons. At 360x780 the banner spans y=614-780 and [data-testid=landing-cta-register] spans y=570-622, so the banner covers the bottom 8px of the button. At 360x640 the banner spans y=474-640 and the button (y=570-622) is fully covered. The header (y=0-73) is not covered at either size. At 1920x1080 the banner (y=864-1080) also covers both hero CTAs (y=975-1029).", "selector": "[data-testid=cookie-banner]", "priority": "HIGH"},
+      {"component": "Footer link (B3)", "issue": "PL label is 'Polityka Prywatności' (capital P). Spec says 'Polityka prywatności'. Source: pl.json line 636 footer.privacy.", "selector": "[data-testid=footer-privacy]", "priority": "LOW"},
+      {"component": "/marketplace/mine filter tabs (A4)", "issue": "There are no rental listings (pass), but the tabs 'Wynajem' and 'Usługi' still show (Wszystkie, Pojazdy, Wynajem, Usługi, Sprzedane) even though the rentals and services sections are OFF.", "selector": "/marketplace/mine tabs", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Demo garage, right rail 'Polecane z giełdy'", "issues": ["It shows 3 listings left by other test agents ('TEST P10 część' 10 zł x2, 'TEST Rozrusznik OEM' 350 zł) with empty, dark image placeholders. A real visitor sees test junk. The TEST_ listings should be cleaned up, or listings without photos excluded.", "In EN the card shows 'No listings'. This is probably correct if there are no active UK/EN listings."]},
+      {"screen": "Demo garage 'Ostatnia aktywność' / 'Recent activity'", "issues": ["Shows 'Brak wyników' / 'No results' even though the demo car has 5 history entries."]}
+    ]
+  },
+  "passed_checks": [
+    "A1 PL: no big logo in the hero (only header logos, 53x36 and 59x40). H1 'Buduj. Naprawiaj. Sprzedawaj. Historia zostaje.' plus subtitle. [data-testid=landing-app-shot] shows /landing-app-pl.jpg and /landing-app-pl-terms.jpg (both load). CTAs 'Załóż darmowy garaż' / 'Zobacz demo'. Note 'Za darmo w fazie testów. Bez karty.'",
+    "A1: no founding counter, no 'Dołącz do pierwszych 100', no 'Pierwsi. Zawsze.' section. 'Co dostajesz' has no subtitle and exactly 4 cards: Historia serwisowa, Przypomnienia, Giełda, AI Mechanik. Demo section text matches the spec exactly, with no credit-card or join sentence.",
+    "A1 EN: /landing-app-en.jpg and /landing-app-en-terms.jpg. 'Create your free garage', 'Try the demo', 'Free during the testing phase. No card needed.', 'What you get' with 4 cards (Service history, Reminders, Marketplace, AI Mechanic). Demo text matches the spec. No horizontal scroll at 360px.",
+    "A3 PL: 1 car 'Volkswagen Golf VII 2016' with a placeholder icon, not a real photo. Overline 'TWÓJ GARAŻ'. First entry shows 'Witaj w Sharago!', after reload 'Cześć, GolfMk7!'. featured-listings 'Polecane z giełdy' shows 3 listings. Car mileage 182 000 km. History has 5 entries in zł: Olej i filtry 650, Przegląd techniczny 149, Klocki i tarcze przód 1 450 with stamp 'Potwierdzone przez Warsztat Demo (przykładowy)', Opony zimowe 2 400, Rozrząd z pompą wody 2 900, plus a 'Zakup auta' 46 000 zł milestone. Terminy: Ubezpieczenie OC 20.01.2027 (25d) and Przegląd techniczny 27.03.2027. /marketplace/mine is empty, with no BMW M3 or rental listings.",
+    "A3 EN: 'Welcome to Sharago!' then 'Hi, GolfMk7!' after reload. Mileage 113,090 mi. Costs in £ (£140, £55, £320 confirmed by 'Demo Workshop (sample)', £480, £650, plus 'Car purchased' £9,800).",
+    "A4: the desktop sidebar and mobile menu show only Mój garaż, Giełda, Forum, Blog, Wiadomości, Ustawienia (Wyloguj). No Events link in the footer. Search categories: all, vehicles, users, listings, parts, workshops. /wynajem, /rentals, /zamiany and /services redirect to /marketplace. /events redirects to / (logged-in users then land on /garage). The FAB menu has Dodaj pojazd, Dodaj wpis serwisowy, Wystaw ogłoszenie, Nowy wątek, Zapytaj AI Mechanika (no rental or swap items).",
+    "B1: computed font is 'DM Sans' for the landing H1, 'Mój Garaż' H1, vehicle H1, 'Stwórz konto Sharago', the cookie banner title, the /blog H1 and the blog post H1. No element or CSS rule uses Cormorant or serif. Body font-variant-numeric is 'lining-nums tabular-nums'.",
+    "B3: the same [data-testid=footer] appears on /, /garage and /marketplace. Tagline is correct in PL and EN. At 360px it sits below the logo without overlap (logo y=414-450, tagline y=462-482). The 12 links are in the spec order. The provider line is correct in PL and EN. No social links."
+  ],
+  "test_report_links": [],
+  "action_items": [
+    "A1: make the cookie banner a real low bar at 360px (for example one line of text plus a single row of small buttons, about 90px or less) and/or add bottom padding or scroll offset so it never covers [data-testid=landing-cta-register]. Check at 360x640 and 360x780. Also consider the 1920 case.",
+    "A4: hide the 'Wynajem' and 'Usługi' filter tabs on /marketplace/mine when the rentals/services sections are OFF.",
+    "B3: change pl.json footer.privacy to 'Polityka prywatności'.",
+    "Clean up TEST listings that show up in the demo's 'Polecane z giełdy', or filter out listings without photos.",
+    "'No TikTok anywhere': ReferralSection.js still lists a 'TikTok' share channel, and SOCIAL_KEYS/AdminSettings include tiktok. Remove these if the requirement is meant literally."
+  ],
+  "critical_code_review_comments": [
+    "Garage.js useGreeting: the first-visit flag is only in localStorage (per device), so a returning user on a new device sees 'Witaj w Sharago!' again. The localStorage write is a side effect inside the useState initializer, which is fragile under StrictMode double-invoke.",
+    "Footer.js: the socials list includes tiktok (SOCIAL_KEYS)."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (not requested)", "frontend": "~90% (1 failing requirement: cookie banner overlap; 2 minor issues)"},
+  "seed_data_creation": "3 demo sessions created through the UI (they expire on their own via the demo TTL). No other data created.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "The preview ingress returns 429 / a Cloudflare challenge after many full page loads (Vite dev server). Use SPA navigation (history.pushState + popstate) and wait 60-90s if you hit it. To reuse a demo session, inject localStorage sharago_token plus sharago_cookie_consent. The onboarding popover has 'Pomiń wszystkie' / 'Skip all'."
+}

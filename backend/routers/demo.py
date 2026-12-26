@@ -133,6 +133,9 @@ async def _seed_demo_car(db, user_id: str, lang: str, now) -> None:
             **({"business_id": "demo-workshop", "business_name": DEMO_WORKSHOP[lang], "business_slug": None, "business_verified": True} if stamp else {}),
             "is_demo": True, "created_at": now_iso,
         })
+    from activity import log_activity  # recent activity card is not empty in the demo
+    await log_activity(user_id, "vehicle.create", "vehicle", v_id, "Volkswagen Golf VII")
+    await log_activity(user_id, "service.add", "service", v_id, DEMO_HISTORY[0][6] if en else DEMO_HISTORY[0][5])
     for typ, days in (("insurance" if en else "OC", 25), ("mot" if en else "przeglad", 91)):
         await db.reminders.insert_one({
             "id": str(uuid.uuid4()), "user_id": user_id, "vehicle_id": v_id, "type": typ, "note": None,
