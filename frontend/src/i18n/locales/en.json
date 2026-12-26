@@ -428,6 +428,10 @@
       "service": "Services"
     },
     "confirmMarkSold": "Mark this listing as sold?",
+    "moveCarToSoldQ": "Move this car to Sold in your garage?",
+    "moveCarToSoldYes": "Yes",
+    "moveCarToSoldNo": "No, keep it in my garage",
+    "carMovedToSold": "Car moved to Sold",
     "status": {
       "active": "Active",
       "sold": "Sold",
@@ -1128,6 +1132,7 @@
     "private": "This profile is private",
     "since": "On Sharago since {{date}}",
     "noVehicles": "This driver isn't showing any cars yet",
+    "viewCar": "View car",
     "report": "Report profile",
     "reportConfirm": "Report this profile for moderation?",
     "reported": "Thanks, report sent",

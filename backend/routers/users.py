@@ -198,27 +198,24 @@ async def public_user_profile(slug_or_id: str, as_public: int = 0, viewer=Depend
     veh_filter = public_vehicle_q(user_id=p["id"])
     raw_vehicles = await db.vehicles.find(veh_filter, {"_id": 0}).sort("created_at", -1).to_list(120)
     vehicles_public = []
+    # Paczka 22-2: no history of any car on the profile — cover, make, model, generation, year (+ link) only.
+    from generations_service import merged, covering, overrides
+    gen_ov = await overrides(db)
     for v in raw_vehicles:
         photos = v.get("photos") or []
-        idx = v.get("cover_photo_index") or 0
-        priv = v.get("privacy") or {}
-        show_mileage = bool(priv.get("show_mileage", True))
-        # Always strip sensitive fields
-        vehicles_public.append({
+        gens = covering(merged(v.get("make"), v.get("model"), gen_ov), v.get("year"), v.get("year")) if v.get("year") else []
+        item = {
             "id": v["id"],
             "slug": v.get("slug"),
             "make": v.get("make"),
             "model": v.get("model"),
+            "generation": v.get("generation") or (gens[0]["code"] if len(gens) == 1 else None),
             "year": v.get("year"),
-            "color": v.get("color"),
-            "fuel": v.get("fuel"),
-            "cover_photo": _cover(photos, idx),
-            "photos": [_photo_thumb(ph) for ph in photos[:6]],
-            "status": v.get("status") or "active",
-            "visibility": vehicle_visibility(v),
-            "mileage_current": v.get("mileage_current") if (is_owner or show_mileage) else None,
-            "is_project": bool(v.get("is_project")),
-        })
+            "cover_photo": _cover(photos, v.get("cover_photo_index") or 0),
+        }
+        if is_owner:
+            item.update(status=v.get("status") or "active", visibility=vehicle_visibility(v))
+        vehicles_public.append(item)
 
     # Forum threads (only if allowed)
     forum_threads = []

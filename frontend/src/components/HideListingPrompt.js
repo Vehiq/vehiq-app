@@ -4,7 +4,9 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 
 // Paczka 22 3a: going private with an active listing → ask whether to pause the listing too.
 // ask() resolves true ("Yes, hide it") / false ("No, keep the listing").
-export function useHideListingPrompt() {
+// Paczka 22-2: same dialog reused with other texts (opts.q / yes / no / testId).
+export function useHideListingPrompt(opts = {}) {
+  const { q = "privacy.hideListingQ", yes = "privacy.hideListingYes", no = "privacy.hideListingNo", testId = "hide-listing" } = opts;
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const resolver = useRef(null);
@@ -12,14 +14,14 @@ export function useHideListingPrompt() {
   const done = (v) => { setOpen(false); resolver.current?.(v); resolver.current = null; };
   const dialog = (
     <AlertDialog open={open} onOpenChange={(o) => { if (!o && resolver.current) done(false); }}>
-      <AlertDialogContent data-testid="hide-listing-dialog">
+      <AlertDialogContent data-testid={`${testId}-dialog`}>
         <AlertDialogHeader>
-          <AlertDialogTitle>{t("privacy.hideListingQ")}</AlertDialogTitle>
-          <AlertDialogDescription className="sr-only">{t("privacy.hideListingQ")}</AlertDialogDescription>
+          <AlertDialogTitle>{t(q)}</AlertDialogTitle>
+          <AlertDialogDescription className="sr-only">{t(q)}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel onClick={() => done(false)} data-testid="hide-listing-no">{t("privacy.hideListingNo")}</AlertDialogCancel>
-          <AlertDialogAction onClick={() => done(true)} data-testid="hide-listing-yes">{t("privacy.hideListingYes")}</AlertDialogAction>
+          <AlertDialogCancel onClick={() => done(false)} data-testid={`${testId}-no`}>{t(no)}</AlertDialogCancel>
+          <AlertDialogAction onClick={() => done(true)} data-testid={`${testId}-yes`}>{t(yes)}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

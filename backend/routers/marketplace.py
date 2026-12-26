@@ -733,13 +733,21 @@ async def update_listing(listing_id: str, payload: ListingIn, user=Depends(get_c
 
 
 @router.post("/listings/{listing_id}/status")
-async def change_status(listing_id: str, status: str, user=Depends(get_current_user)):
+async def change_status(listing_id: str, status: str, move_vehicle: bool = False, user=Depends(get_current_user)):
     db = get_db()
     l = await db.listings.find_one({"id": listing_id, "user_id": user["id"]})
     if not l:
         raise HTTPException(status_code=404, detail="Listing not found")
     await db.listings.update_one({"id": listing_id}, {"$set": {"status": status}})
-    return {"ok": True, "status": status}
+    vehicle_sold = False
+    # Paczka 22-2 3a: owner answered "Yes" → the linked car goes to Sold (never for a Part listing).
+    if status == "sold" and move_vehicle and l.get("vehicle_id") and l.get("type") not in TYPE_ALIASES["part"]:
+        v = await db.vehicles.find_one({"id": l["vehicle_id"], "user_id": user["id"], "status": {"$nin": ["archived", "sold"]}})
+        if v:
+            from routers.vehicles import sell_vehicle
+            await sell_vehicle(db, v, user, float(l.get("price") or 0), sale_price_currency=l.get("currency"))
+            vehicle_sold = True
+    return {"ok": True, "status": status, "vehicle_sold": vehicle_sold}
 
 
 @router.delete("/listings/{listing_id}")

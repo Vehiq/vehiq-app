@@ -110,7 +110,7 @@ def test_mark_sold_closes_listing():
     lid = _listing(u, vid)
     r = requests.post(f"{API}/vehicles/{vid}/mark-sold", headers=u["h"], timeout=15, json={"sale_price": 25000})
     assert r.json()["lifecycle"] == {"reminders_paused": 1, "listings_closed": 1}
-    assert DB.listings.find_one({"id": lid})["status"] == "ended"
+    assert DB.listings.find_one({"id": lid})["status"] == "sold"  # Paczka 22-2 3b: sold car → listings "Sprzedane"
     requests.delete(f"{API}/vehicles/{vid}", headers=u["h"], timeout=15)
 
 

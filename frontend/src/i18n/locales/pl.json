@@ -427,6 +427,10 @@
       "service": "Usługi"
     },
     "confirmMarkSold": "Oznaczyć to ogłoszenie jako sprzedane?",
+    "moveCarToSoldQ": "Przenieść auto do Sprzedanych w garażu?",
+    "moveCarToSoldYes": "Tak",
+    "moveCarToSoldNo": "Nie, auto zostaje w garażu",
+    "carMovedToSold": "Auto przeniesione do Sprzedanych",
     "status": {
       "active": "Aktywne",
       "sold": "Sprzedane",
@@ -1131,6 +1135,7 @@
     "private": "Ten profil jest prywatny",
     "since": "W Sharago od {{date}}",
     "noVehicles": "Ten kierowca nie pokazuje jeszcze aut",
+    "viewCar": "Zobacz auto",
     "report": "Zgłoś profil",
     "reportConfirm": "Zgłosić ten profil do moderacji?",
     "reported": "Dziękujemy, zgłoszenie wysłane",

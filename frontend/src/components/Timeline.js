@@ -57,7 +57,7 @@ export function TimelineFilter({ value, onChange }) {
   );
 }
 
-function TimelineItem({ ev, lang, units, showCosts, ownerTotals, renderExtra }) {
+function TimelineItem({ ev, lang, units, showCosts, showWorkshop, ownerTotals, renderExtra }) {
   const { t } = useTranslation();
   const Icon = ICONS[ev.type] || Wrench;
   const title = ev.milestone ? t(`timeline.${ev.type}`) : (ev.title || serviceTypeLabel(ev.type, lang));
@@ -71,6 +71,7 @@ function TimelineItem({ ev, lang, units, showCosts, ownerTotals, renderExtra }) 
           <span className="text-[11px] text-vehiq-muted" data-testid="timeline-item-meta">{fmtDate(ev.date, lang)}{ev.mileage != null ? ` · ${fmtDistance(ev.mileage, units, lang)}` : ""}</span>
         </div>
         <RichText text={ev.notes ?? ev.description} className="text-xs text-vehiq-muted mt-1 leading-relaxed break-words" />
+        {showWorkshop && ev.workshop && !(ev.business_name && ev.business_verified) && <div className="text-xs text-vehiq-muted mt-1" data-testid="timeline-item-workshop">{ev.workshop}</div>}
         {ev.attachments?.length > 0 && (
           <div className="flex gap-2 mt-2 flex-wrap">{ev.attachments.map((u) => <img key={u} src={u} alt="" loading="lazy" className="w-14 h-14 object-cover rounded border border-vehiq-border" />)}</div>
         )}
@@ -98,7 +99,7 @@ function TimelineItem({ ev, lang, units, showCosts, ownerTotals, renderExtra }) 
   );
 }
 
-export function Timeline({ events, milestones, units, showCosts = false, ownerTotals = false, renderExtra, emptyText }) {
+export function Timeline({ events, milestones, units, showCosts = false, showWorkshop = false, ownerTotals = false, renderExtra, emptyText }) {
   const { i18n } = useTranslation();
   const lang = i18n.language?.startsWith("en") ? "en" : "pl";
   const [filter, setFilter] = useState("all");
@@ -122,7 +123,7 @@ export function Timeline({ events, milestones, units, showCosts = false, ownerTo
         <section key={g.year} data-testid={`timeline-year-${g.year}`}>
           <div className="vehiq-overline mb-2">{g.year}</div>
           <ol className="space-y-3 border-l border-vehiq-border ml-[18px] pl-0 [&>li]:-ml-[18px]">
-            {g.items.map((ev) => <TimelineItem key={ev.id} ev={ev} lang={lang} units={units} showCosts={showCosts} ownerTotals={ownerTotals} renderExtra={renderExtra} />)}
+            {g.items.map((ev) => <TimelineItem key={ev.id} ev={ev} lang={lang} units={units} showCosts={showCosts} showWorkshop={showWorkshop} ownerTotals={ownerTotals} renderExtra={renderExtra} />)}
           </ol>
         </section>
       ))}

@@ -295,13 +295,15 @@ export default function PublicVehicle() {
               <Wrench size={16} className="text-vehiq-gold" />
               <div className="vehiq-overline">{t("timeline.title")}</div>
               {!v.is_owner && !isServiceHistory && <span className="text-[10px] text-vehiq-muted ml-auto">{t("share.servicePublicNote")}</span>}
-              {isServiceHistory && <span className="text-[10px] text-vehiq-muted ml-auto">{t("ui.nonFinancialView")}</span>}
+              {isServiceHistory && !(v.service_entries || []).some((s) => s.cost != null) && <span className="text-[10px] text-vehiq-muted ml-auto">{t("ui.nonFinancialView")}</span>}
             </div>
             <Timeline
               events={(v.service_entries || []).map((s, i) => ({ id: s.id || `s${i}`, type: s.service_type || s.type, date: s.date, mileage: s.mileage, notes: s.notes,
+                workshop: s.workshop, cost: s.cost, currency: s.currency,
                 attachments: (s.attachments || []).filter((u) => typeof u === "string" && u.startsWith("http")), edited_at: s.edited_at,
                 business_name: s.business_name, business_slug: s.business_slug, business_verified: !!(s.business_id && s.business_verified !== false) }))}
-              milestones={v.milestones} units={ownerUnits} showCosts={false} emptyText={t("timeline.empty")} />
+              milestones={v.milestones} units={ownerUnits} showWorkshop
+              showCosts={(v.service_entries || []).some((s) => s.cost != null)} emptyText={t("timeline.empty")} />
           </section>
         )}
 

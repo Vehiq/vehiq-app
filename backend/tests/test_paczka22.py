@@ -101,7 +101,7 @@ def test_switches_apply_immediately(world):
         d = requests.get(url, headers=h, timeout=15).json()
         assert d["mileage_current"] is None and "mileage" not in d["service_entries"][0] and "mileage" not in str(d["milestones"])
         pv = requests.get(f"{API}/users/{w['slug']}", headers=h, timeout=15).json()["vehicles"][0]
-        assert pv["mileage_current"] is None
+        assert pv.get("mileage_current") is None
     assert put({"privacy": {"show_service": False}}).status_code == 200
     d = requests.get(url, timeout=15).json()
     assert "service_entries" not in d and d["milestones"] == {}

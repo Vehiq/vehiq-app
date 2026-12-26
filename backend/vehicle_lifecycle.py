@@ -92,7 +92,7 @@ async def _delete_photos(photos: list) -> int:
     return n
 
 
-async def deactivate_vehicle(db, vehicle_id: str) -> dict:
+async def deactivate_vehicle(db, vehicle_id: str, sold: bool = False) -> dict:
     """Archive / sold: data stays for the owner's Archive; reminders paused (no e-mails, hidden from
     the Terms card), active listings closed. Public /v/, service-book link and QR answer 410."""
     now = _now()
@@ -100,10 +100,16 @@ async def deactivate_vehicle(db, vehicle_id: str) -> dict:
         {"vehicle_id": vehicle_id, "paused": {"$ne": True}},
         {"$set": {"paused": True, "paused_reason": "vehicle_inactive", "paused_at": now}},
     )).modified_count
-    closed = (await db.listings.update_many(
-        {"vehicle_id": vehicle_id, "status": "active"},
-        {"$set": {"status": "ended", "ended_reason": "vehicle_inactive", "ended_at": now}},
-    )).modified_count
+    if sold:  # Paczka 22-2 3b: car sold in the garage → its active/paused listings are "sold"
+        closed = (await db.listings.update_many(
+            {"vehicle_id": vehicle_id, "status": {"$in": ["active", "paused"]}},
+            {"$set": {"status": "sold", "ended_reason": "vehicle_sold", "ended_at": now}},
+        )).modified_count
+    else:
+        closed = (await db.listings.update_many(
+            {"vehicle_id": vehicle_id, "status": "active"},
+            {"$set": {"status": "ended", "ended_reason": "vehicle_inactive", "ended_at": now}},
+        )).modified_count
     await db.swap_listings.update_many({"vehicle_id": vehicle_id, "status": "active"}, {"$set": {"status": "ended", "ended_at": now}})
     return {"reminders_paused": paused, "listings_closed": closed}
 
@@ -123,7 +129,7 @@ async def apply_status_change(db, vehicle_id: str, old_status, new_status) -> di
     was_inactive = old_status in INACTIVE_STATUSES
     is_inactive = new_status in INACTIVE_STATUSES
     if is_inactive and not was_inactive:
-        return await deactivate_vehicle(db, vehicle_id)
+        return await deactivate_vehicle(db, vehicle_id, sold=new_status == "sold")
     if was_inactive and new_status is not None and not is_inactive:
         return await reactivate_vehicle(db, vehicle_id)
     return {}

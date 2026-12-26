@@ -112,11 +112,12 @@ export default function PublicProfile() {
                   <div className="aspect-[16/10] rounded bg-vehiq-bg overflow-hidden mb-2">
                     {v.cover_photo ? <img src={resolveCover(v.cover_photo)} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-vehiq-muted"><Car size={28} /></div>}
                   </div>
-                  <div className="text-sm vehiq-display text-vehiq-text">{v.make} {v.model}</div>
+                  <div className="text-sm vehiq-display text-vehiq-text">{v.make} {v.model}{v.generation ? ` ${v.generation}` : ""}</div>
                   <div className="text-[11px] text-vehiq-muted uppercase tracking-wider">
-                    {v.year}{typeof v.mileage_current === "number" ? ` · ${U.dual(v.mileage_current, v.odometer_unit)}` : ""}
+                    {v.year}
                     {is_owner && !previewMode && ` · ${v.status === "sold" ? t("pp.sold") : v.visibility === "public" ? t("share.public") : t("share.private")}`}
                   </div>
+                  <span className="vehiq-btn-secondary !px-3 !py-1.5 text-xs mt-2 inline-flex" data-testid={`pub-veh-view-${v.id}`}>{t("pp.viewCar")}</span>
                 </Link>
               ))}
             </div>

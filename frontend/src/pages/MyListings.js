@@ -10,6 +10,7 @@ import { SkeletonListingGrid } from "@/components/Skeleton";
 import { photoThumb } from "@/lib/photos";
 import { toast } from "sonner";
 import { useUnits } from "@/lib/units";
+import { useHideListingPrompt } from "@/components/HideListingPrompt";
 
 export default function MyListings() {
   const { t } = useTranslation();
@@ -18,6 +19,7 @@ export default function MyListings() {
   const navigate = useNavigate();
   const [items, setItems] = useState(null);
   const [filter, setFilter] = useState("all"); // all | vehicles | rental | service | sold
+  const [askMove, moveDialog] = useHideListingPrompt({ q: "marketplace.moveCarToSoldQ", yes: "marketplace.moveCarToSoldYes", no: "marketplace.moveCarToSoldNo", testId: "move-car-sold" });
 
   const load = async () => {
     try {
@@ -65,9 +67,12 @@ export default function MyListings() {
 
   const setStatus = async (l, status) => {
     if (status === "sold" && !window.confirm(t("marketplace.confirmMarkSold"))) return;
+    // Paczka 22-2 3a/3c: a sold Vehicle / For parts / Project listing linked to a garage car asks about the car; Parts never do.
+    const linkedCar = status === "sold" && l.vehicle_id && !["part", "parts"].includes(l.type);
+    const move = linkedCar ? await askMove() : false;
     try {
-      await api.post(`/marketplace/listings/${l.id}/status?status=${status}`);
-      toast.success(t("common.success"));
+      const { data } = await api.post(`/marketplace/listings/${l.id}/status?status=${status}${move ? "&move_vehicle=true" : ""}`);
+      toast.success(data?.vehicle_sold ? t("marketplace.carMovedToSold") : t("common.success"));
       load();
     } catch (err) {
       toast.error(apiErrorMessage(err, t("common.error")));
@@ -76,6 +81,7 @@ export default function MyListings() {
 
   return (
     <div className="space-y-6 animate-fade-in" data-testid="my-listings-page">
+      {moveDialog}
       <button onClick={() => navigate(-1)} className="text-sm text-vehiq-muted hover:text-vehiq-gold inline-flex items-center gap-1">
         <ArrowLeft size={14} /> {t("common.back")}
       </button>

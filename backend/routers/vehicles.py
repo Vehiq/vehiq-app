@@ -603,14 +603,16 @@ async def get_timeline_share(share_token: str):
     idx = v.get("cover_photo_index") or 0
     cover = _photo_full(photos[idx]) if (0 <= idx < len(photos)) else (_photo_full(photos[0]) if photos else None)
 
-    # Service history — strip cost + workshop + notes (private).
+    # Service history — notes private; amounts only with "Pokazuj koszty" (Paczka 22-2); workshop name + stamp kept.
+    show_costs = (v.get("privacy") or {}).get("show_costs") is True
     services = await db.service_entries.find(
         {"vehicle_id": v["id"]}, {"_id": 0}
     ).sort("date", -1).to_list(500)
     for s in services:
-        s.pop("cost", None)
-        s.pop("workshop", None)
         s.pop("notes", None)
+        if not show_costs:
+            s.pop("cost", None)
+            s.pop("currency", None)
 
     # Owner display name only.
     owner = await db.profiles.find_one(
@@ -1051,10 +1053,9 @@ async def get_public_vehicle(slug: str, user=Depends(get_optional_user)):
             for s in services:
                 for k in ("notes", "user_id", "attachments", "receipt", "photos"):
                     s.pop(k, None)
-                if not show_costs:
+                if not show_costs:  # Paczka 22-2: amounts only; workshop name + stamp stay with the history
                     s.pop("cost", None)
                     s.pop("currency", None)
-                    s.pop("workshop", None)
                 if not show_mileage:
                     s.pop("mileage", None)
         public["service_entries"] = services
@@ -1244,6 +1245,33 @@ class MarkSoldIn(BaseModel):
     add_sale_entry: bool = True
 
 
+async def sell_vehicle(db, v: dict, user: dict, sale_price: float, sale_date: Optional[str] = None,
+                       mileage_at_sale: Optional[int] = None, sale_price_currency: Optional[str] = None,
+                       add_sale_entry: bool = True) -> dict:
+    """Garage 'Mark as sold' — also used by the marketplace when a linked listing is sold (Paczka 22-2 3a)."""
+    sale_date = sale_date or datetime.now(timezone.utc).date().isoformat()
+    if mileage_at_sale is None:
+        mileage_at_sale = int(v.get("mileage_current") or 0)
+    await db.vehicles.update_one(
+        {"id": v["id"]},
+        {"$set": {
+            "sale_price": float(sale_price),
+            "sale_date": sale_date,
+            "mileage_at_sale": int(mileage_at_sale),
+            "sale_price_currency": clean_currency(sale_price_currency, user_units(user)["currency"]),
+            "sale_in_history": bool(add_sale_entry),
+            "status": "archived",
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+        }},
+    )
+    # Paczka 15A #4: one lifecycle path — pause reminders; Paczka 22-2 3b: its listings become "sold".
+    from vehicle_lifecycle import deactivate_vehicle
+    lifecycle = await deactivate_vehicle(db, v["id"], sold=True)
+    from activity import log_activity
+    await log_activity(user["id"], "vehicle.sold", "vehicle", v["id"], f"{v.get('make')} {v.get('model')}")
+    return {"sale_date": sale_date, "mileage_at_sale": int(mileage_at_sale), "lifecycle": lifecycle}
+
+
 @router.post("/{vehicle_id}/mark-sold")
 async def mark_sold(vehicle_id: str, payload: MarkSoldIn, user=Depends(get_current_user)):
     """Owner marks vehicle as sold: sets sale_price, sale_date, mileage_at_sale, status=archived.
@@ -1252,25 +1280,9 @@ async def mark_sold(vehicle_id: str, payload: MarkSoldIn, user=Depends(get_curre
     v = await db.vehicles.find_one({"id": vehicle_id, "user_id": user["id"]})
     if not v:
         raise HTTPException(status_code=404, detail="Vehicle not found")
-    sale_date = payload.sale_date or datetime.now(timezone.utc).date().isoformat()
-    mileage_at_sale = payload.mileage_at_sale
-    if mileage_at_sale is None:
-        mileage_at_sale = int(v.get("mileage_current") or 0)
-    await db.vehicles.update_one(
-        {"id": vehicle_id},
-        {"$set": {
-            "sale_price": float(payload.sale_price),
-            "sale_date": sale_date,
-            "mileage_at_sale": int(mileage_at_sale),
-            "sale_price_currency": clean_currency(payload.sale_price_currency, user_units(user)["currency"]),
-            "sale_in_history": bool(payload.add_sale_entry),
-            "status": "archived",
-            "updated_at": datetime.now(timezone.utc).isoformat(),
-        }},
-    )
-    # Paczka 15A #4: one lifecycle path — pause reminders, close active listings.
-    from vehicle_lifecycle import deactivate_vehicle
-    lifecycle = await deactivate_vehicle(db, vehicle_id)
+    sold = await sell_vehicle(db, v, user, payload.sale_price, payload.sale_date, payload.mileage_at_sale,
+                              payload.sale_price_currency, payload.add_sale_entry)
+    sale_date, mileage_at_sale, lifecycle = sold["sale_date"], sold["mileage_at_sale"], sold["lifecycle"]
     # Compute P&L
     sale_cur = clean_currency(payload.sale_price_currency, user_units(user)["currency"])
     services = await db.service_entries.find({"vehicle_id": vehicle_id}, {"_id": 0, "cost": 1, "currency": 1}).to_list(2000)
@@ -1278,8 +1290,6 @@ async def mark_sold(vehicle_id: str, payload: MarkSoldIn, user=Depends(get_curre
     purchase = float(v.get("purchase_price") or 0)
     sale = float(payload.sale_price)
     net = sale - purchase - total_service_cost
-    from activity import log_activity
-    await log_activity(user["id"], "vehicle.sold", "vehicle", vehicle_id, f"{v.get('make')} {v.get('model')}")
     return {
         "ok": True,
         "vehicle_id": vehicle_id,

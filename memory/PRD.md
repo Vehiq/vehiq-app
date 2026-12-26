@@ -2421,3 +2421,9 @@ Open: 15B pt 7 (marketplace start view), 15C (car handover); business landing pa
 - no-store Cache-Control on /api/vehicles/public|short, /api/users, /api/og. Middleware: non-200 → no entity SEO.
 - Frontend: OverviewTab sliders fixed (missing key toggled to same value), optimistic + revert + "Zapisano"; HideListingPrompt in Overview, Garage badge, ShareMenu.
 - Tests: tests/test_paczka22.py (4); test_paczka15a updated (archived → 403, no demo rentals).
+
+## Paczka 22-2 (2026-12) — DONE
+- "Pokazuj koszty" hides amounts only; workshop name + stamp visible with history (public link, QR, service-book link; book link shows amounts only when switch on).
+- Public profile/card: cars = cover, make, model, generation, year + "Zobacz auto"; no history/mileage/costs in API.
+- Sale sync: listing sold (vehicle/for_parts/project) → dialog → `move_vehicle=true` → sell_vehicle(); garage sale (mark-sold or status sold) → active/paused listings "sold"; Part listings never touch car.
+- Tests: tests/test_paczka22b.py (5) + 15A/21/21B/22 = 26 passed. Read-only count: scripts/count_paczka22b.py (preview: 0/0).
