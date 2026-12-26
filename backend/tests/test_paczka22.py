@@ -82,10 +82,9 @@ def test_public_car_hides_switch_data_and_owner_sees_all(world):
     for who, h in _viewers(w):
         d = requests.get(url, headers=h, timeout=15).json()
         assert d["mileage_current"] == 98000 and "vin" not in d and "plate" not in d
-        assert d["service_entries"] and "cost" not in d["service_entries"][0] and "notes" not in d["service_entries"][0]
-        assert "price" not in str(d["milestones"])
+        assert "service_entries" not in d and d["milestones"] == {}  # Paczka 22C: car page never carries history
     own = requests.get(f"{API}/vehicles/public/by-slug/{_slug(w['priv'])}", headers=w["owner"]["h"], timeout=15).json()
-    assert own["is_owner"] and own["service_entries"][0]["cost"] == 777.0 and own["milestones"]["purchase"]["price"] == 50000
+    assert own["is_owner"] and "service_entries" not in own  # Paczka 22C: history only in the garage / token link
     mine = requests.get(f"{API}/users/{w['slug']}", headers=w["owner"]["h"], timeout=15).json()
     assert [l["id"] for l in mine["active_listings"]] == [w["lid"]]
 
@@ -99,14 +98,15 @@ def test_switches_apply_immediately(world):
     assert stored["privacy"]["show_mileage"] is False and stored["visibility"] == "public"  # other switches untouched
     for who, h in _viewers(w):
         d = requests.get(url, headers=h, timeout=15).json()
-        assert d["mileage_current"] is None and "mileage" not in d["service_entries"][0] and "mileage" not in str(d["milestones"])
+        assert d["mileage_current"] is None and "service_entries" not in d
         pv = requests.get(f"{API}/users/{w['slug']}", headers=h, timeout=15).json()["vehicles"][0]
         assert pv.get("mileage_current") is None
     assert put({"privacy": {"show_service": False}}).status_code == 200
     d = requests.get(url, timeout=15).json()
     assert "service_entries" not in d and d["milestones"] == {}
     assert put({"privacy": {"show_service": True, "show_costs": True}}).status_code == 200
-    assert requests.get(url, timeout=15).json()["service_entries"][0]["cost"] == 777.0
+    tok = requests.post(f"{API}/vehicles/{w['pub']}/timeline/share", headers=w["owner"]["h"], timeout=15).json()["share_token"]
+    assert requests.get(f"{API}/vehicles/historia/{tok}", timeout=15).json()["service_entries"][0]["cost"] == 777.0
     assert put({"privacy": {"profile_visible": False}}).status_code == 200
     assert requests.get(url, timeout=15).status_code == 403
     assert requests.get(f"{API}/marketplace/listings/{w['lid']}", timeout=15).json()["status"] == "active"  # "No" = listing stays

@@ -107,15 +107,18 @@ export default function PublicVehicle() {
 
   const copy = async () => {
     const shortId = v?.id ? v.id.slice(0, 8) : null;
-    const link = shortId ? `${window.location.origin}/v/${shortId}` : window.location.href;
-    // Fire share-count bump independently — never blocked by clipboard permission.
-    setShareCount((c) => c + 1);
-    api
-      .post(`/vehicles/public/${slug}/share`)
-      .then((r) => {
-        if (r.data?.share_count != null) setShareCount(r.data.share_count);
-      })
-      .catch(() => {});
+    // Paczka 22C: in the service-book view the link stays the token link; the car page shares the car page.
+    const link = isServiceHistory ? window.location.href : shortId ? `${window.location.origin}/v/${shortId}` : window.location.href;
+    if (!isServiceHistory) {
+      // Fire share-count bump independently — never blocked by clipboard permission.
+      setShareCount((c) => c + 1);
+      api
+        .post(`/vehicles/public/${slug}/share`)
+        .then((r) => {
+          if (r.data?.share_count != null) setShareCount(r.data.share_count);
+        })
+        .catch(() => {});
+    }
     try {
       await navigator.clipboard.writeText(link);
       setCopied(true);
@@ -242,22 +245,6 @@ export default function PublicVehicle() {
                   <div className="text-vehiq-text font-medium">{v.active_listing.title}</div>
                 </div>
                 <div className="vehiq-display text-2xl text-vehiq-gold">{fmtMoney(v.active_listing.price, v.active_listing.currency, lang)}</div>
-              </Link>
-            )}
-
-            {isServiceHistory && v.public && v.slug && (
-              <Link
-                to={`/vehicles/${v.slug}`}
-                className="vehiq-card flex items-center justify-between gap-3 p-4 mt-6 border-vehiq-gold/40 hover:border-vehiq-gold transition-colors"
-                data-testid="service-history-see-full"
-              >
-                <div>
-                  <div className="vehiq-overline">{t("ui.fullProfile")}</div>
-                  <div className="text-vehiq-text font-medium text-sm">
-                    {t("ui.seeOnSharago")}
-                  </div>
-                </div>
-                <CarIcon size={20} className="text-vehiq-gold" />
               </Link>
             )}
 

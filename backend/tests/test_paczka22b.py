@@ -67,7 +67,7 @@ def test_costs_hidden_keeps_workshop_and_stamp(world):
     w = world
     hist = f"{API}/vehicles/historia/{DB.vehicles.find_one({'id': w['a']})['share_token']}"
     for who, h in _viewers(w):
-        for url in (f"{API}/vehicles/public/by-slug/{_slug(w['a'])}", hist):
+        for url in (hist,):  # Paczka 22C: history only behind the token link
             r = requests.get(url, headers=h, timeout=15)
             assert r.status_code == 200 and "no-store" in r.headers.get("cache-control", ""), (who, url)
             e = r.json()["service_entries"][0]

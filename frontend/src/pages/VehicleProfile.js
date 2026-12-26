@@ -277,9 +277,18 @@ function ShareMenu({ vehicle, reload }) {
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const publicUrl = vehicle.slug
-    ? `${window.location.origin}/vehicles/${vehicle.slug}`
-    : null;
+  // Paczka 22C: the shared link is the random-token service book (/historia/{token}), never the slug page.
+  const [bookToken, setBookToken] = useState(null);
+  useEffect(() => {
+    if (!open || !vehicle.public) return;
+    api.get(`/vehicles/${vehicle.id}/timeline/share`).then(({ data }) => setBookToken(data.share_enabled ? data.share_token : null)).catch(() => {});
+  }, [open, vehicle.id, vehicle.public]);
+  const createBookLink = async () => {
+    setBusy(true);
+    try { const { data } = await api.post(`/vehicles/${vehicle.id}/timeline/share`); setBookToken(data.share_token); }
+    catch { toast.error(t("ui.generateError")); } finally { setBusy(false); }
+  };
+  const publicUrl = bookToken ? `${window.location.origin}/historia/${bookToken}` : null;
 
   const togglePublic = async () => {
     setBusy(true);
@@ -326,9 +335,14 @@ function ShareMenu({ vehicle, reload }) {
             className="fixed inset-x-0 bottom-0 z-40 vehiq-card p-4 rounded-b-none rounded-t-xl border-b-0 max-h-[80vh] overflow-y-auto sm:static sm:inset-auto sm:z-30 sm:rounded sm:border sm:absolute sm:right-0 sm:top-full sm:mt-2 sm:w-80"
             data-testid="vehicle-share-menu"
           >
-            {vehicle.public && publicUrl ? (
+            {vehicle.public && !publicUrl ? (
               <>
-                <div className="text-sm text-vehiq-text font-medium">{t("pv.shareTitle")}</div>
+                <div className="text-sm text-vehiq-text font-medium">{t("pv.shareBookTitle")}</div>
+                <button onClick={createBookLink} disabled={busy} className="vehiq-btn-primary w-full mt-2 text-xs" data-testid="share-create-book-link">{t("ui.serviceBookGenerate")}</button>
+              </>
+            ) : vehicle.public ? (
+              <>
+                <div className="text-sm text-vehiq-text font-medium">{t("pv.shareBookTitle")}</div>
                 <div className="flex items-center gap-2 mt-2">
                   <input readOnly value={publicUrl} className="vehiq-input text-xs flex-1" data-testid="share-link-input" />
                   <button onClick={copy} className="vehiq-btn-primary px-3 py-2 inline-flex items-center gap-1 text-xs" data-testid="share-copy-btn">

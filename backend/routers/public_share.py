@@ -208,7 +208,9 @@ async def get_vehicle_qr(
         if not user or user.get("id") != v.get("user_id"):
             raise HTTPException(status_code=403, detail="Only the vehicle owner can generate a print QR")
         slug = v.get("slug") or v["id"][:8]
-        vehicle_url = f"{APP_URL}/vehicles/{slug}"
+        # Paczka 22C: the printed QR is the shared link → random-token service book (/historia/{token}), not the slug page.
+        from routers.vehicles import create_timeline_share
+        vehicle_url = (await create_timeline_share(v["id"], user))["share_url"]
         try:
             png = _generate_print_qr(vehicle_url, variant)
         except Exception as e:
@@ -217,7 +219,7 @@ async def get_vehicle_qr(
             content=png,
             media_type="image/png",
             headers={
-                "Cache-Control": "private, max-age=3600",
+                "Cache-Control": "no-store",  # Paczka 22C: "new link" must change the QR immediately
                 "Content-Disposition": f'inline; filename="sharago-{slug}-{variant}.png"',
             },
         )

@@ -2427,3 +2427,10 @@ Open: 15B pt 7 (marketplace start view), 15C (car handover); business landing pa
 - Public profile/card: cars = cover, make, model, generation, year + "Zobacz auto"; no history/mileage/costs in API.
 - Sale sync: listing sold (vehicle/for_parts/project) → dialog → `move_vehicle=true` → sell_vehicle(); garage sale (mark-sold or status sold) → active/paused listings "sold"; Part listings never touch car.
 - Tests: tests/test_paczka22b.py (5) + 15A/21/21B/22 = 26 passed. Read-only count: scripts/count_paczka22b.py (preview: 0/0).
+
+## Paczka 22C (2026-12-26) — DONE
+- /vehicles/{slug} (car opened from profile / by slug): never returns service_entries/milestones — for anyone incl. owner.
+- Service book only via /historia/{token}: history by car switches (show_service/show_mileage/show_costs), notes private, link to owner's plain profile; no "full profile" CTA.
+- Share menu + print QR (variant dark/light) → /historia/{token} (print QR creates/enables token, Cache-Control no-store). Small public QR / /v/{short} → car page without book.
+- Middleware SEO no longer counts service entries. Tests: tests/test_paczka22c.py (5) + 15A/21/21B/22/22B = 31 passed.
+- Old tests test_iter4.py / test_iter51.py still expect history on by-slug (outdated contract, not run).

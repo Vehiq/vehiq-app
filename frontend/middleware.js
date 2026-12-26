@@ -73,10 +73,9 @@ export async function resolvePage(pathname, lang) {
     if (status === 404) return { status: 404, seo: null };
     if (status !== 200 || !v) return { status: 200, seo: null }; // Paczka 22: private / archived → no car data in meta
     const bits = [v.year, v.mileage_current ? `${Number(v.mileage_current).toLocaleString("pl-PL")} km` : null, v.fuel].filter(Boolean).join(" · ");
-    const svc = Array.isArray(v.service_entries) ? v.service_entries.length : 0;
     return { status: 200, seo: entitySeo(`/vehicles/${slug}`, {
       title: `${v.make || ""} ${v.model || ""} ${v.year || ""}`.trim(),
-      description: `${bits}${svc ? (en ? ` · ${svc} service entries` : ` · ${svc} wpisów serwisowych`) : ""}`,
+      description: bits, // Paczka 22C: the car page carries no service history (not even a count)
       image: v.cover_photo || (v.photos || [])[0],
     }, lang) };
   }

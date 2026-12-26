@@ -1125,6 +1125,7 @@
     "privateDesc": "The owner doesn't share this car publicly.",
     "copyLink": "Copy link",
     "shareTitle": "Link to this car",
+    "shareBookTitle": "Link to the car with its service book",
     "privateShare": "This car is private. Make it public to share it.",
     "makePublic": "Make public"
   },

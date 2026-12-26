@@ -603,21 +603,14 @@ async def get_timeline_share(share_token: str):
     idx = v.get("cover_photo_index") or 0
     cover = _photo_full(photos[idx]) if (0 <= idx < len(photos)) else (_photo_full(photos[0]) if photos else None)
 
-    # Service history — notes private; amounts only with "Pokazuj koszty" (Paczka 22-2); workshop name + stamp kept.
-    show_costs = (v.get("privacy") or {}).get("show_costs") is True
-    services = await db.service_entries.find(
-        {"vehicle_id": v["id"]}, {"_id": 0}
-    ).sort("date", -1).to_list(500)
-    for s in services:
-        s.pop("notes", None)
-        if not show_costs:
-            s.pop("cost", None)
-            s.pop("currency", None)
-
-    # Owner display name only.
-    owner = await db.profiles.find_one(
-        {"id": v.get("user_id")}, {"_id": 0, "name": 1}
+    # Paczka 22C: history by the car's switches (service / mileage / costs); notes always private; workshop + stamp kept.
+    milestones, services = await _token_history(db, v)
+    # Owner display name + plain profile link (profile never shows the book).
+    owner_doc = await db.profiles.find_one(
+        {"id": v.get("user_id")}, {"_id": 0, "name": 1, "slug": 1, "id": 1, "privacy_settings": 1}
     ) or {}
+    owner = {"name": owner_doc.get("name"),
+             "profile_slug": (owner_doc.get("slug") or owner_doc.get("id")) if owner_doc and is_profile_public(owner_doc) else None}
 
     return {
         "mode": "service-history",
@@ -629,14 +622,14 @@ async def get_timeline_share(share_token: str):
         "engine": v.get("engine"),
         "fuel": v.get("fuel"),
         "color": v.get("color"),
-        "mileage_current": v.get("mileage_current"),
+        "mileage_current": v.get("mileage_current") if (v.get("privacy") or {}).get("show_mileage", True) is not False else None,
         "odometer_unit": v.get("odometer_unit"),
         "photos": [_photo_full(p) for p in photos],
         "cover_photo": cover,
         "owner": owner,
         "public": bool(v.get("public")),  # so the "Sprawdź na Sharago" CTA can be shown when the profile is public
         "service_entries": services,
-        "milestones": vehicle_milestones(v),
+        "milestones": milestones,
         "owner_units": user_units(await db.profiles.find_one({"id": v.get("user_id")}, {"_id": 0, "units": 1, "language": 1})),
         # Explicit `null` for fields the client might look at — makes the
         # contract crystal-clear that these are hidden from the shared view.
@@ -1038,28 +1031,31 @@ async def get_public_vehicle(slug: str, user=Depends(get_optional_user)):
         "view_count": int(v.get("view_count") or 0),
         "share_count": int(v.get("share_count") or 0),
     }
-    # Paczka 22: every switch is enforced here (server side), for guests and other logged-in users alike.
-    show_service = is_owner or privacy.get("show_service", True) is not False
-    show_costs = is_owner or privacy.get("show_costs") is True
-    show_mileage = is_owner or privacy.get("show_mileage", True) is not False
-    if show_service:
-        ms = vehicle_milestones(v, include_price=is_owner)
-        if not show_mileage:
-            for m in ms.values():
-                m.pop("mileage", None)
-        public["milestones"] = ms
-        services = await db.service_entries.find({"vehicle_id": v["id"], "deleted_at": None}, {"_id": 0}).sort("date", -1).to_list(500)
-        if not is_owner:
-            for s in services:
-                for k in ("notes", "user_id", "attachments", "receipt", "photos"):
-                    s.pop(k, None)
-                if not show_costs:  # Paczka 22-2: amounts only; workshop name + stamp stay with the history
-                    s.pop("cost", None)
-                    s.pop("currency", None)
-                if not show_mileage:
-                    s.pop("mileage", None)
-        public["service_entries"] = services
+    # Paczka 22C: the car page (opened from a profile or by slug) never carries service history — for anyone.
+    # The history lives only behind the owner's random-token link (/historia/{token}).
     return public
+
+
+async def _token_history(db, v: dict):
+    privacy = v.get("privacy") or {}
+    if privacy.get("show_service", True) is False:
+        return {}, []
+    show_costs = privacy.get("show_costs") is True
+    show_mileage = privacy.get("show_mileage", True) is not False
+    ms = vehicle_milestones(v)
+    if not show_mileage:
+        for m in ms.values():
+            m.pop("mileage", None)
+    services = await db.service_entries.find({"vehicle_id": v["id"], "deleted_at": None}, {"_id": 0}).sort("date", -1).to_list(500)
+    for e in services:
+        for k in ("notes", "user_id", "attachments", "receipt", "photos"):
+            e.pop(k, None)
+        if not show_costs:
+            e.pop("cost", None)
+            e.pop("currency", None)
+        if not show_mileage:
+            e.pop("mileage", None)
+    return ms, services
 
 
 def vehicle_milestones(v: dict, include_price: bool = False) -> dict:
