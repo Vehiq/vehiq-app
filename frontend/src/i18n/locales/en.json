@@ -641,7 +641,6 @@
     "cookiePolicy": "Cookie Policy",
     "cookieSettings": "Cookie settings",
     "tagline": "Sharago – the virtual garage for car people.",
-    "provider": "Service provider: Piksel Jakub Zdybicki, Tax ID (NIP) 715-181-28-34",
     "findWorkshop": "Find a workshop",
     "forWorkshops": "For workshops",
     "forDealers": "For dealers"
@@ -1807,9 +1806,7 @@
     "demoText": "A demo with a sample car and its history. Demo data is deleted after {{period}}. Nothing is saved permanently.",
     "demoPeriod_one": "{{count}} day",
     "demoPeriod_other": "{{count}} days",
-    "demoBtn": "Try the demo now",
-    "appShotAlt": "Screenshot of the Sharago app – service history of the demo car",
-    "appShotTermsAlt": "Screenshot of the Sharago app – insurance and MOT due dates of the demo car"
+    "demoBtn": "Try the demo now"
   },
   "pubnav": {
     "marketplace": "Marketplace",

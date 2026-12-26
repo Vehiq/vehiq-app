@@ -126,16 +126,25 @@ class R2Storage:
         )
         return f"{self.public_url}/{key}"
 
-    def delete(self, key_or_url: str) -> bool:
+    def delete(self, key_or_url: str, allow_template: bool = False) -> bool:
         key = key_or_url
         if key.startswith(self.public_url):
             key = key[len(self.public_url) + 1:]
+        if key.startswith("demo-template/") and not allow_template:
+            logger.info(f"R2 delete skipped for demo template photo {key}")  # Paczka 21B: read-only for demo accounts
+            return True
         try:
             self.client.delete_object(Bucket=self.bucket, Key=key)
             return True
         except ClientError as e:
             logger.warning(f"R2 delete failed for {key}: {e}")
             return False
+
+    def copy(self, src_key: str, dst_key: str) -> str:
+        """Server-side copy inside the bucket (demo template build — the source object is never modified)."""
+        self.client.copy_object(Bucket=self.bucket, Key=dst_key, CopySource={"Bucket": self.bucket, "Key": src_key},
+                                MetadataDirective="COPY")
+        return f"{self.public_url}/{dst_key}"
 
     def url_for(self, key: str) -> str:
         return f"{self.public_url}/{key}"

@@ -642,7 +642,6 @@
     "cookiePolicy": "Polityka cookies",
     "cookieSettings": "Ustawienia cookies",
     "tagline": "Sharago – wirtualny garaż dla ludzi od aut.",
-    "provider": "Usługodawca: Piksel Jakub Zdybicki, NIP 715-181-28-34",
     "findWorkshop": "Znajdź warsztat",
     "forWorkshops": "Dla warsztatów",
     "forDealers": "Dla dealerów"
@@ -1816,9 +1815,7 @@
     "demoPeriod_few": "{{count}} dniach",
     "demoPeriod_many": "{{count}} dniach",
     "demoPeriod_other": "{{count}} dniach",
-    "demoBtn": "Wypróbuj demo teraz",
-    "appShotAlt": "Zrzut ekranu aplikacji Sharago – historia serwisowa auta demo",
-    "appShotTermsAlt": "Zrzut ekranu aplikacji Sharago – terminy OC i przeglądu auta demo"
+    "demoBtn": "Wypróbuj demo teraz"
   },
   "pubnav": {
     "marketplace": "Giełda",

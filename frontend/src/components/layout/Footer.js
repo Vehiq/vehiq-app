@@ -38,7 +38,6 @@ export default function Footer() {
         </nav>
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 text-xs text-vehiq-muted">
           <div className="space-y-1">
-            <div data-testid="footer-provider">{t("footer.provider")} · <a href="mailto:kontakt@sharago.com" className="hover:text-vehiq-gold">kontakt@sharago.com</a></div>
             <div>{t("footer.copyright")}</div>
           </div>
           <div className="flex flex-wrap items-center gap-4">

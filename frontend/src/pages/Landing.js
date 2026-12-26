@@ -21,8 +21,7 @@ const FEATURES = [
 ];
 
 export default function Landing() {
-  const { t, i18n } = useTranslation();
-  const lang = i18n.language?.startsWith("en") ? "en" : "pl";
+  const { t } = useTranslation();
   const { loginAsDemo } = useAuth();
   const navigate = useNavigate();
   const [demoBusy, setDemoBusy] = useState(false);
@@ -56,7 +55,6 @@ export default function Landing() {
             <span className="block text-4xl sm:text-5xl lg:text-6xl font-semibold leading-tight">{t("landing.heroH1")}</span>
           </h1>
           <p className="text-base sm:text-lg text-vehiq-muted max-w-2xl mx-auto mb-5 sm:mb-8 leading-relaxed">{t("landing.heroSub")}</p>
-          <AppShot lang={lang} t={t} />
           {founding && <p className="text-sm sm:text-base text-vehiq-gold/90 max-w-2xl mx-auto mb-8 leading-relaxed" data-testid="landing-hero-join">{t("landing.heroJoin")}</p>}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link to="/register" data-testid="landing-cta-register"
@@ -121,21 +119,6 @@ export default function Landing() {
       </section>
 
       <Footer />
-    </div>
-  );
-}
-
-// Real screenshots of the app (demo car: history + due dates) in phone frames; PL on .pl, EN on .com.
-function AppShot({ lang, t }) {
-  const frame = "rounded-[1.6rem] border-[5px] border-[#1E2A42] bg-[#0B1220] shadow-2xl overflow-hidden";
-  return (
-    <div className="order-last sm:order-none mx-auto mt-8 sm:mt-0 mb-0 sm:mb-8 flex items-start justify-center gap-3 sm:gap-5 max-w-[560px]" data-testid="landing-app-shot">
-      <div className={`${frame} w-1/2 max-w-[250px]`}>
-        <img src={`/landing-app-${lang}.jpg`} alt={t("landing.appShotAlt")} width="390" height="800" className="w-full h-[260px] sm:h-[300px] object-cover object-top block" />
-      </div>
-      <div className={`${frame} w-1/2 max-w-[250px] mt-6`}>
-        <img src={`/landing-app-${lang}-terms.jpg`} alt={t("landing.appShotTermsAlt")} width="390" height="800" className="w-full h-[260px] sm:h-[300px] object-cover object-top block" />
-      </div>
     </div>
   );
 }
