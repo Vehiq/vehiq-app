@@ -2448,3 +2448,10 @@ Open: 15B pt 7 (marketplace start view), 15C (car handover); business landing pa
 - components/DemoButton.js: one-click demo (busy label "Przygotowuję demo…/Preparing demo…", locked, error + "Spróbuj ponownie"), navigates to /garage; AuthContext.loginAsDemo dedupes in-flight request. Used in Landing hero + bottom, LandingShots, LoginPage. No "demo ready" toast.
 - components/LandingShots.js under hero: language by domain (sharago.com → en-*, sharago.pl → pl-*, preview → UI lang); phone frames, horizontal scroll on mobile, lazy images with width/height, alt texts; files in frontend/public/landing/ (pl-garaz 35 822 B, pl-terminy 37 644 B, en-historia 33 196 B, en-auto 30 302 B).
 - Tests: browser (360/1920, PL/EN, double click → 1 POST, garage directly; error → retry), backend 21B/22C/24A = 15 passed.
+
+## Paczka 26 (2026-12-26) — DONE: SITE_MODE coming_soon
+- Backend: site_mode.py ComingSoonMiddleware (inside CORS) → 503 {"detail":"coming_soon"} + no-store, except health, GET legal + cms/settings/public, sitemap (reduced), admin login/setup/reset, reminders internal run + unsubscribe, and any request with a valid admin token (db.admin_account + tv).
+- Emails: send_email gated (only reminder template + admin mails pass); reminder template without app links + offline sentence.
+- Admin: users list with listing/entry counts, GET /admin/users/{id}/export (gdpr.build_export), DELETE needs confirm_email; admin role + demo source (app_settings.demo_source_user_ids, written by build_demo_template --apply) protected.
+- Frontend: src/comingSoon.js used by middleware.js (screen at "/", 302 elsewhere, legal pages pass with meta sharago-site-mode, /admin-wejscie?key= → HMAC cookie 12 h, robots + sitemap). React: Footer/LegalPage minimal in coming soon; AuthContext keeps token on 503.
+- Tests: tests/test_paczka26.py (4) + frontend/tests/coming_soon_harness.mjs.

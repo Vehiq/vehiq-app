@@ -29,9 +29,9 @@
           <!-- nagłówek -->
           <tr>
             <td align="left" class="px" style="background:#0A0E16; padding:22px 40px;">
-              <a href="{{ app_url }}" style="text-decoration:none;">
+              {% if not coming_soon %}<a href="{{ app_url }}" style="text-decoration:none;">{% endif %}
                 <img src="{{ logo_url }}" width="187" height="48" alt="Sharago" style="display:block; border:0; outline:none; width:187px; height:48px; color:#FFFFFF; font-family:Arial, Helvetica, sans-serif; font-size:24px; font-weight:bold;">
-              </a>
+              {% if not coming_soon %}</a>{% endif %}
             </td>
           </tr>
           <tr><td style="height:4px; background:#2B7FE8; font-size:0; line-height:0;">&nbsp;</td></tr>
@@ -46,12 +46,12 @@
             <td class="px" style="padding:20px 40px 28px 40px; border-top:1px solid #E6E9EF; font-family:Arial, Helvetica, sans-serif; color:#7A8496; font-size:13px; line-height:20px;">
               {% if lang == 'en' %}
                 Sharago – your car's full story in one place.<br>
-                <a href="{{ app_url }}" style="color:#7A8496;">{{ app_domain }}</a> · <a href="{{ privacy_url }}" style="color:#7A8496;">Privacy policy</a> · <a href="mailto:kontakt@sharago.com" style="color:#7A8496;">kontakt@sharago.com</a>
+                {% if coming_soon %}{{ app_domain }}{% else %}<a href="{{ app_url }}" style="color:#7A8496;">{{ app_domain }}</a>{% endif %} · <a href="{{ privacy_url }}" style="color:#7A8496;">Privacy policy</a> · <a href="mailto:kontakt@sharago.com" style="color:#7A8496;">kontakt@sharago.com</a>
                 {% if unsubscribe_url %}<br><a href="{{ unsubscribe_url }}" style="color:#7A8496;">Turn off these emails</a>{% endif %}
                 <br><span style="color:#A2AAB8;">This message was sent automatically – please do not reply to it.</span>
               {% else %}
                 Sharago – historia Twojego auta w jednym miejscu.<br>
-                <a href="{{ app_url }}" style="color:#7A8496;">{{ app_domain }}</a> · <a href="{{ privacy_url }}" style="color:#7A8496;">Polityka prywatności</a> · <a href="mailto:kontakt@sharago.com" style="color:#7A8496;">kontakt@sharago.com</a>
+                {% if coming_soon %}{{ app_domain }}{% else %}<a href="{{ app_url }}" style="color:#7A8496;">{{ app_domain }}</a>{% endif %} · <a href="{{ privacy_url }}" style="color:#7A8496;">Polityka prywatności</a> · <a href="mailto:kontakt@sharago.com" style="color:#7A8496;">kontakt@sharago.com</a>
                 {% if unsubscribe_url %}<br><a href="{{ unsubscribe_url }}" style="color:#7A8496;">Wyłącz te powiadomienia</a>{% endif %}
                 <br><span style="color:#A2AAB8;">Wiadomość wysłana automatycznie – nie odpowiadaj na nią.</span>
               {% endif %}

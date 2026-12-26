@@ -20,7 +20,8 @@ export const AuthProvider = ({ children }) => {
     try {
       const { data } = await api.get("/auth/me");
       if (epoch.current === mine) setUser(data);
-    } catch {
+    } catch (e) {
+      if (e?.response?.status === 503) { if (epoch.current === mine) setUser(null); return; } // Paczka 26: site off → keep the token
       if (epoch.current === mine && localStorage.getItem("sharago_token") === token) {
         localStorage.removeItem("sharago_token");
         setUser(null);

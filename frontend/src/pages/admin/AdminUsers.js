@@ -4,6 +4,7 @@ import { toast } from "sonner";
 
 const COLS = [
   ["name", "Name"], ["email", "Email"], ["type", "Typ"], ["vehicle_count", "Vehicles"],
+  ["listing_count", "Ogłoszenia"], ["entry_count", "Wpisy"],
   ["created_at", "Utworzone"], ["last_active", "Ostatnia aktywność"], ["inactive_days", "Dni bez aktywności"],
 ];
 const TYPE_LABEL = { regular: "zwykłe", demo: "demo", google: "Google", admin: "admin" };
@@ -35,9 +36,20 @@ export default function AdminUsers() {
     const reason = suspended ? prompt("Reason?") || "" : "";
     await adminApi.put(`/admin/users/${id}`, { suspended, suspend_reason: reason }); reload();
   };
-  const remove = async (id) => {
-    if (!window.confirm("Usunąć konto na stałe (pełna procedura RODO)?")) return;
-    try { await adminApi.delete(`/admin/users/${id}`); toast.success("Usunięto"); reload(); } catch (e) { toast.error(e?.response?.data?.detail || "Błąd"); }
+  // Paczka 26: full GDPR deletion (data + R2 photos) — the admin must type the user's e-mail.
+  const remove = async (u) => {
+    const typed = window.prompt(`Usunąć konto na stałe (pełna procedura RODO, razem ze zdjęciami)?\nWpisz e-mail użytkownika: ${u.email}`);
+    if (typed == null) return;
+    if (typed.trim().toLowerCase() !== (u.email || "").toLowerCase()) { toast.error("E-mail się nie zgadza – konto nie zostało usunięte"); return; }
+    try { await adminApi.delete(`/admin/users/${u.id}`, { params: { confirm_email: typed.trim() } }); toast.success("Usunięto"); reload(); } catch (e) { toast.error(e?.response?.data?.detail || "Błąd"); }
+  };
+  const exportData = async (u) => {
+    try {
+      const { data } = await adminApi.get(`/admin/users/${u.id}/export`, { responseType: "blob" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(data); a.download = `sharago-export-${u.id.slice(0, 8)}.json`; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    } catch (e) { toast.error("Nie udało się pobrać danych"); }
   };
   const bulk = async () => {
     const ids = [...sel];
@@ -46,7 +58,7 @@ export default function AdminUsers() {
     toast.success(`Usunięto: ${data.deleted}${data.skipped ? `, pominięto: ${data.skipped}` : ""}`); reload();
   };
   const toggle = (id) => setSel((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
-  const deletable = sorted.filter((u) => u.type !== "admin");
+  const deletable = sorted.filter((u) => u.type !== "admin" && !u.is_demo_source);
 
   return (
     <div className="space-y-6" data-testid="admin-users">
@@ -77,11 +89,13 @@ export default function AdminUsers() {
           <tbody>
             {sorted.map(u => (
               <tr key={u.id} className="border-b border-[#1E2A42] last:border-0" data-testid={`admin-user-${u.id}`}>
-                <td className={cell}>{u.type !== "admin" && <input type="checkbox" checked={sel.has(u.id)} onChange={() => toggle(u.id)} data-testid={`admin-user-select-${u.id}`} />}</td>
+                <td className={cell}>{u.type !== "admin" && !u.is_demo_source && <input type="checkbox" checked={sel.has(u.id)} onChange={() => toggle(u.id)} data-testid={`admin-user-select-${u.id}`} />}</td>
                 <td className={`${cell} text-[#FFFFFF]`}>{u.name} {u.suspended && <span className="text-red-400 text-xs ml-2">SUSPENDED</span>}</td>
                 <td className={`${cell} text-[#9CA1C2]`}>{u.email}</td>
                 <td className={`${cell} text-xs`}>{TYPE_LABEL[u.type] || u.type}</td>
                 <td className={`${cell} text-[#2B7FE8]`}>{u.vehicle_count}</td>
+                <td className={`${cell} text-[#9CA1C2]`} data-testid={`admin-user-listings-${u.id}`}>{u.listing_count}</td>
+                <td className={`${cell} text-[#9CA1C2]`} data-testid={`admin-user-entries-${u.id}`}>{u.entry_count}</td>
                 <td className={`${cell} text-[#9CA1C2] whitespace-nowrap`}>{u.created_at?.slice(0, 10)}</td>
                 <td className={`${cell} text-[#9CA1C2] whitespace-nowrap`}>{u.last_active?.slice(0, 10) || "—"}</td>
                 <td className={`${cell} text-[#9CA1C2]`}>{u.inactive_days ?? "—"}</td>
@@ -94,7 +108,8 @@ export default function AdminUsers() {
                 </td>
                 <td className={`${cell} space-x-2 whitespace-nowrap`}>
                   <button onClick={() => suspend(u.id, !u.suspended)} className="text-xs text-[#2B7FE8] hover:underline">{u.suspended ? "Unsuspend" : "Suspend"}</button>
-                  {u.type !== "admin" && <button onClick={() => remove(u.id)} className="text-xs text-red-400 hover:underline" data-testid={`admin-user-delete-${u.id}`}>Delete</button>}
+                  <button onClick={() => exportData(u)} className="text-xs text-[#2B7FE8] hover:underline" data-testid={`admin-user-export-${u.id}`}>Pobierz dane</button>
+                  {u.type !== "admin" && !u.is_demo_source && <button onClick={() => remove(u)} className="text-xs text-red-400 hover:underline" data-testid={`admin-user-delete-${u.id}`}>Usuń konto</button>}
                 </td>
               </tr>
             ))}

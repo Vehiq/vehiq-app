@@ -28,6 +28,10 @@
   </tr>
   {% endfor %}
 </table>
+{% if coming_soon %}
+{{ m.p("Serwis jest wyłączony. Przypomnienia działają do czasu usunięcia kont – zapisz ten termin także u siebie.") }}
+{% else %}
 {{ m.button(reminders_url, "Zobacz w Sharago") }}
 {{ m.note("Po wykonaniu przeglądu lub serwisu dodaj wpis w Sharago – historia auta będzie kompletna, a kolejny termin ustawisz jednym kliknięciem.") }}
+{% endif %}
 {% endblock %}

@@ -54,6 +54,7 @@ def test_sample_dues_only_in_template_and_per_language(owner):
                                  "due_date": (now + timedelta(days=d)).date().isoformat()})
     before = sorted((r["type"], r["due_date"]) for r in DB.reminders.find({"vehicle_id": vid}))
     backup = DB.demo_template.find_one({"id": "default"})
+    src_backup = DB.app_settings.find_one({"key": "demo_source_user_ids"})
     try:
         out = subprocess.run(["python", "scripts/build_demo_template.py", "--vehicle-ids", vid, "--sample-dues", "--apply"],
                              cwd=BACKEND, capture_output=True, text=True, timeout=60)
@@ -94,6 +95,10 @@ def test_sample_dues_only_in_template_and_per_language(owner):
             DB.demo_template.replace_one({"id": "default"}, backup)
         else:
             DB.demo_template.delete_one({"id": "default"})
+        if src_backup:
+            DB.app_settings.replace_one({"key": "demo_source_user_ids"}, src_backup)
+        else:
+            DB.app_settings.delete_one({"key": "demo_source_user_ids"})
 
 
 # ---------- 2. service reminders ----------

@@ -207,6 +207,9 @@ def _w3c_date(value) -> str:
 async def sitemap_xml(site: str = "pl"):
     """Sitemap: public pages + published blog posts (served at sharago.pl/sitemap.xml via Vercel rewrite)."""
     site = "en" if site in ("en", "com") else "pl"  # Paczka 17A A4: sharago.com / www.sharago.com → EN sitemap
+    from site_mode import is_coming_soon, coming_soon_sitemap
+    if is_coming_soon():  # Paczka 26: only "/" and the legal pages
+        return Response(content=coming_soon_sitemap(site), media_type="application/xml", headers={"Cache-Control": "no-store"})
     base_url = SITEMAP_BASE_URLS[site]
     now_w3c = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     urls: List[str] = []
@@ -351,6 +354,10 @@ cors_regex = os.environ.get("CORS_ORIGIN_REGEX") or None
 cors_origins = list(dict.fromkeys(cors_origins + DEFAULT_ALLOWED_ORIGINS))
 
 logger.info(f"CORS origins: {cors_origins} regex={cors_regex}")
+# Paczka 26: "Już wkrótce" gate — added before CORS so CORS wraps it (503s keep CORS headers).
+from site_mode import ComingSoonMiddleware, site_mode as _site_mode
+app.add_middleware(ComingSoonMiddleware)
+logger.info(f"SITE_MODE={_site_mode()}")
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,

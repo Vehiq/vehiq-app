@@ -225,7 +225,7 @@ def tpl_test(lang: str = "pl", from_email: str = ""):
 
 # ---------- Sender ----------
 async def send_email(to: str, subject: str, html: str, text: Optional[str] = None,
-                     unsubscribe_url: Optional[str] = None) -> tuple[bool, str]:
+                     unsubscribe_url: Optional[str] = None, allow_in_coming_soon: bool = False) -> tuple[bool, str]:
     """Send email — Brevo HTTP API (primary) or SMTP (fallback).
 
     Brevo HTTP API works over HTTPS:443 (allowed on Render Free).
@@ -233,6 +233,10 @@ async def send_email(to: str, subject: str, html: str, text: Optional[str] = Non
 
     Returns (ok, error_message_or_empty).
     """
+    from site_mode import is_coming_soon
+    if is_coming_soon() and not allow_in_coming_soon:  # Paczka 26: only due-date reminders (+ admin access mail) go out
+        logger.info("email skipped (SITE_MODE=coming_soon): %s", subject[:60])
+        return False, "coming_soon"
     cfg = await _get_smtp_config()
     if text is None:
         from email_render import to_text
@@ -395,4 +399,4 @@ async def send_template(to: str, name: str, lang: str, **ctx) -> tuple[bool, str
     from email_render import render, UNSUB_TEMPLATES
     unsub = ctx.get("unsubscribe_url") if name in UNSUB_TEMPLATES else None
     subject, html, text = render(name, lang, **ctx)
-    return await send_email(to, subject, html, text=text, unsubscribe_url=unsub)
+    return await send_email(to, subject, html, text=text, unsubscribe_url=unsub, allow_in_coming_soon=name == "reminder")

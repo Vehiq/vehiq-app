@@ -28,6 +28,10 @@
   </tr>
   {% endfor %}
 </table>
+{% if coming_soon %}
+{{ m.p("The site is offline. Reminders will stop once accounts are deleted, so please note this date yourself.") }}
+{% else %}
 {{ m.button(reminders_url, "View in Sharago") }}
 {{ m.note("Once the service or MOT is done, add an entry in Sharago – your car's history stays complete and you can set the next date in one click.") }}
+{% endif %}
 {% endblock %}

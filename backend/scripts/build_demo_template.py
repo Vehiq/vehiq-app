@@ -100,9 +100,12 @@ async def build(db, vehicle_ids: list, apply: bool, with_costs: bool, storage=No
     log("Per language: Road tax/VED/MOT never in the PL demo; OC/AC/przeglad never in the EN demo; others in both")
     if missing:
         log(f"Not found (skipped): {', '.join(missing)}")
+    owners = sorted({v["user_id"] for v in await db.vehicles.find({"id": {"$in": vehicle_ids}}, {"_id": 0, "user_id": 1}).to_list(100)})
     doc = {"id": TEMPLATE_ID, "vehicles": vehicles, "with_costs": with_costs, "sample_dues": sample_dues, "built_at": now.isoformat()}
     if apply:
         await db.demo_template.replace_one({"id": TEMPLATE_ID}, doc, upsert=True)
+        # Paczka 26: remember the source account (kept outside the sanitised template) so the admin can't delete it
+        await db.app_settings.update_one({"key": "demo_source_user_ids"}, {"$set": {"value": owners}}, upsert=True)
         log("Template written (replaces the previous one). New demo accounts get this garage.")
     else:
         log("DRY-RUN — nothing written. Add --apply to write.")

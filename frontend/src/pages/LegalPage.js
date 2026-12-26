@@ -8,6 +8,7 @@ import NotFound from "@/pages/NotFound";
 import useDocumentHead from "@/lib/useDocumentHead";
 import DOMPurify from "dompurify";
 import Logo from "@/components/Logo";
+import { isComingSoon } from "@/lib/siteMode";
 
 const PL_MONTHS = ["stycznia","lutego","marca","kwietnia","maja","czerwca","lipca","sierpnia","września","października","listopada","grudnia"];
 
@@ -40,9 +41,13 @@ export default function LegalPage() {
     <div className="min-h-screen flex flex-col bg-vehiq-bg text-vehiq-text" data-testid={`legal-${slug}`}>
       <header className="border-b border-vehiq-border">
         <div className="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2">
-            <Logo size="md" />
-          </Link>
+          {isComingSoon() ? (
+            <a href="/" className="flex items-center gap-2" data-testid="legal-home-link"><Logo size="md" /></a>
+          ) : (
+            <Link to="/" className="flex items-center gap-2">
+              <Logo size="md" />
+            </Link>
+          )}
           <LanguageSwitcher />
         </div>
       </header>

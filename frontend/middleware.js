@@ -1,9 +1,10 @@
 // Vercel Routing Middleware: per-URL meta tags + hreflang (sharago.pl PL, sharago.com EN), <html lang> per host, real 404 status.
 import { ROUTES, ADMIN_PREFIX, findRoute } from "./src/routes/paths.js";
 import { pageSeo, blogPostSeo, entitySeo, fallbackSeo, DEFAULT_OG_IMAGE, DEFAULT_OG_IMAGE_EN } from "./src/seo/pages.js";
+import { siteMode, comingSoon, hasAdminPreview } from "./src/comingSoon.js";
 
 export const config = {
-  matcher: ["/((?!api/|assets/|.*\\..*).*)", "/robots.txt"],
+  matcher: ["/((?!api/|assets/|.*\\..*).*)", "/robots.txt", "/sitemap.xml"],
 };
 
 const HOSTS = { "sharago.pl": "pl", "sharago.com": "en", "www.sharago.com": "en" };
@@ -142,8 +143,15 @@ export async function resolvePage(pathname, lang) {
 }
 
 export default async function middleware(request) {
-  if (request.method !== "GET" && request.method !== "HEAD") return;
   const url = new URL(request.url);
+  // Paczka 26: SITE_MODE=coming_soon → static "coming soon" screen; only legal pages (+ admin with a preview cookie) pass.
+  let comingSoonLegal = false;
+  if (siteMode() === "coming_soon") {
+    const gate = await comingSoon(request, url, HOSTS[url.hostname] || "pl");
+    if (gate) return gate;
+    comingSoonLegal = !(await hasAdminPreview(request));
+  }
+  if (request.method !== "GET" && request.method !== "HEAD") return;
   const lang = HOSTS[url.hostname];
   if (!lang) return;
   if (url.pathname === "/robots.txt") {
@@ -160,10 +168,11 @@ export default async function middleware(request) {
 
   const indexRes = await fetch(new URL("/index.html", url.origin));
   if (!indexRes.ok) return;
-  const html = applyHead(await indexRes.text(), { lang, seo, noindex: robots });
+  let html = applyHead(await indexRes.text(), { lang, seo, noindex: robots });
+  if (comingSoonLegal) html = html.replace("</head>", '<meta name="sharago-site-mode" content="coming_soon" />\n</head>');
   const headers = {
     "content-type": "text/html; charset=utf-8",
-    "cache-control": "public, max-age=0, must-revalidate",
+    "cache-control": comingSoonLegal ? "no-store" : "public, max-age=0, must-revalidate",
   };
   if (robots) headers["x-robots-tag"] = robots;
   return new Response(request.method === "HEAD" ? null : html, { status, headers });

@@ -330,7 +330,7 @@ async def admin_forgot_password(payload: ForgotPasswordIn, request: Request):
                                   paragraphs=["Otrzymaliśmy prośbę o zresetowanie hasła do panelu administracyjnego Sharago."],
                                   button_url=link, button_label="Ustaw nowe hasło",
                                   note="Link wygasa za 15 minut. Jeśli to nie Ty — zignoruj tę wiadomość.")
-        await send_email(ADMIN_EMAIL, subject, html)
+        await send_email(ADMIN_EMAIL, subject, html, allow_in_coming_soon=True)
     except Exception:
         pass
     return {"ok": True}
@@ -449,10 +449,17 @@ async def list_users(q: Optional[str] = None, inactive_days: Optional[int] = Non
         cutoff = (datetime.now(timezone.utc) - timedelta(days=inactive_days)).isoformat()
         f["$and"] = [{"$or": [{"last_active": {"$lt": cutoff}}, {"last_active": None, "created_at": {"$lt": cutoff}}]}]
     users = await db.profiles.find(f, {"_id": 0, "password_hash": 0, "avatar": 0}).sort("created_at", -1).to_list(2000)
-    counts = {d["_id"]: d["n"] async for d in db.vehicles.aggregate([{"$group": {"_id": "$user_id", "n": {"$sum": 1}}}])}
+    group = [{"$group": {"_id": "$user_id", "n": {"$sum": 1}}}]
+    counts = {d["_id"]: d["n"] async for d in db.vehicles.aggregate(group)}
+    listing_counts = {d["_id"]: d["n"] async for d in db.listings.aggregate(group)}  # Paczka 26
+    entry_counts = {d["_id"]: d["n"] async for d in db.service_entries.aggregate(group)}
+    demo_src = await _demo_source_ids(db)
     now = datetime.now(timezone.utc)
     for u in users:
         u["vehicle_count"] = counts.get(u["id"], 0)
+        u["listing_count"] = listing_counts.get(u["id"], 0)
+        u["entry_count"] = entry_counts.get(u["id"], 0)
+        u["is_demo_source"] = u["id"] in demo_src
         u["type"] = _user_type(u)
         la = u.get("last_active") or u.get("created_at")
         try:
@@ -474,7 +481,7 @@ async def bulk_delete_users(payload: BulkDeleteIn, admin=Depends(get_admin)):
     deleted, skipped = 0, 0
     for uid in payload.user_ids[:500]:
         u = await db.profiles.find_one({"id": uid}, {"_id": 0, "id": 1, "role": 1})
-        if not u or u.get("role") == "admin":
+        if not u or u.get("role") == "admin" or uid in await _demo_source_ids(db):
             skipped += 1
             continue
         await full_delete_user(db, uid)
@@ -506,12 +513,38 @@ async def _cascade_delete_user(db, user_id: str) -> dict:
     return await cascade_delete_user(db, user_id)
 
 
-@router.delete("/users/{user_id}")
-async def delete_user(user_id: str, admin=Depends(get_admin)):
+async def _demo_source_ids(db) -> set:
+    """Paczka 26: owners of the cars the demo template was built from (never deletable here)."""
+    s = await db.app_settings.find_one({"key": "demo_source_user_ids"}, {"_id": 0, "value": 1}) or {}
+    return set(s.get("value") or [])
+
+
+@router.get("/users/{user_id}/export")
+async def export_user(user_id: str, admin=Depends(get_admin)):
+    """Paczka 26 "Pobierz dane": the same export the user gets from /auth/export-data."""
+    import json as _json
+    from fastapi import Response as _Resp
+    from routers.gdpr import build_export
     db = get_db()
-    u = await db.profiles.find_one({"id": user_id}, {"_id": 0, "role": 1})
-    if u and u.get("role") == "admin":
+    if not await db.profiles.find_one({"id": user_id}, {"_id": 1}):
+        raise HTTPException(status_code=404, detail="User not found")
+    body = _json.dumps(await build_export(db, user_id), ensure_ascii=False, indent=2, default=str)
+    return _Resp(content=body, media_type="application/json", headers={
+        "Content-Disposition": f'attachment; filename="sharago-export-{user_id[:8]}.json"', "Cache-Control": "no-store"})
+
+
+@router.delete("/users/{user_id}")
+async def delete_user(user_id: str, confirm_email: str = "", admin=Depends(get_admin)):
+    db = get_db()
+    u = await db.profiles.find_one({"id": user_id}, {"_id": 0, "role": 1, "email": 1})
+    if not u:
+        raise HTTPException(status_code=404, detail="User not found")
+    if u.get("role") == "admin":
         raise HTTPException(status_code=400, detail="Admin accounts cannot be deleted here")
+    if user_id in await _demo_source_ids(db):
+        raise HTTPException(status_code=400, detail="Demo source account cannot be deleted")
+    if (confirm_email or "").strip().lower() != (u.get("email") or "").strip().lower():  # Paczka 26: type the e-mail
+        raise HTTPException(status_code=400, detail="confirm_email does not match the user's e-mail")
     from user_cleanup import full_delete_user
     deleted = await full_delete_user(db, user_id)
     return {"ok": True, "deleted": deleted}
@@ -749,7 +782,7 @@ async def admin_test_email(payload: TestEmailIn, admin=Depends(get_admin)):
     from email_service import send_email, tpl_test
     cfg = await __import__("email_service")._get_smtp_config()
     subject, html = tpl_test("en" if payload.language == "en" else "pl", cfg["from_email"])
-    ok, err = await send_email(payload.to, subject, html)
+    ok, err = await send_email(payload.to, subject, html, allow_in_coming_soon=True)
     return {"success": ok, "error": err or None, "to": payload.to}
 
 
@@ -1229,7 +1262,7 @@ async def email_preview(name: str, lang: str = "pl", admin=Depends(get_admin)):
 async def email_send_test(name: str, lang: str = "pl", admin=Depends(get_admin)):
     subject, html, text = _render_sample(name, lang)
     from email_service import send_email
-    ok, err = await send_email(admin["email"], "[TEST] " + subject, html, text=text)
+    ok, err = await send_email(admin["email"], "[TEST] " + subject, html, text=text, allow_in_coming_soon=True)
     return {"success": ok, "error": err or None, "to": admin["email"]}
 
 

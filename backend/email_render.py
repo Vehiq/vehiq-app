@@ -36,6 +36,9 @@ def to_text(html: str) -> str:
     return h.handle(html).strip()
 
 
+from site_mode import is_coming_soon  # noqa: E402
+
+
 def render(name: str, lang: str, *, subject: str | None = None, preheader: str = "",
            subject_fmt: dict | None = None, **ctx) -> tuple[str, str, str]:
     """Returns (subject, html, text). `name` is a template in email_templates/<lang>/ or 'generic'."""
@@ -52,6 +55,7 @@ def render(name: str, lang: str, *, subject: str | None = None, preheader: str =
         "lang": lang, "subject": subject, "preheader": preheader, "app_url": base,
         "app_domain": base.split("//", 1)[1], "privacy_url": f"{base}/legal/privacy-policy",
         "logo_url": f"{base}/email/logo.png", "user_name": ctx.pop("user_name", None) or "",
+        "coming_soon": is_coming_soon(),  # Paczka 26: no links into the (switched-off) app
     }
     path = "generic.html" if name == "generic" else f"{lang}/{name}.html"
     html = _env.get_template(path).render(**common, **ctx)
