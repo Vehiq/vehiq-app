@@ -249,6 +249,7 @@ class VehicleIn(BaseModel):
     searchable: Optional[bool] = True
     open_to_offers: Optional[bool] = False  # Iter 39: owner accepts unsolicited buyer offers
     privacy: Optional[dict] = None  # {profile_visible, show_service, show_costs, show_mileage}
+    hide_listing: Optional[bool] = None  # Paczka 22 3a (not stored)
     visibility: Optional[str] = None  # "private" (default) | "public"
 
 
@@ -596,7 +597,7 @@ async def get_timeline_share(share_token: str):
     if not v or not v.get("share_enabled"):
         raise HTTPException(status_code=410, detail="link_inactive")
     if v.get("status") in HIDDEN_STATUSES:
-        raise HTTPException(status_code=410, detail="vehicle_unavailable")
+        raise HTTPException(status_code=403, detail="vehicle_private")  # Paczka 22
 
     photos = v.get("photos") or []
     idx = v.get("cover_photo_index") or 0
@@ -768,6 +769,11 @@ async def update_vehicle(vehicle_id: str, payload: VehicleUpdateIn, user=Depends
         raise HTTPException(status_code=404, detail="Vehicle not found")
 
     update = payload.model_dump(exclude_unset=True)
+    hide_listing = bool(update.pop("hide_listing", None))
+    sent_privacy = dict(update["privacy"]) if isinstance(update.get("privacy"), dict) else {}
+    if isinstance(update.get("privacy"), dict):  # Paczka 22: merge, never drop switches that were not sent
+        update["privacy"] = {**(v.get("privacy") or {}), **{k: bool(x) for k, x in update["privacy"].items()
+                                                         if k in ("profile_visible", "show_service", "show_costs", "show_mileage")}}
     if "visibility" in update:
         if update["visibility"] not in ("public", "private"):
             raise HTTPException(status_code=400, detail="visibility must be 'public' or 'private'")
@@ -775,12 +781,14 @@ async def update_vehicle(vehicle_id: str, payload: VehicleUpdateIn, user=Depends
     elif "public" in update:
         update["visibility"] = "public" if update["public"] else "private"
         update["searchable"] = bool(update["public"])
-    elif isinstance(update.get("privacy"), dict) and "profile_visible" in update["privacy"]:
+    elif "profile_visible" in sent_privacy and bool(sent_privacy["profile_visible"]) != (vehicle_visibility(v) == "public"):
         # Legacy "Profil widoczny publicznie" toggle drives the same single visibility flag.
         update["visibility"] = "public" if update["privacy"]["profile_visible"] else "private"
         update["public"] = update["searchable"] = update["visibility"] == "public"
     if "visibility" in update:
         update["privacy"] = {**(v.get("privacy") or {}), **(update.get("privacy") or {}), "profile_visible": update["visibility"] == "public"}
+    elif "privacy" in update:
+        update["privacy"]["profile_visible"] = vehicle_visibility(v) == "public"  # stays in sync with the one visibility flag
     for k in MONEY_CURRENCY_FIELDS:
         if k in update:
             update[k] = clean_currency(update[k], user_units(user)["currency"])
@@ -795,6 +803,8 @@ async def update_vehicle(vehicle_id: str, payload: VehicleUpdateIn, user=Depends
         base_slug = _slugify(f"{update.get('make') or v.get('make')}-{update.get('model') or v.get('model')}-{update.get('year') or v.get('year') or ''}")
         update["slug"] = await _unique_slug(db, base_slug, exclude_id=vehicle_id)
     await db.vehicles.update_one({"id": vehicle_id}, {"$set": update})
+    if hide_listing and update.get("visibility") == "private":
+        await _pause_vehicle_listings(db, vehicle_id, user["id"])
     from vehicle_lifecycle import apply_status_change
     lifecycle = await apply_status_change(db, vehicle_id, v.get("status"), update.get("status"))
     fresh = await db.vehicles.find_one({"id": vehicle_id}, {"_id": 0})
@@ -978,8 +988,7 @@ async def get_public_vehicle(slug: str, user=Depends(get_optional_user)):
     if not v:
         raise HTTPException(status_code=404, detail="Vehicle not found")
     is_owner = bool(user and user.get("id") == v.get("user_id"))
-    if not is_owner and v.get("status") in HIDDEN_STATUSES:
-        raise HTTPException(status_code=410, detail="vehicle_unavailable")
+    # Paczka 22: archived / sold / private → the same "This car is private" page, no car data at all.
     if not is_owner and not is_vehicle_public(v):
         # Private / sold: only a verified business with approved, active access sees it.
         from routers.business import verified_business_for_user, has_approved_access
@@ -1002,7 +1011,7 @@ async def get_public_vehicle(slug: str, user=Depends(get_optional_user)):
 
     public = {
         "owner_units": user_units(owner_doc),
-        "milestones": vehicle_milestones(v, include_price=is_owner),
+        "milestones": {},
         "id": v.get("id"),
         "slug": v.get("slug"),
         "make": v.get("make"),
@@ -1027,15 +1036,27 @@ async def get_public_vehicle(slug: str, user=Depends(get_optional_user)):
         "view_count": int(v.get("view_count") or 0),
         "share_count": int(v.get("share_count") or 0),
     }
+    # Paczka 22: every switch is enforced here (server side), for guests and other logged-in users alike.
     show_service = is_owner or privacy.get("show_service", True) is not False
-    show_costs = is_owner
+    show_costs = is_owner or privacy.get("show_costs") is True
+    show_mileage = is_owner or privacy.get("show_mileage", True) is not False
     if show_service:
-        services = await db.service_entries.find({"vehicle_id": v["id"]}, {"_id": 0}).sort("date", -1).to_list(500)
-        if not show_costs:
+        ms = vehicle_milestones(v, include_price=is_owner)
+        if not show_mileage:
+            for m in ms.values():
+                m.pop("mileage", None)
+        public["milestones"] = ms
+        services = await db.service_entries.find({"vehicle_id": v["id"], "deleted_at": None}, {"_id": 0}).sort("date", -1).to_list(500)
+        if not is_owner:
             for s in services:
-                s.pop("cost", None)
-                s.pop("workshop", None)
-                s.pop("notes", None)
+                for k in ("notes", "user_id", "attachments", "receipt", "photos"):
+                    s.pop(k, None)
+                if not show_costs:
+                    s.pop("cost", None)
+                    s.pop("currency", None)
+                    s.pop("workshop", None)
+                if not show_mileage:
+                    s.pop("mileage", None)
         public["service_entries"] = services
     return public
 
@@ -1060,6 +1081,15 @@ class VisibilityIn(BaseModel):
     # Bug 31 (Iter 54): unified `visibility` flag replaces `public + searchable`.
     # Backward-compatible — when set, mirrored to `public` for legacy readers.
     visibility: Optional[str] = None  # "private" | "public"
+    hide_listing: Optional[bool] = None  # Paczka 22: going private → pause the active listing too (owner's answer)
+
+
+async def _pause_vehicle_listings(db, vehicle_id: str, user_id: str) -> int:
+    """Paczka 22 3a: 'Yes, hide it' → active listings of this car are paused (not deleted; resumable in My listings)."""
+    r = await db.listings.update_many({"vehicle_id": vehicle_id, "user_id": user_id, "status": "active"},
+                                      {"$set": {"status": "paused", "paused_reason": "vehicle_private",
+                                                "updated_at": datetime.now(timezone.utc).isoformat()}})
+    return r.modified_count
 
 
 @router.post("/{vehicle_id}/visibility")
@@ -1094,9 +1124,11 @@ async def set_visibility(vehicle_id: str, payload: VisibilityIn, user=Depends(ge
         update["slug"] = await _unique_slug(db, base_slug, exclude_id=vehicle_id)
     update["updated_at"] = datetime.now(timezone.utc).isoformat()
     await db.vehicles.update_one({"id": vehicle_id}, {"$set": update})
+    paused = await _pause_vehicle_listings(db, vehicle_id, user["id"]) if dumped.get("hide_listing") and update.get("visibility") == "private" else 0
     fresh = await db.vehicles.find_one({"id": vehicle_id}, {"_id": 0})
     return {
         "ok": True,
+        "paused_listings": paused,
         "slug": fresh.get("slug"),
         "public": bool(fresh.get("public")),
         "visibility": vehicle_visibility(fresh),

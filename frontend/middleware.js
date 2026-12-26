@@ -71,7 +71,7 @@ export async function resolvePage(pathname, lang) {
     const slug = route.params.slug;
     const { status, data: v } = await apiStatus(`/vehicles/public/by-slug/${encodeURIComponent(slug)}`);
     if (status === 404) return { status: 404, seo: null };
-    if (!v) return { status: 200, seo: null };
+    if (status !== 200 || !v) return { status: 200, seo: null }; // Paczka 22: private / archived → no car data in meta
     const bits = [v.year, v.mileage_current ? `${Number(v.mileage_current).toLocaleString("pl-PL")} km` : null, v.fuel].filter(Boolean).join(" · ");
     const svc = Array.isArray(v.service_entries) ? v.service_entries.length : 0;
     return { status: 200, seo: entitySeo(`/vehicles/${slug}`, {
@@ -84,7 +84,7 @@ export async function resolvePage(pathname, lang) {
     const slug = route.params.slug;
     const { status, data } = await apiStatus(`/users/${encodeURIComponent(slug)}`);
     if (status === 404) return { status: 404, seo: null };
-    if (!data) return { status: 200, seo: null };
+    if (status !== 200 || !data) return { status: 200, seo: null };
     const n = (data.vehicles || []).length;
     const first = (data.vehicles || []).find((x) => x.cover_photo);
     return { status: 200, seo: entitySeo(`/u/${slug}`, {

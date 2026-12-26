@@ -1,3 +1,4 @@
+import { useHideListingPrompt } from "@/components/HideListingPrompt";
 import VehicleTerms from "@/components/VehicleTerms";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -17,7 +18,12 @@ export default function OverviewTab({ vehicle, reload, actions = null }) {
   const [showPhotoLimit, setShowPhotoLimit] = useState(false);
   const [photoLimit, setPhotoLimit] = useState(7);
   const photos = vehicle.photos || [];
-  const privacy = vehicle.privacy || { profile_visible: true, show_service: true, show_costs: false, show_mileage: true };
+  // Paczka 22 2: shown value == saved value (missing key = default), optimistic switch, revert on error.
+  const shown = (p) => ({ profile_visible: p?.profile_visible !== false, show_mileage: p?.show_mileage !== false,
+    show_service: p?.show_service !== false, show_costs: p?.show_costs === true });
+  const [privacy, setPrivacy] = useState(() => shown(vehicle.privacy));
+  useEffect(() => { setPrivacy(shown(vehicle.privacy)); }, [vehicle.privacy]);
+  const [askHide, hideDialog] = useHideListingPrompt();
 
   const [lim, setLim] = useState(null); // Paczka 21 A6: real per-vehicle photo limit (admin setting)
   useEffect(() => { api.get("/vehicles/limits").then((r) => setLim(r.data)).catch(() => {}); }, []);
@@ -77,12 +83,20 @@ export default function OverviewTab({ vehicle, reload, actions = null }) {
   ) : null;
 
   const togglePrivacy = async (key) => {
-    const next = { ...privacy, [key]: !privacy[key] };
+    const prev = privacy;
+    const value = !privacy[key];
+    const body = { privacy: { [key]: value } };
+    if (key === "profile_visible" && !value && vehicle.active_listing) body.hide_listing = await askHide();
+    setPrivacy({ ...prev, [key]: value });
     try {
-      await api.put(`/vehicles/${vehicle.id}`, { privacy: next });
-      toast.success(t("common.success"));
+      await api.put(`/vehicles/${vehicle.id}`, body);
+      try { (await import("@/lib/apiCache")).cacheBust("/vehicles"); } catch { /* noop */ }
+      toast.success(t("common.saved"));
       if (reload) reload();
-    } catch { toast.error(t("common.error")); }
+    } catch {
+      setPrivacy(prev);
+      toast.error(t("privacy.saveFailed"));
+    }
   };
 
   const toggleSearchable = async () => {
@@ -169,6 +183,7 @@ export default function OverviewTab({ vehicle, reload, actions = null }) {
           {vehicle.condition && <Spec label={t("vehicle.conditionLabel")} value={t(`vehicle.conditions.${vehicle.condition}`, { defaultValue: vehicle.condition })} />}
         </div>
 
+        {hideDialog}
         <div className="vehiq-card p-6 space-y-3" data-testid="overview-privacy">
           <div className="vehiq-overline flex items-center gap-2"><Lock size={12}/> {t("privacy.title")}</div>
           <PrivacyRow id="profile_visible" checked={privacy.profile_visible !== false} onChange={() => togglePrivacy("profile_visible")} label={t("privacy.profileVisible")} />

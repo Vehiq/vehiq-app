@@ -2413,3 +2413,11 @@ Open: 15B pt 7 (marketplace start view), 15C (car handover); business landing pa
 - Golf demo seed removed; demo nick "Demo". New db.demo_template (id "default") → backend/demo_template.py seed_from_template (empty → empty garage).
 - scripts/build_demo_template.py --vehicle-ids a,b [--apply] [--with-costs]: whitelist copy, R2 server-side copy to demo-template/ prefix; R2Storage.delete refuses demo-template/ keys unless allow_template=True.
 - Tests: tests/test_paczka21b.py (4), browser iteration_47 pass.
+
+## Paczka 22 PILNE – prywatność aut i profilu (27.12.2026) — DONE
+- Public vehicle (by-slug, short/QR, historia, fuel QR): archived/sold/private → 403 vehicle_private (no data). Switches enforced server side: show_mileage (also entries + milestones), show_service (entries + milestones), show_costs (now works), notes never public.
+- PUT /vehicles privacy merge (only sent keys; profile_visible drives visibility only when sent and different). hide_listing on PUT /vehicles and POST /visibility → listings paused (status "paused", resumable).
+- Public profile + card: only public cars for everyone (owner too); active_listings only for owner. Swaps: archived skipped, mileage per switch, no e-mail in matches. Forum make/model filter only public cars.
+- no-store Cache-Control on /api/vehicles/public|short, /api/users, /api/og. Middleware: non-200 → no entity SEO.
+- Frontend: OverviewTab sliders fixed (missing key toggled to same value), optimistic + revert + "Zapisano"; HideListingPrompt in Overview, Garage badge, ShareMenu.
+- Tests: tests/test_paczka22.py (4); test_paczka15a updated (archived → 403, no demo rentals).

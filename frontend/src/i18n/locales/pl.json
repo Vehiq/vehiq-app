@@ -431,7 +431,8 @@
       "active": "Aktywne",
       "sold": "Sprzedane",
       "archived": "Archiwum",
-      "ended": "Zakończone"
+      "ended": "Zakończone",
+      "paused": "Wstrzymane"
     },
     "report": "Zgłoś",
     "serviceTitleDescRequired": "Tytuł i opis usługi są wymagane",
@@ -770,7 +771,11 @@
     "privateTooltip": "Pojazd prywatny",
     "previewAs": "Podgląd jako:",
     "previewOwner": "Właściciel",
-    "previewPublic": "Publiczny"
+    "previewPublic": "Publiczny",
+    "hideListingQ": "To auto ma aktywne ogłoszenie. Ukryć też ogłoszenie?",
+    "hideListingYes": "Tak, ukryj",
+    "hideListingNo": "Nie, zostaw ogłoszenie",
+    "saveFailed": "Nie udało się zapisać. Przywrócono poprzednie ustawienie."
   },
   "sell": {
     "sellVehicle": "Sprzedaj pojazd",

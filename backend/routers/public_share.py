@@ -79,7 +79,7 @@ async def get_public_vehicle_short(short_id: str, user=Depends(get_current_user_
     # Unverified business accounts are treated exactly like guests.
     biz = None if is_owner else await verified_business_for_user(user)
     if not is_owner and v.get("status") in ("archived", "sold"):
-        raise HTTPException(status_code=410, detail="vehicle_unavailable")
+        raise HTTPException(status_code=403, detail="vehicle_private")  # Paczka 22: same "private" page, no data
     is_public = is_vehicle_public(v)
     if not is_public and not is_owner and not await has_approved_access(db, biz, v["id"]):
         if not biz:

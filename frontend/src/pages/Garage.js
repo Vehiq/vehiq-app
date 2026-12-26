@@ -1,3 +1,4 @@
+import { useHideListingPrompt } from "@/components/HideListingPrompt";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -195,12 +196,14 @@ function VehicleCard({ v, t, eager = false, lang = "pl" }) {
 function VisibilityBadge({ v, t }) {
   const sold = v.status === "sold" || v.status === "archived";
   const [vis, setVis] = useState(v.visibility || (v.public ? "public" : "private"));
+  const [askHide, hideDialog] = useHideListingPrompt();
   const toggle = async (e) => {
     e.preventDefault(); e.stopPropagation();
     if (sold) return;
     const next = vis === "public" ? "private" : "public";
+    const hide_listing = next === "private" && v.active_listing ? await askHide() : undefined;
     try {
-      await api.post(`/vehicles/${v.id}/visibility`, { visibility: next });
+      await api.post(`/vehicles/${v.id}/visibility`, { visibility: next, hide_listing });
       setVis(next);
       try { (await import("@/lib/apiCache")).cacheBust("/vehicles"); } catch { /* noop */ }
       toast.success(next === "public" ? t("share.madePublic") : t("share.madePrivate"));
@@ -208,13 +211,14 @@ function VisibilityBadge({ v, t }) {
   };
   if (sold) return null;
   const label = vis === "public" ? t("vis.badgePublic") : t("vis.badgePrivate");
-  return (
+  return (<>
+    <span className="contents" onClick={(e) => { e.stopPropagation(); e.preventDefault(); }}>{hideDialog}</span>
     <button type="button" onClick={toggle} title={sold ? "" : t("vis.toggleHint")}
       className={`text-[10px] uppercase tracking-widest px-2 py-1 rounded border inline-flex items-center gap-1 ${vis === "public" && !sold ? "bg-vehiq-gold-dim text-vehiq-gold border-vehiq-gold/40" : "bg-vehiq-bg/80 text-vehiq-muted border-vehiq-border"}`}
       data-testid={`visibility-badge-${v.id}`}>
       {vis === "public" && !sold ? <Eye size={10} /> : <Lock size={10} />} {label}
     </button>
-  );
+  </>);
 }
 
 function Stat({ label, value }) {

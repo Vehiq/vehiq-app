@@ -48,8 +48,7 @@ def test_demo_language_follows_domain():
     assert com.status_code == 200, com.text
     u = com.json()["user"]
     assert u["language"] == "en" and u["units"] == {"distance": "mile", "currency": "GBP"}
-    titles = [l["title"] for l in DB.listings.find({"user_id": u["id"]})]
-    assert titles and all("London" in t or "Manchester" in t for t in titles)
+    assert DB.listings.count_documents({"user_id": u["id"]}) == 0  # Paczka 21 A3: no sample rentals any more
     assert DB.forum_threads.find_one({"user_id": u["id"]})["title"].startswith("Welcome")
     pl = requests.post(f"{API}/auth/demo", headers={"Origin": "https://sharago.pl", "Accept-Language": "en-GB"}, timeout=20).json()["user"]
     assert pl["language"] == "pl" and pl["units"] == {"distance": "km", "currency": "PLN"}
@@ -92,7 +91,7 @@ def test_archive_pauses_reminders_closes_listing_and_restore():
     slug = DB.vehicles.find_one({"id": vid})["slug"]
     for url in (f"/vehicles/public/by-slug/{slug}", f"/vehicles/short/{vid[:8]}", f"/vehicles/historia/{token}"):
         g = requests.get(f"{API}{url}", timeout=15)
-        assert g.status_code == 410 and g.json()["detail"] == "vehicle_unavailable", url
+        assert g.status_code == 403 and g.json()["detail"] == "vehicle_private", url  # Paczka 22: archived = private page
     assert vid not in str(requests.get(f"{API}/search", params={"q": "Octavia"}, timeout=15).json())
     # restore → reminders back, listing + public link stay off
     r = requests.put(f"{API}/vehicles/{vid}", headers=u["h"], timeout=15, json={"status": "active"})

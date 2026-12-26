@@ -92,9 +92,7 @@ async def _build_card(db, p: dict, viewer_is_owner: bool) -> dict:
     privacy = _privacy(p)
     user_id = p["id"]
     # Public vehicles for this user
-    veh_filter = {"user_id": user_id}
-    if not viewer_is_owner:
-        veh_filter = public_vehicle_q(user_id=user_id)
+    veh_filter = public_vehicle_q(user_id=user_id)  # Paczka 22: card shows public cars only (owner included)
     public_vehicles = await db.vehicles.find(
         veh_filter,
         {"_id": 0, "id": 1, "slug": 1, "make": 1, "model": 1, "year": 1, "photos": 1, "cover_photo_index": 1,
@@ -196,7 +194,8 @@ async def public_user_profile(slug_or_id: str, as_public: int = 0, viewer=Depend
     card = await _build_card(db, p, is_owner)
 
     # Paczka 7: one rule for every public place (visibility.py).
-    veh_filter = {"user_id": p["id"]} if is_owner else public_vehicle_q(user_id=p["id"])
+    # Paczka 22: the public profile lists only public, non-archived cars — for everyone, owner included (preview = reality).
+    veh_filter = public_vehicle_q(user_id=p["id"])
     raw_vehicles = await db.vehicles.find(veh_filter, {"_id": 0}).sort("created_at", -1).to_list(120)
     vehicles_public = []
     for v in raw_vehicles:
@@ -228,8 +227,8 @@ async def public_user_profile(slug_or_id: str, as_public: int = 0, viewer=Depend
             forum_threads.append(t)
 
     # Listings (only if allowed)
-    listings = []
-    if is_owner or privacy.get("show_listings", True):
+    listings = []  # Paczka 22: listings + prices never on the public profile (they stay on the marketplace); owner only
+    if is_owner:
         async for l in db.listings.find({"user_id": p["id"], "status": "active"},
                                           {"_id": 0, "id": 1, "title": 1, "price": 1, "currency": 1, "photos": 1, "type": 1}).sort("created_at", -1).limit(10):
             ph = l.get("photos") or []

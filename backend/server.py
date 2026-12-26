@@ -380,6 +380,17 @@ app.state.limiter = _rl_limiter
 app.add_middleware(SlowAPIMiddleware)
 app.add_middleware(SecurityHeadersMiddleware)
 
+# Paczka 22: privacy-dependent public responses are never cached (a switch change is visible on the next refresh).
+_NO_STORE_PREFIXES = ("/api/vehicles/public/", "/api/vehicles/short/", "/api/users/", "/api/og/", "/api/v/")
+
+
+@app.middleware("http")
+async def no_store_privacy_responses(request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith(_NO_STORE_PREFIXES) and "cache-control" not in response.headers:
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
 
 @app.exception_handler(_RateLimitExceeded)
 async def _rate_limit_handler(request: Request, exc: _RateLimitExceeded):

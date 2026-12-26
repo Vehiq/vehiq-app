@@ -69,7 +69,8 @@ async def list_threads(
             veh_q["make"] = {"$regex": f"^{make}$", "$options": "i"}
         if model:
             veh_q["model"] = {"$regex": model, "$options": "i"}
-        veh_ids = [v["id"] async for v in db.vehicles.find(veh_q, {"_id": 0, "id": 1})]
+        from visibility import public_vehicle_q  # Paczka 22: private / archived cars never matched
+        veh_ids = [v["id"] async for v in db.vehicles.find(public_vehicle_q(**veh_q), {"_id": 0, "id": 1})]
         label_parts = []
         if make:
             label_parts.append(make)

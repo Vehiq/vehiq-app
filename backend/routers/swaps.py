@@ -185,8 +185,10 @@ async def get_deck(limit: int = 20, user=Depends(get_current_user)):
     result = []
     for l in listings:
         v = await db.vehicles.find_one({"id": l["vehicle_id"]}, {"_id": 0})
-        if not v or v.get("status") == "archived":
+        from visibility import HIDDEN_STATUSES
+        if not v or v.get("status") in HIDDEN_STATUSES:
             continue
+        show_mileage = (v.get("privacy") or {}).get("show_mileage", True) is not False
         owner = _clean_avatar(await db.profiles.find_one({"id": l["user_id"]}, {"_id": 0, "id": 1, "name": 1, "avatar": 1}))
         photos = v.get("photos") or []
         idx = v.get("cover_photo_index") or 0
@@ -198,7 +200,7 @@ async def get_deck(limit: int = 20, user=Depends(get_current_user)):
                 "make": v.get("make"),
                 "model": v.get("model"),
                 "year": v.get("year"),
-                "mileage_current": v.get("mileage_current"),
+                "mileage_current": v.get("mileage_current") if show_mileage else None,
                 "engine": v.get("engine"),
                 "fuel": v.get("fuel"),
                 "cover_photo": cover,
@@ -305,7 +307,7 @@ async def my_matches(user=Depends(get_current_user)):
         other_uid = m["user_b_id"] if is_a else m["user_a_id"]
         my_v = await db.vehicles.find_one({"id": my_vid}, {"_id": 0, "make": 1, "model": 1, "year": 1})
         other_v = await db.vehicles.find_one({"id": other_vid}, {"_id": 0, "make": 1, "model": 1, "year": 1, "photos": 1, "cover_photo_index": 1})
-        other_u = await db.profiles.find_one({"id": other_uid}, {"_id": 0, "id": 1, "name": 1, "avatar": 1, "email": 1})
+        other_u = await db.profiles.find_one({"id": other_uid}, {"_id": 0, "id": 1, "name": 1, "avatar": 1})  # Paczka 22: no e-mail
         # Iter 46 (Bug 9+): strip base64 avatars from profile payloads.
         if other_u and isinstance(other_u.get("avatar"), str) and other_u["avatar"].startswith("data:"):
             other_u["avatar"] = None

@@ -1,3 +1,4 @@
+import { useHideListingPrompt } from "@/components/HideListingPrompt";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -271,6 +272,7 @@ function VehicleActionsRow({ vehicle, isActive, hasActiveListing, onSell, onMark
 function ShareMenu({ vehicle, reload }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const [askHide, hideDialog] = useHideListingPrompt();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -282,7 +284,9 @@ function ShareMenu({ vehicle, reload }) {
   const togglePublic = async () => {
     setBusy(true);
     try {
-      const { data } = await api.post(`/vehicles/${vehicle.id}/visibility`, { public: !vehicle.public });
+      const goPublic = vehicle.visibility ? vehicle.visibility !== "public" : !vehicle.public;
+      const hide_listing = !goPublic && vehicle.active_listing ? await askHide() : undefined;
+      const { data } = await api.post(`/vehicles/${vehicle.id}/visibility`, { visibility: goPublic ? "public" : "private", hide_listing });
       toast.success(data.public ? t("share.madePublic") : t("share.madePrivate"));
       reload();
     } catch {
@@ -303,6 +307,7 @@ function ShareMenu({ vehicle, reload }) {
 
   return (
     <div className="relative">
+      {hideDialog}
       <button onClick={() => setOpen((s) => !s)} className="vehiq-btn-secondary inline-flex items-center gap-2" data-testid="vehicle-share-btn">
         <Share2 size={14} /> {t("share.share")}
       </button>

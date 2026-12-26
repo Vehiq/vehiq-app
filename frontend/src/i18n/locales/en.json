@@ -432,7 +432,8 @@
       "active": "Active",
       "sold": "Sold",
       "archived": "Archived",
-      "ended": "Closed"
+      "ended": "Closed",
+      "paused": "Paused"
     },
     "report": "Report",
     "serviceTitleDescRequired": "Service title and description are required",
@@ -769,7 +770,11 @@
     "privateTooltip": "Private vehicle",
     "previewAs": "Preview as:",
     "previewOwner": "Owner",
-    "previewPublic": "Public"
+    "previewPublic": "Public",
+    "hideListingQ": "This car has an active listing. Hide the listing too?",
+    "hideListingYes": "Yes, hide it",
+    "hideListingNo": "No, keep the listing",
+    "saveFailed": "Could not save. The previous setting is back."
   },
   "sell": {
     "sellVehicle": "Sell vehicle",

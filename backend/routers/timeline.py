@@ -437,7 +437,7 @@ async def fuel_quick_context(short_id: str, user=Depends(get_current_user)):
     if not v:
         raise HTTPException(status_code=404, detail="Vehicle not found")
     if v.get("status") in ("archived", "sold"):
-        raise HTTPException(status_code=410, detail="vehicle_unavailable")
+        raise HTTPException(status_code=403, detail="vehicle_private")  # Paczka 22
     last = await db.fuel_logs.find_one(
         {"vehicle_id": v["id"]}, {"_id": 0, "price_per_liter": 1, "mileage": 1, "date": 1, "currency": 1},
         sort=[("date", -1)],
