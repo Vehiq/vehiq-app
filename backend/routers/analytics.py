@@ -34,23 +34,17 @@ async def my_stats(user=Depends(get_current_user)):
                 best = {"vehicle": v, "net": net, "currency": sale_cur}
             if worst is None or net < worst["net"]:
                 worst = {"vehicle": v, "net": net, "currency": sale_cur}
-        # km driven = end_odometer - odometer_at_purchase
-        purchase_odo = int(v.get("mileage_at_purchase") or 0)
-        if v.get("status") == "archived" and v.get("mileage_at_sale") is not None:
-            end_odo = int(v.get("mileage_at_sale") or 0)
-        else:
-            last = await db.mileage_logs.find({"vehicle_id": v["id"]}).sort("odometer", -1).limit(1).to_list(1)
-            if last and last[0].get("odometer") is not None:
-                end_odo = int(last[0].get("odometer") or 0)
-            else:
-                end_odo = int(v.get("mileage_current") or 0)
-        km = max(0, end_odo - purchase_odo)
-        total_km += km
+        # Paczka 24A 3b: km driven = max − min odometer of the history entries since the purchase (stored in km).
+        since = str(v.get("purchase_date") or "")[:10]
+        odo = [int(e["mileage"]) for e in services
+               if e.get("mileage") is not None and (not since or str(e.get("date") or "")[:10] >= since)]
+        if len(odo) >= 2:
+            total_km += max(odo) - min(odo)
     return {
         "total_vehicles": len(vehicles),
         "active_vehicles": len([v for v in vehicles if v.get("status") == "active"]),
         "archived_vehicles": len([v for v in vehicles if v.get("status") == "archived"]),
-        "total_km": total_km,
+        "total_km": total_km or None,  # None → the garage hides the tile instead of showing 0
         "total_spent": spent_by_cur.get(primary_currency(spent_by_cur, user_units(user)["currency"]), 0.0),
         "total_spent_by_currency": spent_by_cur,
         "best_investment": best,

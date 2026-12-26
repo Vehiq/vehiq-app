@@ -2434,3 +2434,12 @@ Open: 15B pt 7 (marketplace start view), 15C (car handover); business landing pa
 - Share menu + print QR (variant dark/light) → /historia/{token} (print QR creates/enables token, Cache-Control no-store). Small public QR / /v/{short} → car page without book.
 - Middleware SEO no longer counts service entries. Tests: tests/test_paczka22c.py (5) + 15A/21/21B/22/22B = 31 passed.
 - Old tests test_iter4.py / test_iter51.py still expect history on by-slug (outdated contract, not run).
+
+## Paczka 24A (2026-12-26) — DONE
+- build_demo_template.py --sample-dues (template only): PL demo OC +25 d / przeglad +91 d; EN demo insurance +25 d / mot +91 d. Seeding per demo lang: UK-only (road_tax/ved/mot) never in PL, PL-only (OC/AC/przeglad) never in EN. Demo seeding writes activity_log (service.add, reminder.add).
+- Service reminders: trash = per-car off (confirm text), car-level switch `service_reminders_off` (Overview settings), off types also hidden from garage notifications; pre-purchase entries counted from purchase_date; no purchase date → status no_data; intervals rounded 500 mi / 1000 km (lib/roundInterval.js).
+- Garage: visibility returned canonical (vehicle_visibility) in list/get; total_km = entry odometer span since purchase (None → tile hidden); activity empty → "Dodaj pierwszy wpis"; timeline "since" = oldest entry.
+- Link previews: middleware per host for all public pages incl. /v/, /historia/ (public car only), fallback = home texts in host lang; og:site_name/locale always; new og-pl.jpg / og-en.jpg; car+listing titles "… – Sharago". /api/og/v by host.
+- QR: print + small QR → car page in car's domain (owner lang en → sharago.com); private car → 409 + "make public?" dialog; never creates/enables book token. Share menu: "Wyślij książkę serwisową" + "Kopiuj link do auta".
+- Migration (optional): scripts/fix_visibility_paczka24a.py (preview default, --apply). Preview count: 395.
+- Tests: tests/test_paczka24a.py (6); package suites 15A/21/21B/22/22B/22C/24A green. Full repo: 317 passed / 64 failed / 180 errors / 24 skipped (mostly 429 rate limits running all files from one IP + old contracts). Test deps: tests/requirements-test.txt. Meta harness: frontend/tests/meta_harness.mjs.

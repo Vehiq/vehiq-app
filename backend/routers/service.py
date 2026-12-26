@@ -161,7 +161,8 @@ async def delete(entry_id: str, user=Depends(get_current_user)):
 async def stats(vehicle_id: str, user=Depends(get_current_user)):
     db = get_db()
     await _check_owner(db, vehicle_id, user["id"])
-    veh = await db.vehicles.find_one({"id": vehicle_id}, {"_id": 0, "reminder_overrides": 1, "mileage_current": 1}) or {}
+    veh = await db.vehicles.find_one({"id": vehicle_id}, {"_id": 0, "reminder_overrides": 1, "mileage_current": 1,
+                                                          "purchase_date": 1, "mileage_at_purchase": 1, "service_reminders_off": 1}) or {}
     entries = await db.service_entries.find({"vehicle_id": vehicle_id}, {"_id": 0}).to_list(2000)
     monthly = {}
     yearly = {}
@@ -196,7 +197,8 @@ async def stats(vehicle_id: str, user=Depends(get_current_user)):
         })
 
     # ---- Iter 39: service reminders ----
-    reminders = _compute_reminders(entries, veh.get("reminder_overrides") or {}, veh.get("mileage_current"))
+    reminders = [] if veh.get("service_reminders_off") else _compute_reminders(
+        entries, veh.get("reminder_overrides") or {}, veh.get("mileage_current"), veh.get("purchase_date"), veh.get("mileage_at_purchase"))
 
     by_cur = sum_by_currency(entries, "cost")
     return {
@@ -207,6 +209,7 @@ async def stats(vehicle_id: str, user=Depends(get_current_user)):
         "yearly": [{"period": k, "cost": v} for k, v in sorted(yearly.items())],
         "count": len(entries),
         "reminders": reminders,
+        "service_reminders_off": bool(veh.get("service_reminders_off")),
     }
 
 
@@ -267,7 +270,8 @@ def _effective_rule(st: str, overrides: dict) -> Optional[dict]:
     return rule if ("months" in rule or "km" in rule) else None
 
 
-def _compute_reminders(entries: list, overrides: Optional[dict] = None, mileage_now: Optional[int] = None) -> list:
+def _compute_reminders(entries: list, overrides: Optional[dict] = None, mileage_now: Optional[int] = None,
+                       purchase_date: Optional[str] = None, mileage_at_purchase: Optional[int] = None) -> list:
     """Build a list of reminder objects — one per REMINDER_RULES category.
 
     An entry contributes to a category via:
@@ -300,7 +304,11 @@ def _compute_reminders(entries: list, overrides: Optional[dict] = None, mileage_
             # No history yet — nothing to remind about; UI can offer to add
             # the first entry but we don't spam empty rules.
             continue
-        months_since = _months_between(entry.get("date", ""), now)
+        # Paczka 24A 2b: entries from before the purchase are history of earlier owners — count from the purchase.
+        base_date, base_km = entry.get("date", ""), entry.get("mileage")
+        if purchase_date and base_date[:10] < str(purchase_date)[:10]:
+            base_date, base_km = str(purchase_date), mileage_at_purchase
+        months_since = _months_between(base_date, now)
         status = "ok"
         message_parts = []
         # ---- months rule ----
@@ -318,14 +326,16 @@ def _compute_reminders(entries: list, overrides: Optional[dict] = None, mileage_
                     f"Termin wkrótce — ostatnia {months_since} mies. temu (limit {limit_m})."
                 )
         # ---- km rule (stored km; UI formats in the car's odometer unit) ----
-        if "km" in rule and mileage_now and entry.get("mileage") is not None:
-            km_since = int(mileage_now) - int(entry["mileage"])
+        if "km" in rule and mileage_now and base_km is not None:
+            km_since = int(mileage_now) - int(base_km)
             if km_since > rule["km"]:
                 status = "overdue"
             elif rule["km"] - km_since <= 1000 and status == "ok":
                 status = "due_soon"
         if status == "ok":
             continue
+        if status == "overdue" and not purchase_date:
+            status = "no_data"  # Paczka 24A 2b: no purchase date → we can't tell → "No data – add an entry"
         out.append({
             "service_type": st,
             "label": rule.get("label", st),
@@ -337,7 +347,7 @@ def _compute_reminders(entries: list, overrides: Optional[dict] = None, mileage_
         })
 
     # Sort: overdue first, then due_soon
-    out.sort(key=lambda r: (r["status"] != "overdue", -r["months_since"]))
+    out.sort(key=lambda r: ({"overdue": 0, "due_soon": 1}.get(r["status"], 2), -r["months_since"]))
     return out
 
 
@@ -364,3 +374,11 @@ async def delete_reminder_rule(vehicle_id: str, service_type: str, user=Depends(
         raise HTTPException(status_code=404, detail="Unknown reminder")
     await db.vehicles.update_one({"id": vehicle_id}, {"$set": {f"reminder_overrides.{service_type}": {"off": True}}})
     return {"ok": True}
+
+
+def service_reminder_hidden(v: dict, rtype: Optional[str]) -> bool:
+    """Paczka 24A 2a: a dated reminder of a service type the owner switched off (or all, for the car) is not a notification."""
+    st = (rtype or "").lower()
+    if st not in REMINDER_RULES:
+        return False
+    return bool(v.get("service_reminders_off") or ((v.get("reminder_overrides") or {}).get(st) or {}).get("off"))

@@ -30,7 +30,8 @@ export function buildTimeline(events, milestones) {
 export function TimelineSummary({ items, lang, units }) {
   const { t } = useTranslation();
   const entries = items.filter((e) => !e.milestone);
-  const since = items.find((e) => e.type === "purchase")?.date || entries[entries.length - 1]?.date;
+  // Paczka 24A 3d: "since" = the oldest history entry (entries are newest-first), purchase date only without entries.
+  const since = entries.reduce((m, e) => (e.date && (!m || e.date < m) ? e.date : m), null) || items.find((e) => e.type === "purchase")?.date;
   const last = entries[0];
   const shop = entries.filter((e) => e.business_name && e.business_verified).length;
   return (

@@ -52,6 +52,8 @@ async def create(payload: ReminderIn, user=Depends(get_current_user)):
     })
     await db.reminders.insert_one(doc)
     doc.pop("_id", None)
+    from activity import log_activity  # Paczka 24A 3c: "Recent activity" shows added due dates
+    await log_activity(user["id"], "reminder.add", "vehicle", v["id"], f"{v.get('make')} {v.get('model')} — {doc.get('type')}")
     return doc
 
 

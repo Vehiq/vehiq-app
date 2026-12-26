@@ -124,7 +124,7 @@ export default function Dashboard() {
           {stats && (
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mt-8" data-testid="garage-stats">
               <Stat label={t("garage.totalVehicles")} value={stats.total_vehicles} />
-              <Stat label={t("garage.totalKm")} value={U.dist(stats.total_km || 0)} />
+              {stats.total_km ? <Stat label={t("garage.totalKm")} value={U.dist(stats.total_km)} /> : null}
               <Stat label={t("garage.totalSpent")} value={U.totals(stats.total_spent_by_currency)} />
             </div>
           )}
@@ -132,7 +132,7 @@ export default function Dashboard() {
 
         {/* Right rail */}
         <aside className="space-y-6">
-          <ActivityFeed activity={dash?.activity} loading={!dash} t={t} />
+          <ActivityFeed activity={dash?.activity} loading={!dash} t={t} firstCar={(vehicles || []).find((v) => !isArchived(v))} />
           <FeaturedListings items={dash?.featured_listings} loading={!dash} t={t} />
         </aside>
       </div>
@@ -277,11 +277,11 @@ function RemindersStrip({ reminders: initial, loading }) {
 }
 
 const ACTION_LABELS = {
-  pl: { "vehicle.create": "Dodano pojazd", "service.add": "Dodano serwis", "mileage.add": "Odczyt km", "listing.create": "Wystawiono ogłoszenie", "thread.create": "Nowy wątek", "comment.add": "Komentarz" },
-  en: { "vehicle.create": "Added vehicle", "service.add": "Service entry", "mileage.add": "Mileage log", "listing.create": "Listing created", "thread.create": "New thread", "comment.add": "Comment" },
+  pl: { "reminder.add": "Dodano termin", "vehicle.sold": "Sprzedano auto", "vehicle.create": "Dodano pojazd", "service.add": "Dodano serwis", "mileage.add": "Odczyt km", "listing.create": "Wystawiono ogłoszenie", "thread.create": "Nowy wątek", "comment.add": "Komentarz" },
+  en: { "reminder.add": "Due date added", "vehicle.sold": "Car sold", "vehicle.create": "Added vehicle", "service.add": "Service entry", "mileage.add": "Mileage log", "listing.create": "Listing created", "thread.create": "New thread", "comment.add": "Comment" },
 };
 
-function ActivityFeed({ activity, loading, t }) {
+function ActivityFeed({ activity, loading, t, firstCar }) {
   const { i18n } = useTranslation();
   const lang = i18n.language?.startsWith("en") ? "en" : "pl";
   const labels = ACTION_LABELS[lang];
@@ -295,7 +295,10 @@ function ActivityFeed({ activity, loading, t }) {
       {loading ? (
         <div className="space-y-2">{Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-8 bg-vehiq-nav rounded animate-pulse" />)}</div>
       ) : !activity || activity.length === 0 ? (
-        <div className="text-sm text-vehiq-muted py-3">{t("common.noResults")}</div>
+        <div className="py-3 space-y-3" data-testid="activity-empty">
+          <p className="text-sm text-vehiq-muted">{t("p24.firstEntryHint")}</p>
+          <Link to={firstCar ? `/garage/${firstCar.id}?tab=history` : "/garage/new"} className="vehiq-btn-primary inline-flex items-center gap-2 text-xs" data-testid="activity-first-entry"><Plus size={12} /> {t("p24.firstEntry")}</Link>
+        </div>
       ) : (
         <ul className="space-y-3">
           {activity.map((a) => (

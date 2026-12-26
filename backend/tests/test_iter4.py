@@ -255,7 +255,8 @@ class TestVehicles:
 
     def test_public_by_slug_404_when_private(self, http):
         r = requests.get(f"{BASE_URL}/api/vehicles/public/by-slug/{TestVehicles.slug}")
-        assert r.status_code == 404, f"expected 404 private, got {r.status_code} {r.text}"
+        # Paczka 22: private car → the "This car is private" page (403 vehicle_private), no car data
+        assert r.status_code == 403 and r.json()["detail"] == "vehicle_private", f"got {r.status_code} {r.text}"
 
     def test_visibility_endpoint_owner_only(self, http, user_a, user_b):
         # Non-owner cannot toggle
@@ -279,12 +280,8 @@ class TestVehicles:
         data = r.json()
         # is_owner should be False for unauthenticated request
         assert data.get("is_owner") in (False, None), data
-        # Should NOT contain owner-only sensitive fields in service entries
-        svc = data.get("service_entries", [])
-        for s in svc:
-            assert "cost" not in s or s.get("cost") is None
-            assert "workshop" not in s or s.get("workshop") in (None, "")
-            assert "notes" not in s or s.get("notes") in (None, "")
+        # Paczka 22C: the car page never carries service history (it lives only behind /historia/{token})
+        assert "service_entries" not in data and data.get("milestones") == {}, data
 
     def test_public_by_slug_owner_view_includes_sensitive(self, http, user_a):
         # Add a service entry with cost/notes/workshop
@@ -311,22 +308,16 @@ class TestVehicles:
             )
         if r_svc.status_code not in (200, 201):
             pytest.skip(f"Service endpoint not available: {r_svc.status_code}")
-        # Owner pulls public-by-slug WITH auth → should include cost/workshop/notes
+        # Paczka 22C: even the owner's public car page has no history; the owner sees it in the garage.
         r = http.get(
             f"{BASE_URL}/api/vehicles/public/by-slug/{TestVehicles.slug}",
             headers=_auth(user_a["token"]),
         )
         assert r.status_code == 200, r.text
         data = r.json()
-        assert data.get("is_owner") is True
-        svc = data.get("service_entries", [])
-        if svc:
-            # At least one entry should expose cost or notes for the owner
-            any_sensitive = any(
-                (s.get("cost") is not None) or s.get("notes") or s.get("workshop")
-                for s in svc
-            )
-            assert any_sensitive, svc
+        assert data.get("is_owner") is True and "service_entries" not in data
+        own = http.get(f"{BASE_URL}/api/service/by-vehicle/{TestVehicles.vehicle_id}", headers=_auth(user_a["token"])).json()
+        assert any((s.get("cost") is not None) or s.get("notes") or s.get("workshop") for s in own), own
 
 
 # ---------- Retention manual trigger ---------- #

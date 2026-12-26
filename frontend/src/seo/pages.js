@@ -3,8 +3,8 @@ import { ROUTES } from "../routes/paths.js";
 
 export const SITE_URL = "https://sharago.pl";
 export const SITE_URL_EN = "https://sharago.com";
-export const DEFAULT_OG_IMAGE = "https://sharago.pl/og-image.jpg";
-export const DEFAULT_OG_IMAGE_EN = "https://sharago.com/og-image-en.jpg";
+export const DEFAULT_OG_IMAGE = "https://sharago.pl/og-pl.jpg"; // Paczka 24A: slogan images per language
+export const DEFAULT_OG_IMAGE_EN = "https://sharago.com/og-en.jpg";
 
 export const SEO_PL = {
   [ROUTES.home]: {
@@ -87,6 +87,11 @@ export function alternatesFor(path) {
   ];
 }
 
+// Paczka 24A: any public page without its own entry gets the home texts in the host's language (never the PL defaults on .com).
+export function fallbackSeo(path, lang = "pl") {
+  return { ...pageSeo("/", lang), url: canonicalFor(path, lang), alternates: alternatesFor(path) };
+}
+
 export function pageSeo(path, lang = "pl") {
   const site = SITES[lang];
   const s = site.seo[path];
@@ -113,11 +118,11 @@ export function blogPostSeo(slug, post, lang = "pl") {
 }
 
 // Paczka 7: OG tags for shared entities (vehicle, driver profile, listing).
-export function entitySeo(path, { title, description, image }, lang = "pl") {
+export function entitySeo(path, { title, description, image, dash = false }, lang = "pl") {
   const site = SITES[lang];
   return {
-    title: `${title} | Sharago`,
-    ogTitle: title,
+    title: dash ? `${title} – Sharago` : `${title} | Sharago`,
+    ogTitle: dash ? `${title} – Sharago` : title,
     description: description || site.seo[ROUTES.home]?.description || "",
     url: canonicalFor(path, lang),
     image: image && /^https?:\/\//.test(image) ? image : site.image,

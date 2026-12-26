@@ -45,6 +45,18 @@ export default function VehicleProfile() {
   const [showDelete, setShowDelete] = useState(false);
   const [soldResult, setSoldResult] = useState(null);
   const [showPrintQr, setShowPrintQr] = useState(false);
+  const [askQrPublic, qrPublicDialog] = useHideListingPrompt({ q: "p24.qrPrivateQ", yes: "p24.yes", no: "p24.cancel", testId: "qr-make-public" });
+  // Paczka 24A 5b: the QR opens the public car page — a private car is made public first (or nothing is printed).
+  const printQr = async () => {
+    if (vehicle?.visibility === "public") { setShowPrintQr(true); return; }
+    if (!(await askQrPublic())) return;
+    try {
+      await api.post(`/vehicles/${vehicle.id}/visibility`, { visibility: "public" });
+      toast.success(t("share.madePublic"));
+      await reload();
+      setShowPrintQr(true);
+    } catch { toast.error(t("common.error")); }
+  };
   const tabsRef = useRef(null);
   const barTop = useRef(null);
   useLayoutEffect(() => {
@@ -155,6 +167,7 @@ export default function VehicleProfile() {
 
       {soldResult && <SoldResultBanner result={soldResult} vehicle={vehicle} onClose={() => setSoldResult(null)} />}
 
+      {qrPublicDialog}
       {showPrintQr && (
         <PrintQrDialog
           vehicleId={vehicle.id}
@@ -200,7 +213,7 @@ export default function VehicleProfile() {
                 hasActiveListing={hasActiveListing}
                 onSell={() => setShowSell(true)}
                 onMarkSold={() => setShowMarkSold(true)}
-                onPrintQr={() => setShowPrintQr(true)}
+                onPrintQr={printQr}
                 onEdit={() => setEditing(true)}
                 onDelete={() => setShowDelete(true)}
                 reload={reload}
@@ -277,18 +290,22 @@ function ShareMenu({ vehicle, reload }) {
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  // Paczka 22C: the shared link is the random-token service book (/historia/{token}), never the slug page.
-  const [bookToken, setBookToken] = useState(null);
-  useEffect(() => {
-    if (!open || !vehicle.public) return;
-    api.get(`/vehicles/${vehicle.id}/timeline/share`).then(({ data }) => setBookToken(data.share_enabled ? data.share_token : null)).catch(() => {});
-  }, [open, vehicle.id, vehicle.public]);
-  const createBookLink = async () => {
+  // Paczka 24A 5c: two clear actions — send the service book (/historia/{token}) or copy the car page (no book).
+  const isPublic = (vehicle.visibility || (vehicle.public ? "public" : "private")) === "public";
+  const shareOrCopy = async (url, testId) => {
+    try {
+      if (navigator.share && testId === "book") await navigator.share({ url });
+      else { await navigator.clipboard.writeText(url); toast.success(t("share.copied")); }
+      setCopied(testId); setTimeout(() => setCopied(false), 1500);
+      trackEvent("public_link_shared", { action: testId });
+    } catch { /* user closed the share sheet */ }
+  };
+  const sendBook = async () => {
     setBusy(true);
-    try { const { data } = await api.post(`/vehicles/${vehicle.id}/timeline/share`); setBookToken(data.share_token); }
+    try { const { data } = await api.post(`/vehicles/${vehicle.id}/timeline/share`); await shareOrCopy(`${window.location.origin}/historia/${data.share_token}`, "book"); }
     catch { toast.error(t("ui.generateError")); } finally { setBusy(false); }
   };
-  const publicUrl = bookToken ? `${window.location.origin}/historia/${bookToken}` : null;
+  const copyCarLink = () => shareOrCopy(`${window.location.origin}/vehicles/${vehicle.slug}`, "car");
 
   const togglePublic = async () => {
     setBusy(true);
@@ -303,11 +320,6 @@ function ShareMenu({ vehicle, reload }) {
     } finally {
       setBusy(false);
     }
-  };
-
-  const copy = async () => {
-    if (!publicUrl) return;
-    try { await navigator.clipboard.writeText(publicUrl); setCopied(true); setTimeout(() => setCopied(false), 1500); toast.success(t("share.copied")); trackEvent("public_link_shared", { action: "copied" }); } catch {}
   };
 
   const sellThisCar = () => {
@@ -335,21 +347,21 @@ function ShareMenu({ vehicle, reload }) {
             className="fixed inset-x-0 bottom-0 z-40 vehiq-card p-4 rounded-b-none rounded-t-xl border-b-0 max-h-[80vh] overflow-y-auto sm:static sm:inset-auto sm:z-30 sm:rounded sm:border sm:absolute sm:right-0 sm:top-full sm:mt-2 sm:w-80"
             data-testid="vehicle-share-menu"
           >
-            {vehicle.public && !publicUrl ? (
-              <>
-                <div className="text-sm text-vehiq-text font-medium">{t("pv.shareBookTitle")}</div>
-                <button onClick={createBookLink} disabled={busy} className="vehiq-btn-primary w-full mt-2 text-xs" data-testid="share-create-book-link">{t("ui.serviceBookGenerate")}</button>
-              </>
-            ) : vehicle.public ? (
-              <>
-                <div className="text-sm text-vehiq-text font-medium">{t("pv.shareBookTitle")}</div>
-                <div className="flex items-center gap-2 mt-2">
-                  <input readOnly value={publicUrl} className="vehiq-input text-xs flex-1" data-testid="share-link-input" />
-                  <button onClick={copy} className="vehiq-btn-primary px-3 py-2 inline-flex items-center gap-1 text-xs" data-testid="share-copy-btn">
-                    {copied ? <Check size={14} /> : <Copy size={14} />} {t("pv.copyLink")}
+            {isPublic && vehicle.slug ? (
+              <div className="space-y-4">
+                <div>
+                  <div className="text-[11px] text-vehiq-muted mb-1.5">{t("p24.bookLinkHint")}</div>
+                  <button onClick={sendBook} disabled={busy} className="vehiq-btn-primary w-full text-xs inline-flex items-center justify-center gap-2" data-testid="share-send-book">
+                    {copied === "book" ? <Check size={14} /> : <Share2 size={14} />} {t("p24.sendBook")}
                   </button>
                 </div>
-              </>
+                <div>
+                  <div className="text-[11px] text-vehiq-muted mb-1.5">{t("p24.carLinkHint")}</div>
+                  <button onClick={copyCarLink} className="vehiq-btn-secondary w-full text-xs inline-flex items-center justify-center gap-2" data-testid="share-copy-car-link">
+                    {copied === "car" ? <Check size={14} /> : <Copy size={14} />} {t("p24.copyCarLink")}
+                  </button>
+                </div>
+              </div>
             ) : (
               <div data-testid="share-private-note">
                 <div className="text-sm text-vehiq-text">{t("pv.privateShare")}</div>

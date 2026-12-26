@@ -11,7 +11,7 @@ Security: only public (privacy.profile_visible !== false AND searchable !== fals
 import io
 import html as html_lib
 from typing import Optional
-from fastapi import APIRouter, HTTPException, Depends, Query
+from fastapi import APIRouter, HTTPException, Depends, Query, Request
 from fastapi.responses import Response, HTMLResponse, RedirectResponse
 import qrcode
 from qrcode.image.pil import PilImage
@@ -25,6 +25,13 @@ from auth_utils import get_optional_user as get_current_user_optional
 router = APIRouter(tags=["public-share"])
 
 APP_URL = os.environ.get("APP_URL", "https://sharago.pl").rstrip("/")
+APP_URL_EN = os.environ.get("APP_URL_EN", "https://sharago.com").rstrip("/")
+
+
+async def _car_site(v: dict) -> str:
+    """Paczka 24A: the car's domain — owner's language EN → sharago.com, otherwise sharago.pl."""
+    p = await get_db().profiles.find_one({"id": v.get("user_id")}, {"_id": 0, "language": 1}) or {}
+    return APP_URL_EN if p.get("language") == "en" else APP_URL
 R2_PUBLIC_URL = os.environ.get("R2_PUBLIC_URL", "").rstrip("/")
 
 
@@ -199,18 +206,21 @@ async def get_vehicle_qr(
       workflow from the owner's garage.
     """
     db = get_db()
-    v = await db.vehicles.find_one({"id": vehicle_id}, {"_id": 0, "id": 1, "slug": 1, "user_id": 1})
+    v = await db.vehicles.find_one({"id": vehicle_id}, {"_id": 0})
     if not v:
         raise HTTPException(status_code=404, detail="Vehicle not found")
+    from visibility import is_vehicle_public
+    site = await _car_site(v)
 
     # --- Print variant (owner-only, 900x900, mirrored, PL slug URL) ---
     if variant in {"dark", "light"}:
         if not user or user.get("id") != v.get("user_id"):
             raise HTTPException(status_code=403, detail="Only the vehicle owner can generate a print QR")
         slug = v.get("slug") or v["id"][:8]
-        # Paczka 22C: the printed QR is the shared link → random-token service book (/historia/{token}), not the slug page.
-        from routers.vehicles import create_timeline_share
-        vehicle_url = (await create_timeline_share(v["id"], user))["share_url"]
+        # Paczka 24A: the QR finds the car → public car page (no book) in the car's domain; never a token, never a dead private page.
+        if not is_vehicle_public(v):
+            raise HTTPException(status_code=409, detail="vehicle_private")
+        vehicle_url = f"{site}/vehicles/{slug}"
         try:
             png = _generate_print_qr(vehicle_url, variant)
         except Exception as e:
@@ -226,7 +236,7 @@ async def get_vehicle_qr(
 
     # --- Default: small share QR pointing to /v/{short_id} (public) ---
     short_id = v["id"][:8]
-    url = f"{APP_URL}/v/{short_id}"
+    url = f"{site}/v/{short_id}"
     qr = qrcode.QRCode(
         version=None,
         error_correction=qrcode.constants.ERROR_CORRECT_M,
@@ -286,7 +296,7 @@ async def get_vehicle_fuel_qr(
 
 
 _OG_TEMPLATE = """<!DOCTYPE html>
-<html lang="pl">
+<html lang="{lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -295,6 +305,7 @@ _OG_TEMPLATE = """<!DOCTYPE html>
 
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Sharago">
+<meta property="og:locale" content="{locale}">
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{description}">
 <meta property="og:image" content="{image}">
@@ -317,54 +328,32 @@ _OG_TEMPLATE = """<!DOCTYPE html>
 
 
 @router.get("/og/v/{short_id}", response_class=HTMLResponse)
-async def og_vehicle(short_id: str):
-    """Server-rendered HTML with Open Graph meta tags for FB/WhatsApp/Telegram/Twitter bots.
-
-    Vercel rewrites bot User-Agents (facebookexternalhit, WhatsApp, etc.) to this endpoint;
-    real users continue to hit the React SPA at /v/{short_id}.
-    """
+async def og_vehicle(short_id: str, request: Request):
+    """Server-rendered Open Graph HTML for bots. Paczka 24A: language from the request domain (sharago.com → EN)."""
+    host = (request.headers.get("x-forwarded-host") or request.headers.get("host") or "").lower()
+    en = "sharago.com" in host
+    site, img = (APP_URL_EN, f"{APP_URL_EN}/og-en.jpg") if en else (APP_URL, f"{APP_URL}/og-pl.jpg")
+    generic = ("Sharago – Build it. Fix it. Sell it. Keep the story." if en else "Sharago – Buduj. Naprawiaj. Sprzedawaj. Historia zostaje.",
+               "Your free online garage – service history, MOT & insurance reminders and a marketplace for car people." if en
+               else "Twój darmowy garaż online – historia serwisowa, przypomnienia o przeglądzie i OC oraz giełda dla ludzi od aut.")
     v = await _find_vehicle_by_short_id(short_id)
-    if not v:
-        # Return a generic OG page so social shares of dead links still show Sharago brand
-        h = _OG_TEMPLATE.format(
-            title="Sharago — Wirtualny garaż",
-            description="Premium platforma dla właścicieli pojazdów. Historia serwisowa, AI mechanik, giełda.",
-            image=f"{APP_URL}/og-default.jpg",
-            url=f"{APP_URL}/v/{html_lib.escape(short_id)}",
-        )
+    from visibility import is_vehicle_public
+    if not v or not is_vehicle_public(v):  # Paczka 22: no car data for private / archived / sold
+        h = _OG_TEMPLATE.format(title=generic[0], description=generic[1], image=img, url=f"{site}/v/{html_lib.escape(short_id)}",
+                                lang="en" if en else "pl", locale="en_GB" if en else "pl_PL")
         return HTMLResponse(h, status_code=404)
     privacy = v.get("privacy") or {}
-    from visibility import is_vehicle_public
-    if not is_vehicle_public(v):
-        return HTMLResponse(
-            _OG_TEMPLATE.format(
-                title="Sharago — Profil prywatny",
-                description="Ten pojazd jest prywatny.",
-                image=f"{APP_URL}/og-default.jpg",
-                url=f"{APP_URL}/v/{v['id'][:8]}",
-            ),
-            status_code=404,
-        )
-    make = v.get("make") or ""
-    model = v.get("model") or ""
-    year = v.get("year") or ""
-    title = f"{make} {model} {year}".strip(" -") + " — Sharago"
-    bits = []
-    if year:
-        bits.append(str(year))
+    title = " ".join(str(x) for x in (v.get("year"), v.get("make"), v.get("model")) if x) + " – Sharago"
+    bits = [str(v["year"])] if v.get("year") else []
     if v.get("mileage_current") and privacy.get("show_mileage") is not False:
-        bits.append(f"{v['mileage_current']:,} km".replace(",", " "))
+        km = int(v["mileage_current"])
+        bits.append(f"{round(km / 1.609344):,} mi" if en else f"{km:,} km".replace(",", " "))
     if v.get("fuel"):
         bits.append(v["fuel"])
-    description = " · ".join(bits) or "Profil pojazdu w wirtualnym garażu Sharago"
+    description = " · ".join(bits) or ("Car in a Sharago garage" if en else "Auto w garażu Sharago")
     photos = v.get("photos") or []
     idx = min(v.get("cover_photo_index") or 0, max(0, len(photos) - 1))
-    image = _photo_url(photos[idx]) if photos else f"{APP_URL}/og-default.jpg"
-    short_id_8 = v["id"][:8]
-    h = _OG_TEMPLATE.format(
-        title=html_lib.escape(title),
-        description=html_lib.escape(description),
-        image=html_lib.escape(image),
-        url=f"{APP_URL}/v/{short_id_8}",
-    )
+    image = _photo_url(photos[idx]) if photos else img
+    h = _OG_TEMPLATE.format(title=html_lib.escape(title), description=html_lib.escape(description), image=html_lib.escape(image),
+                            url=f"{site}/v/{v['id'][:8]}", lang="en" if en else "pl", locale="en_GB" if en else "pl_PL")
     return HTMLResponse(h)

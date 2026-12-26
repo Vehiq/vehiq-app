@@ -107,6 +107,14 @@ export default function OverviewTab({ vehicle, reload, actions = null }) {
     } catch { toast.error(t("common.error")); }
   };
 
+  const toggleServiceReminders = async () => {
+    try {
+      await api.put(`/vehicles/${vehicle.id}`, { service_reminders_off: !vehicle.service_reminders_off });
+      toast.success(t("common.saved"));
+      if (reload) reload();
+    } catch { toast.error(t("common.error")); }
+  };
+
   const toggleProject = async () => {
     try {
       await api.put(`/vehicles/${vehicle.id}`, { is_project: !vehicle.is_project });
@@ -122,7 +130,7 @@ export default function OverviewTab({ vehicle, reload, actions = null }) {
       {actions}
       {/* Iter 53: photo waitlist modal — opens when backend returns 402 */}
       <PremiumLimitModal kind="photos" open={showPhotoLimit} onClose={() => setShowPhotoLimit(false)} vehicleId={vehicle.id} limit={photoLimit} />
-      <ServiceReminders vehicleId={vehicle.id} odometerUnit={vehicle.odometer_unit} />
+      <ServiceReminders key={String(!!vehicle.service_reminders_off)} vehicleId={vehicle.id} odometerUnit={vehicle.odometer_unit} />
       <VehicleTerms vehicleId={vehicle.id} odometerUnit={vehicle.odometer_unit} />
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <div className="vehiq-card overflow-hidden">
@@ -192,6 +200,7 @@ export default function OverviewTab({ vehicle, reload, actions = null }) {
           <PrivacyRow id="show_costs" checked={!!privacy.show_costs} onChange={() => togglePrivacy("show_costs")} label={t("privacy.showCosts")} />
           <PrivacyRow id="searchable" checked={vehicle.searchable !== false} onChange={toggleSearchable} label={t("privacy.searchable")} />
           <div className="pt-3 mt-3 border-t border-vehiq-border">
+            <PrivacyRow id="service_reminders" checked={!vehicle.service_reminders_off} onChange={toggleServiceReminders} label={<span className="inline-flex items-center gap-2"><Wrench size={12} className="text-vehiq-gold"/> {t("p24.carSwitch")}</span>} />
             <PrivacyRow id="is_project" checked={!!vehicle.is_project} onChange={toggleProject} label={<span className="inline-flex items-center gap-2"><Wrench size={12} className="text-vehiq-gold"/> {t("vehicle.project")}</span>} />
           </div>
         </div>

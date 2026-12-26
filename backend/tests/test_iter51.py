@@ -55,7 +55,7 @@ def test_email_templates_pl_and_en():
     _assert_common(html, "pl")
 
     subj, html = tpl_new_message("Anna", "BMW E90", "Cześć!", "listing1", "user1", "pl")
-    assert "Masz nową wiadomość" in subj
+    assert "Nowa wiadomość" in subj  # subject changed in a later package ("Nowa wiadomość: {listing}")
     _assert_common(html, "pl")
 
     subj, html = tpl_swap_match("Anna", "BMW E90", "Audi A4", "pl")
@@ -116,10 +116,7 @@ def test_public_by_slug_hides_financial_fields():
         assert f not in data, f"field '{f}' leaked to public: {data.get(f)}"
     assert data.get("is_owner") is False
 
-    for svc in data.get("service_entries", []):
-        assert "cost" not in svc, f"cost leaked: {svc}"
-        assert "workshop" not in svc
-        assert "notes" not in svc
+    assert "service_entries" not in data  # Paczka 22C: no history on the car page
 
     # Owner endpoint still has costs
     owner_v = requests.get(f"{API}/vehicles/{VEHICLE_ID}", headers={"Authorization": f"Bearer {tok}"}, timeout=30).json()
@@ -152,9 +149,8 @@ def test_timeline_share_lifecycle(auth_headers):
     assert body["active_listing"] is None
     assert body["purchase_price"] is None
     for svc in body.get("service_entries", []):
-        assert "cost" not in svc
-        assert "workshop" not in svc
-        assert "notes" not in svc
+        assert "cost" not in svc  # Paczka 22B: amounts only with "Pokazuj koszty" (off by default)
+        assert "notes" not in svc  # workshop name + stamp are shown with the history since 22B
 
     # PATCH disable
     r3 = requests.patch(f"{API}/vehicles/{VEHICLE_ID}/timeline/share",

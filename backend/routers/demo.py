@@ -373,7 +373,7 @@ async def create_demo_account(request: Request):
             })
 
     from demo_template import seed_from_template
-    seeded_vehicles = await seed_from_template(db, user_id, now)  # Paczka 21B: copy of db.demo_template (may be empty)
+    seeded_vehicles = await seed_from_template(db, user_id, now, lang)  # Paczka 21B: copy of db.demo_template (may be empty)
 
     # 5. Paczka 21 A3: no sample rentals any more (photo-less BMW M3 / garage) — lists kept for reference only.
     for spec in []:

@@ -1863,5 +1863,22 @@
     "community": "Społeczność Sharago",
     "marketplace": "Giełda Sharago",
     "network": "Sieć Sharago"
+  },
+  "p24": {
+    "disableQ": "Wyłączyć to przypomnienie dla tego auta?",
+    "disable": "Wyłącz to przypomnienie dla tego auta",
+    "disabled": "Przypomnienie wyłączone",
+    "noData": "Brak danych – dodaj wpis",
+    "carSwitch": "Przypomnienia serwisowe",
+    "firstEntry": "Dodaj pierwszy wpis",
+    "firstEntryHint": "Tu pojawią się ostatnie wpisy historii i dodane terminy.",
+    "reminderAdded": "Dodano termin",
+    "qrPrivateQ": "Kod QR działa tylko dla auta publicznego. Zmienić na publiczne?",
+    "yes": "Tak",
+    "cancel": "Anuluj",
+    "sendBook": "Wyślij książkę serwisową",
+    "copyCarLink": "Kopiuj link do auta",
+    "carLinkHint": "Strona auta bez książki serwisowej",
+    "bookLinkHint": "Auto z książką serwisową – link z losowym kodem"
   }
 }

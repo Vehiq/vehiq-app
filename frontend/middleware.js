@@ -1,6 +1,6 @@
 // Vercel Routing Middleware: per-URL meta tags + hreflang (sharago.pl PL, sharago.com EN), <html lang> per host, real 404 status.
 import { ROUTES, ADMIN_PREFIX, findRoute } from "./src/routes/paths.js";
-import { pageSeo, blogPostSeo, entitySeo, DEFAULT_OG_IMAGE, DEFAULT_OG_IMAGE_EN } from "./src/seo/pages.js";
+import { pageSeo, blogPostSeo, entitySeo, fallbackSeo, DEFAULT_OG_IMAGE, DEFAULT_OG_IMAGE_EN } from "./src/seo/pages.js";
 
 export const config = {
   matcher: ["/((?!api/|assets/|.*\\..*).*)", "/robots.txt"],
@@ -29,7 +29,7 @@ export function applyHead(html, { lang, seo, noindex }) {
     out = out
       .replace(/<title>[\s\S]*?<\/title>\s*/, "")
       .replace(/<meta name="(?:title|description)"[^>]*>\s*/g, "")
-      .replace(/<meta property="og:(?:url|title|description|image|type)"[^>]*>\s*/g, "")
+      .replace(/<meta property="og:(?:url|title|description|image|type|site_name)"[^>]*>\s*/g, "")
       .replace(/<meta name="twitter:[^"]+"[^>]*>\s*/g, "")
       .replace(/<link rel="canonical"[^>]*>\s*/g, "")
       .replace(/<link rel="alternate" hreflang="[^"]*"[^>]*>\s*/g, "")
@@ -41,6 +41,7 @@ export function applyHead(html, { lang, seo, noindex }) {
       `<meta name="description" content="${esc(seo.description)}" />`,
       `<link rel="canonical" href="${esc(seo.url)}" />`,
       `<meta property="og:type" content="${esc(seo.type)}" />`,
+      `<meta property="og:site_name" content="Sharago" />`,
       `<meta property="og:url" content="${esc(seo.url)}" />`,
       `<meta property="og:title" content="${esc(ogTitle)}" />`,
       `<meta property="og:description" content="${esc(seo.description)}" />`,
@@ -67,17 +68,32 @@ export async function resolvePage(pathname, lang) {
     return { status: 200, seo: blogPostSeo(route.params.slug, data, lang) };
   }
   const en = lang === "en";
+  // Paczka 24A: car page, short link /v/… and service-book link /historia/{token} — title "1935 Austin 7 Ruby – Sharago" in the host's language.
+  const carSeo = (path, v) => {
+    const km = v.mileage_current ? (en ? `${Math.round(Number(v.mileage_current) / 1.609344).toLocaleString("en-GB")} mi` : `${Number(v.mileage_current).toLocaleString("pl-PL")} km`) : null;
+    return entitySeo(path, {
+      title: [v.year, v.make, v.model].filter(Boolean).join(" "),
+      description: [v.year, km, v.fuel].filter(Boolean).join(" · ") || (en ? "Car in a Sharago garage" : "Auto w garażu Sharago"),
+      image: v.cover_photo || (v.photos || [])[0], dash: true,
+    }, lang);
+  };
   if (route.pattern === ROUTES.publicVehicle) {
     const slug = route.params.slug;
     const { status, data: v } = await apiStatus(`/vehicles/public/by-slug/${encodeURIComponent(slug)}`);
     if (status === 404) return { status: 404, seo: null };
     if (status !== 200 || !v) return { status: 200, seo: null }; // Paczka 22: private / archived → no car data in meta
-    const bits = [v.year, v.mileage_current ? `${Number(v.mileage_current).toLocaleString("pl-PL")} km` : null, v.fuel].filter(Boolean).join(" · ");
-    return { status: 200, seo: entitySeo(`/vehicles/${slug}`, {
-      title: `${v.make || ""} ${v.model || ""} ${v.year || ""}`.trim(),
-      description: bits, // Paczka 22C: the car page carries no service history (not even a count)
-      image: v.cover_photo || (v.photos || [])[0],
-    }, lang) };
+    return { status: 200, seo: carSeo(`/vehicles/${slug}`, v) };
+  }
+  if (route.pattern === ROUTES.vehicleShort) {
+    const { status, data: s } = await apiStatus(`/vehicles/short/${encodeURIComponent(route.params.shortId)}`);
+    if (status !== 200 || !s?.slug || s.limited) return { status: 200, seo: null };
+    const { status: st, data: v } = await apiStatus(`/vehicles/public/by-slug/${encodeURIComponent(s.slug)}`);
+    return { status: 200, seo: st === 200 && v ? carSeo(`/vehicles/${s.slug}`, v) : null };
+  }
+  if (route.pattern === ROUTES.publicHistory) {
+    const { status, data: v } = await apiStatus(`/vehicles/historia/${encodeURIComponent(route.params.token)}`);
+    const seo = status === 200 && v?.public ? carSeo(`/historia/${route.params.token}`, v) : null; // private car → no car data
+    return { status: 200, seo: seo && { ...seo, alternates: [] } };
   }
   if (route.pattern === ROUTES.publicProfile) {
     const slug = route.params.slug;
@@ -102,7 +118,7 @@ export async function resolvePage(pathname, lang) {
     return { status: 200, seo: entitySeo(`/marketplace/${l.id}`, {
       title: `${l.title}${l.price ? ` – ${Number(l.price).toLocaleString(en ? "en-GB" : "pl-PL")} ${l.currency || (en ? "GBP" : "PLN")}` : ""}`,
       description: (l.description || "").slice(0, 180),
-      image: img,
+      image: img, dash: true,
     }, lang) };
   }
   if (route.pattern === ROUTES.workshop) {
@@ -136,8 +152,10 @@ export default async function middleware(request) {
   }
 
   const isAdmin = url.pathname.toLowerCase().startsWith(ADMIN_PREFIX);
-  const { status, seo } = isAdmin ? { status: 200, seo: null } : await resolvePage(url.pathname, lang);
-  if (lang === "pl" && status === 200 && !seo && !isAdmin) return;
+  const resolved = isAdmin ? { status: 200, seo: null } : await resolvePage(url.pathname, lang);
+  const status = resolved.status;
+  // Paczka 24A: no page-specific data (private car, API timeout, unknown public path) → home texts in the host's language.
+  const seo = resolved.seo || (!isAdmin && status === 200 ? fallbackSeo(url.pathname.replace(/\/+$/, "") || "/", lang) : null);
   const robots = isAdmin ? "noindex, nofollow" : status === 404 ? "noindex" : "";
 
   const indexRes = await fetch(new URL("/index.html", url.origin));

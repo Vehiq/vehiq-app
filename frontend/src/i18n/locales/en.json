@@ -1854,5 +1854,22 @@
     "community": "Sharago Community",
     "marketplace": "Sharago Marketplace",
     "network": "Sharago Network"
+  },
+  "p24": {
+    "disableQ": "Turn off this reminder for this car?",
+    "disable": "Turn off this reminder for this car",
+    "disabled": "Reminder turned off",
+    "noData": "No data – add an entry",
+    "carSwitch": "Service reminders",
+    "firstEntry": "Add your first entry",
+    "firstEntryHint": "Your latest history entries and added due dates will show up here.",
+    "reminderAdded": "Due date added",
+    "qrPrivateQ": "The QR code only works for a public car. Make it public?",
+    "yes": "Yes",
+    "cancel": "Cancel",
+    "sendBook": "Send service book",
+    "copyCarLink": "Copy car link",
+    "carLinkHint": "Car page without the service book",
+    "bookLinkHint": "Car with its service book – link with a random code"
   }
 }

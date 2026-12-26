@@ -292,6 +292,7 @@ class VehicleUpdateIn(BaseModel):
     searchable: Optional[bool] = None
     open_to_offers: Optional[bool] = None  # Iter 39
     privacy: Optional[dict] = None
+    service_reminders_off: Optional[bool] = None  # Paczka 24A 2a: whole-car switch for service reminders
 
 
 @router.get("")
@@ -344,6 +345,7 @@ async def list_vehicles(response: Response, user=Depends(get_current_user)):
             v.pop("photos", None)
             v.pop("cover_photo_index", None)
             v["active_listing"] = active_map.get(v["id"])
+            v["visibility"] = vehicle_visibility(v)  # Paczka 24A 3a: badge = the server's one visibility rule
     # Private, short cache — lets browser/CDN revalidate on nav-back but stays
     # fresh enough that a fresh garage view after adding a car reflects the
     # change quickly (backend explicitly invalidates via cache-busting on
@@ -627,7 +629,7 @@ async def get_timeline_share(share_token: str):
         "photos": [_photo_full(p) for p in photos],
         "cover_photo": cover,
         "owner": owner,
-        "public": bool(v.get("public")),  # so the "Sprawdź na Sharago" CTA can be shown when the profile is public
+        "public": is_vehicle_public(v),  # Paczka 24A: link previews use car data only for a public car
         "service_entries": services,
         "milestones": milestones,
         "owner_units": user_units(await db.profiles.find_one({"id": v.get("user_id")}, {"_id": 0, "units": 1, "language": 1})),
@@ -753,6 +755,8 @@ async def get_vehicle(vehicle_id: str, user=Depends(get_current_user)):
         {"_id": 0, "id": 1, "title": 1, "price": 1, "type": 1, "status": 1, "created_at": 1},
     )
     v["active_listing"] = listing
+    v["visibility"] = vehicle_visibility(v)  # Paczka 24A 3a: same rule as the server's public checks
+    v["privacy"] = {**(v.get("privacy") or {}), "profile_visible": v["visibility"] == "public"}
     return v
 
 

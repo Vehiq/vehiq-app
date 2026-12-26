@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { AlertTriangle, Clock, Wrench, Pencil, Trash2, Check, X } from "lucide-react";
 import { toast } from "sonner";
 import api from "@/lib/api";
+import { roundInterval } from "@/lib/roundInterval";
 
 /**
  * Service reminders widget — Iter 39.
@@ -58,8 +59,8 @@ function ReminderItem({ r, odometerUnit, vehicleId, onChanged }) {
   const [edit, setEdit] = useState(null);
   const url = `/service/reminder-rules/${vehicleId}/${r.service_type}`;
   const remove = async () => {
-    if (!window.confirm(t("terms.deleteConfirm"))) return;
-    try { await api.delete(url); toast.success(t("terms.deleted")); onChanged(); } catch { toast.error(t("common.error")); }
+    if (!window.confirm(t("p24.disableQ"))) return;
+    try { await api.delete(url); toast.success(t("p24.disabled")); onChanged(); } catch { toast.error(t("common.error")); }
   };
   const save = async () => {
     const months = edit.months === "" ? null : parseInt(edit.months, 10);
@@ -67,13 +68,16 @@ function ReminderItem({ r, odometerUnit, vehicleId, onChanged }) {
     try { await api.put(url, { months, km }); setEdit(null); toast.success(t("common.saved")); onChanged(); } catch { toast.error(t("common.error")); }
   };
   const limit = r.rule?.months;
-  const msg = limit != null ? t(isOverdueKey(r), { months: r.months_since, limit }) : null;
-  const kmRule = r.rule?.km ? t("reminders.everyDistance", { dist: U.dist(r.rule.km) }) : null;
+  const noData = r.status === "no_data"; // Paczka 24A 2b: no purchase date → "No data – add an entry", never "Overdue"
+  const msg = limit != null && !noData ? t(isOverdueKey(r), { months: r.months_since, limit }) : null;
+  // Paczka 24A 2c: intervals rounded — 500 mi / 1 000 km.
+  const roundDist = (km) => roundInterval(U.fromKm(km), U.unit);
+  const kmRule = r.rule?.km ? t("reminders.everyDistance", { dist: `${roundDist(r.rule.km).toLocaleString(U.lang === "en" ? "en-GB" : "pl-PL")} ${U.unit}` }) : null;
   const isOverdue = r.status === "overdue";
   const badgeCls = isOverdue
     ? "bg-red-500/15 text-red-400 border-red-500/30"
-    : "bg-vehiq-gold-dim text-vehiq-gold border-vehiq-gold/30";
-  const badgeLabel = isOverdue ? t("ui.reminderOverdue") : t("ui.reminderSoon");
+    : noData ? "bg-vehiq-nav text-vehiq-muted border-vehiq-border" : "bg-vehiq-gold-dim text-vehiq-gold border-vehiq-gold/30";
+  const badgeLabel = isOverdue ? t("ui.reminderOverdue") : noData ? t("p24.noData") : t("ui.reminderSoon");
   const Icon = isOverdue ? AlertTriangle : Clock;
   return (
     <div
@@ -112,8 +116,8 @@ function ReminderItem({ r, odometerUnit, vehicleId, onChanged }) {
       </div>
       {!edit && (
         <div className="flex shrink-0">
-          <button type="button" onClick={() => setEdit({ months: r.rule?.months ?? "", dist: r.rule?.km ? U.fromKm(r.rule.km) : "" })} className="h-8 w-8 inline-flex items-center justify-center text-vehiq-muted hover:text-vehiq-gold" aria-label={t("common.edit")} data-testid={`reminder-edit-${r.service_type}`}><Pencil size={14} /></button>
-          <button type="button" onClick={remove} className="h-8 w-8 inline-flex items-center justify-center text-vehiq-muted hover:text-red-400" aria-label={t("common.delete")} data-testid={`reminder-delete-${r.service_type}`}><Trash2 size={14} /></button>
+          <button type="button" onClick={() => setEdit({ months: r.rule?.months ?? "", dist: r.rule?.km ? roundDist(r.rule.km) : "" })} className="h-8 w-8 inline-flex items-center justify-center text-vehiq-muted hover:text-vehiq-gold" aria-label={t("common.edit")} data-testid={`reminder-edit-${r.service_type}`}><Pencil size={14} /></button>
+          <button type="button" onClick={remove} className="h-8 w-8 inline-flex items-center justify-center text-vehiq-muted hover:text-red-400" aria-label={t("p24.disable")} title={t("p24.disable")} data-testid={`reminder-delete-${r.service_type}`}><Trash2 size={14} /></button>
         </div>
       )}
     </div>

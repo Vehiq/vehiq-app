@@ -3,6 +3,8 @@
   cd backend && python scripts/build_demo_template.py --vehicle-ids <ID_RS4>,<ID_AUSTIN7>                # report
   cd backend && python scripts/build_demo_template.py --vehicle-ids <ID_RS4>,<ID_AUSTIN7> --apply        # write
   add --with-costs to also copy amounts and the purchase price (default: all amounts empty)
+  add --sample-dues to give every demo car sample due dates (PL demo: OC +25 d, Przegląd +91 d; EN demo: Insurance +25 d,
+      MOT +91 d) — written ONLY into db.demo_template, never to the source cars
 
 Copies: car data (make, model, generation, year, engine, odometer unit, mileage), photos (server-side copies under
 R2 `demo-template/` — the source photos are never referenced, changed or deleted), history entries with descriptions
@@ -64,7 +66,7 @@ def copy_photo(storage, photo, tpl_vid: str, apply: bool):
     return out
 
 
-async def build(db, vehicle_ids: list, apply: bool, with_costs: bool, storage=None, log=print) -> dict:
+async def build(db, vehicle_ids: list, apply: bool, with_costs: bool, storage=None, log=print, sample_dues: bool = False) -> dict:
     now = datetime.now(timezone.utc)
     vehicles, missing = [], []
     for vid in vehicle_ids:
@@ -93,9 +95,12 @@ async def build(db, vehicle_ids: list, apply: bool, with_costs: bool, storage=No
             f"photos: {len(photos)}, due dates: {len(reminders)} ({dues})")
     log(f"Skipped fields (never copied): {', '.join(SKIPPED_FIELDS)}; also listings, messages, workshop access codes, QR")
     log(f"Amounts and purchase price: {'COPIED (--with-costs)' if with_costs else 'NOT copied (empty)'}")
+    if sample_dues:
+        log("Sample due dates (--sample-dues, template only): PL demo OC +25d, przeglad +91d; EN demo insurance +25d, mot +91d")
+    log("Per language: Road tax/VED/MOT never in the PL demo; OC/AC/przeglad never in the EN demo; others in both")
     if missing:
         log(f"Not found (skipped): {', '.join(missing)}")
-    doc = {"id": TEMPLATE_ID, "vehicles": vehicles, "with_costs": with_costs, "built_at": now.isoformat()}
+    doc = {"id": TEMPLATE_ID, "vehicles": vehicles, "with_costs": with_costs, "sample_dues": sample_dues, "built_at": now.isoformat()}
     if apply:
         await db.demo_template.replace_one({"id": TEMPLATE_ID}, doc, upsert=True)
         log("Template written (replaces the previous one). New demo accounts get this garage.")
@@ -109,6 +114,7 @@ async def main():
     ap.add_argument("--vehicle-ids", required=True)
     ap.add_argument("--apply", action="store_true")
     ap.add_argument("--with-costs", action="store_true")
+    ap.add_argument("--sample-dues", action="store_true")
     a = ap.parse_args()
     db = AsyncIOMotorClient(os.environ["MONGO_URL"])[os.environ["DB_NAME"]]
     import db_helper
@@ -116,7 +122,8 @@ async def main():
     from storage import get_storage
     storage = await get_storage()
     print(f"== Demo template build ({'APPLY' if a.apply else 'DRY-RUN'}) — R2: {'configured' if storage else 'not configured'}")
-    await build(db, [x.strip() for x in a.vehicle_ids.split(",") if x.strip()], a.apply, a.with_costs, storage)
+    await build(db, [x.strip() for x in a.vehicle_ids.split(",") if x.strip()], a.apply, a.with_costs, storage,
+                sample_dues=a.sample_dues)
 
 
 if __name__ == "__main__":

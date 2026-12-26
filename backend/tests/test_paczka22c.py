@@ -11,7 +11,7 @@ from tests.test_paczka18 import API
 MAKE = f"Zbook{uuid.uuid4().hex[:5]}"
 ALL_ON = {"profile_visible": True, "show_service": True, "show_costs": True, "show_mileage": True}
 ALL_OFF = {"profile_visible": True, "show_service": False, "show_costs": False, "show_mileage": False}
-LEAKS = ("service_entries", "milestones\": {\"", "95123", "777", "Kowalski", "historia", "share_token", "PRIVATE NOTE", "entries_count")
+LEAKS = ("service_entries", "milestones\": {\"", "95123", "777.31", "Kowalski", "historia", "share_token", "PRIVATE NOTE", "entries_count")
 
 
 @pytest.fixture
@@ -24,7 +24,7 @@ def world():
                             "purchase_date": "2022-01-01", "purchase_price": 50000, "mileage_at_purchase": 80111,
                             "created_at": datetime.now(timezone.utc).isoformat()})
     DB.service_entries.insert_one({"id": str(uuid.uuid4()), "vehicle_id": vid, "user_id": owner["id"], "service_type": "oil_change",
-                                   "date": "2025-01-01", "mileage": 95123, "cost": 777.0, "currency": "PLN", "notes": "PRIVATE NOTE",
+                                   "date": "2025-01-01", "mileage": 95123, "cost": 777.31, "currency": "PLN", "notes": "PRIVATE NOTE",
                                    "workshop": "Kowalski Serwis", "business_id": "b1", "business_name": "Kowalski Serwis", "business_verified": True})
     slug = DB.profiles.find_one({"id": owner["id"]})["slug"]
     yield {"owner": owner, "other": other, "vid": vid, "token": token, "slug": slug, "car_slug": f"book-{vid[:6]}"}
@@ -72,7 +72,7 @@ def test_token_link_follows_switches(world):
     for who, h in _viewers(w):
         d = requests.get(url, headers=h, timeout=15).json()
         e = d["service_entries"][0]
-        assert e["cost"] == 777.0 and e["mileage"] == 95123 and e["workshop"] == "Kowalski Serwis" and "notes" not in e, who
+        assert e["cost"] == 777.31 and e["mileage"] == 95123 and e["workshop"] == "Kowalski Serwis" and "notes" not in e, who
         assert d["milestones"]["purchase"]["mileage"] == 80111 and "price" not in d["milestones"]["purchase"]
         assert d["owner"]["profile_slug"] == w["slug"] and "vehicles" not in d
     _set(w, {**ALL_ON, "show_costs": False, "show_mileage": False})

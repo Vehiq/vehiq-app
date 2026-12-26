@@ -124,7 +124,7 @@ def test_template_copy_is_sanitised_and_source_untouched(saved_template):
         assert sum(1 for e in ents if e.get("business_name") == "Serwis X") == 1
         today = datetime.now(timezone.utc).date()
         due = {r["type"]: (datetime.fromisoformat(r["due_date"]).date() - today).days for r in DB.reminders.find({"vehicle_id": demo_vid})}
-        assert due == {"OC": 25, "przeglad": 91}
+        assert due == {}  # Paczka 24A: OC / przegląd never in the EN demo (PL-only due dates)
 
         # edit + delete in the demo touch only the copy
         assert requests.put(f"{API}/vehicles/{demo_vid}", headers=h, json={"mileage_current": 1}, timeout=15).status_code == 200

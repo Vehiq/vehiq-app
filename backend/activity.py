@@ -33,8 +33,11 @@ async def upcoming_reminders(user_id: str, days: int = 60, limit: int = 5):
     if items:
         v_ids = list({r["vehicle_id"] for r in items})
         vehicles = {}
-        async for v in db.vehicles.find({"id": {"$in": v_ids}}, {"_id": 0, "id": 1, "make": 1, "model": 1, "year": 1}):
+        async for v in db.vehicles.find({"id": {"$in": v_ids}}, {"_id": 0, "id": 1, "make": 1, "model": 1, "year": 1,
+                                                                 "service_reminders_off": 1, "reminder_overrides": 1}):
             vehicles[v["id"]] = v
+        from routers.service import service_reminder_hidden
+        items = [r for r in items if not service_reminder_hidden(vehicles.get(r["vehicle_id"]) or {}, r.get("type"))]
         for r in items:
             v = vehicles.get(r["vehicle_id"])
             r["vehicle_label"] = f"{v['make']} {v['model']} {v.get('year') or ''}".strip() if v else ""
