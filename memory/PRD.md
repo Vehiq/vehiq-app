@@ -2407,3 +2407,9 @@ Open: 15B pt 7 (marketplace start view), 15C (car handover); business landing pa
 - Demo: VW Golf VII seeded (PL km/PLN, EN miles/GBP), 5 entries + stamp, OC/MOT reminders, no rentals, nick GolfMk7, activity entries. Garage greeting first/back; featured listings = 3 newest active from user country.
 - DM Sans everywhere (serif removed), tabular lining numerals. FAB hidden on forms (useHideFab) + bottom spacer. Badges wrap. Register without location. Forum make/model selects. Parts tab without empty bar. Blog dates hidden by default.
 - Tests: tests/test_paczka21.py; browser iteration_46 (cookie banner overlap + 2 minor fixed after).
+
+## Paczka 21B – demo z wzoru + stopka (26.12.2026) — DONE
+- Footer: provider line removed (contact/legal untouched). Landing hero: no images (landing-app-*.jpg deleted).
+- Golf demo seed removed; demo nick "Demo". New db.demo_template (id "default") → backend/demo_template.py seed_from_template (empty → empty garage).
+- scripts/build_demo_template.py --vehicle-ids a,b [--apply] [--with-costs]: whitelist copy, R2 server-side copy to demo-template/ prefix; R2Storage.delete refuses demo-template/ keys unless allow_template=True.
+- Tests: tests/test_paczka21b.py (4), browser iteration_47 pass.
