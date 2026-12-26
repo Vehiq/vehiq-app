@@ -1870,6 +1870,9 @@
     "sendBook": "Send service book",
     "copyCarLink": "Copy car link",
     "carLinkHint": "Car page without the service book",
-    "bookLinkHint": "Car with its service book – link with a random code"
+    "bookLinkHint": "Car with its service book – link with a random code",
+    "demoPreparing": "Preparing demo…",
+    "demoRetry": "Try again",
+    "shotsTitle": "This is your garage"
   }
 }

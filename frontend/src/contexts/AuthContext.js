@@ -131,11 +131,17 @@ export const AuthProvider = ({ children }) => {
     return data;
   };
 
-  const loginAsDemo = async () => {
-    const { data } = await api.post("/auth/demo", null, { headers: { "X-UI-Lang": (i18n.language || "pl").slice(0, 2) } });
-    const me = await establishSession(data.token, data.user);
-    trackEvent("demo_start");
-    return me;
+  // Paczka 24B: one demo per click — a second click (or another demo button) while it's being created reuses the same request.
+  const demoInflight = useRef(null);
+  const loginAsDemo = () => {
+    if (demoInflight.current) return demoInflight.current;
+    demoInflight.current = (async () => {
+      const { data } = await api.post("/auth/demo", null, { headers: { "X-UI-Lang": (i18n.language || "pl").slice(0, 2) } });
+      const me = await establishSession(data.token, data.user);
+      trackEvent("demo_start");
+      return me;
+    })().finally(() => { demoInflight.current = null; });
+    return demoInflight.current;
   };
 
   const logout = () => {

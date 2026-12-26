@@ -1879,6 +1879,9 @@
     "sendBook": "Wyślij książkę serwisową",
     "copyCarLink": "Kopiuj link do auta",
     "carLinkHint": "Strona auta bez książki serwisowej",
-    "bookLinkHint": "Auto z książką serwisową – link z losowym kodem"
+    "bookLinkHint": "Auto z książką serwisową – link z losowym kodem",
+    "demoPreparing": "Przygotowuję demo…",
+    "demoRetry": "Spróbuj ponownie",
+    "shotsTitle": "Tak wygląda Twój garaż"
   }
 }

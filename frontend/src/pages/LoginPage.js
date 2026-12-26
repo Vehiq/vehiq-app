@@ -3,20 +3,20 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { nextFromParams } from "@/lib/nextPath";
 import { useTranslation, Trans } from "react-i18next";
 import { useAuth } from "@/contexts/AuthContext";
+import { DemoButton } from "@/components/DemoButton";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import Logo from "@/components/Logo";
 import { toast } from "sonner";
 
 export default function LoginPage() {
   const { t } = useTranslation();
-  const { user, loading, login, loginAsDemo } = useAuth();
+  const { user, loading, login } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const next = nextFromParams(params);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [demoBusy, setDemoBusy] = useState(false);
   // Paczka 16 A1: single redirect point — fires once the session is really in the context.
   useEffect(() => {
     if (!loading && user) navigate(next || (user.onboarded === false ? "/onboarding" : "/garage"), { replace: true });
@@ -40,20 +40,6 @@ export default function LoginPage() {
       toast.error(t("auth.loginFailed"));
     } finally {
       setBusy(false);
-    }
-  };
-
-  const startDemo = async () => {
-    if (demoBusy) return;
-    setDemoBusy(true);
-    try {
-      await loginAsDemo();
-      toast.success(t("auth.demoStarted"));
-    } catch (err) {
-      const code = err?.response?.status;
-      toast.error(code === 429 ? t("auth.demoRateLimited") : t("auth.demoFailed"));
-    } finally {
-      setDemoBusy(false);
     }
   };
 
@@ -89,24 +75,8 @@ export default function LoginPage() {
             <p className="text-sm text-vehiq-muted mt-1">{t("auth.loginSubtitle")}</p>
           </div>
 
-          <button
-            onClick={startDemo}
-            disabled={demoBusy}
-            data-testid="login-demo-button"
-            className="w-full mb-1 border border-vehiq-gold/60 text-vehiq-gold hover:bg-vehiq-gold hover:text-vehiq-bg disabled:opacity-50 transition-colors font-medium py-2 px-4 rounded-md flex items-center justify-center gap-2"
-          >
-            {demoBusy ? (
-              <>
-                <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" className="opacity-25" /><path d="M4 12a8 8 0 018-8" stroke="currentColor" strokeWidth="3" strokeLinecap="round" /></svg>
-                {t("auth.demoLoading")}
-              </>
-            ) : (
-              <>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 5l7 7-7 7" /></svg>
-                {t("auth.tryDemo")}
-              </>
-            )}
-          </button>
+          <DemoButton label={t("auth.tryDemo")} testId="login-demo-button" wrapperClassName="w-full"
+            className="w-full mb-1 border border-vehiq-gold/60 text-vehiq-gold hover:bg-vehiq-gold hover:text-vehiq-bg disabled:opacity-50 transition-colors font-medium py-2 px-4 rounded-md flex items-center justify-center gap-2" />
           <p className="text-[11px] text-vehiq-muted text-center mt-1 mb-4 leading-snug">
             {t("auth.demoHint")}
           </p>

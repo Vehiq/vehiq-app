@@ -1,11 +1,10 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
-import { useAuth } from "@/contexts/AuthContext";
+import { DemoButton } from "@/components/DemoButton";
+import LandingShots from "@/components/LandingShots";
 import usePageSeo from "@/hooks/usePageSeo";
 import { ROUTES } from "@/routes/paths";
-import { Wrench, Bot, ShoppingBag, BellRing, ArrowRight, Loader2 } from "lucide-react";
+import { Wrench, Bot, ShoppingBag, BellRing, ArrowRight } from "lucide-react";
 import FoundingCounter from "@/components/FoundingCounter";
 import PublicHeader from "@/components/layout/PublicHeader";
 import Footer from "@/components/layout/Footer";
@@ -22,29 +21,11 @@ const FEATURES = [
 
 export default function Landing() {
   const { t } = useTranslation();
-  const { loginAsDemo } = useAuth();
-  const navigate = useNavigate();
-  const [demoBusy, setDemoBusy] = useState(false);
   const { on, settings } = useSiteSettings();
   const founding = on("landing_founding_visible"); // Paczka 21 A1: hidden by default, admin switch
   const ttlDays = Math.max(1, parseInt(settings.demo_ttl_days, 10) || 7); // A2: real demo cleanup period (default 7 days)
 
   usePageSeo(ROUTES.home);
-
-  const startDemo = async () => {
-    if (demoBusy) return;
-    setDemoBusy(true);
-    try {
-      await loginAsDemo();
-      toast.success(t("auth.demoStarted"));
-      navigate("/garage");
-    } catch (err) {
-      const code = err?.response?.status;
-      toast.error(code === 429 ? t("auth.demoRateLimited") : t("auth.demoFailed"));
-    } finally {
-      setDemoBusy(false);
-    }
-  };
 
   return (
     <div className="min-h-screen bg-vehiq-bg text-vehiq-text overflow-x-hidden" data-testid="landing-page">
@@ -61,16 +42,15 @@ export default function Landing() {
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-md bg-[#2B7FE8] hover:bg-[#1F6FD8] text-white font-medium transition-colors">
               {t("landing.ctaRegister")} <ArrowRight size={16} />
             </Link>
-            <button onClick={startDemo} disabled={demoBusy} data-testid="landing-cta-demo"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-md border border-[#2B7FE8]/60 text-[#2B7FE8] hover:bg-[#2B7FE8]/10 font-medium transition-colors disabled:opacity-60">
-              {demoBusy ? <Loader2 size={16} className="animate-spin" /> : null}
-              {t("landing.ctaDemo")}
-            </button>
+            <DemoButton label={t("landing.ctaDemo")} testId="landing-cta-demo"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-md border border-[#2B7FE8]/60 text-[#2B7FE8] hover:bg-[#2B7FE8]/10 font-medium transition-colors disabled:opacity-60" />
           </div>
           <p className="text-xs text-vehiq-muted mt-3" data-testid="landing-cta-note">{t("landing.ctaNote")}</p>
           {founding && <div className="max-w-xl mx-auto mt-10"><FoundingCounter /></div>}
         </div>
       </header>
+
+      <LandingShots />
 
       <section className="border-y border-vehiq-border bg-[#0A111E]/60">
         <div className="max-w-6xl mx-auto px-6 py-20">
@@ -110,11 +90,10 @@ export default function Landing() {
         <div className="max-w-3xl mx-auto px-6 py-16 text-center">
           <h2 className="text-2xl sm:text-3xl font-semibold mb-3">{t("landing.demoTitle")}</h2>
           <p className="text-sm text-white/85 mb-6 leading-relaxed" data-testid="landing-demo-text">{t("landing.demoText", { period: t("landing.demoPeriod", { count: ttlDays }) })}</p>
-          <button onClick={startDemo} disabled={demoBusy} data-testid="landing-cta-demo-bottom"
+          <DemoButton label={t("landing.demoBtn")} testId="landing-cta-demo-bottom"
             className="inline-flex items-center gap-2 bg-white text-[#0D1626] px-8 py-3.5 rounded-md font-semibold hover:bg-white/90 transition-colors disabled:opacity-60">
-            {demoBusy ? <Loader2 size={16} className="animate-spin" /> : null}
-            {t("landing.demoBtn")} <ArrowRight size={16} />
-          </button>
+            <ArrowRight size={16} />
+          </DemoButton>
         </div>
       </section>
 

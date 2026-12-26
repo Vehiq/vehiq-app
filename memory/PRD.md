@@ -2443,3 +2443,8 @@ Open: 15B pt 7 (marketplace start view), 15C (car handover); business landing pa
 - QR: print + small QR → car page in car's domain (owner lang en → sharago.com); private car → 409 + "make public?" dialog; never creates/enables book token. Share menu: "Wyślij książkę serwisową" + "Kopiuj link do auta".
 - Migration (optional): scripts/fix_visibility_paczka24a.py (preview default, --apply). Preview count: 395.
 - Tests: tests/test_paczka24a.py (6); package suites 15A/21/21B/22/22B/22C/24A green. Full repo: 317 passed / 64 failed / 180 errors / 24 skipped (mostly 429 rate limits running all files from one IP + old contracts). Test deps: tests/requirements-test.txt. Meta harness: frontend/tests/meta_harness.mjs.
+
+## Paczka 24B (2026-12-26) — DONE
+- components/DemoButton.js: one-click demo (busy label "Przygotowuję demo…/Preparing demo…", locked, error + "Spróbuj ponownie"), navigates to /garage; AuthContext.loginAsDemo dedupes in-flight request. Used in Landing hero + bottom, LandingShots, LoginPage. No "demo ready" toast.
+- components/LandingShots.js under hero: language by domain (sharago.com → en-*, sharago.pl → pl-*, preview → UI lang); phone frames, horizontal scroll on mobile, lazy images with width/height, alt texts; files in frontend/public/landing/ (pl-garaz 35 822 B, pl-terminy 37 644 B, en-historia 33 196 B, en-auto 30 302 B).
+- Tests: browser (360/1920, PL/EN, double click → 1 POST, garage directly; error → retry), backend 21B/22C/24A = 15 passed.
