@@ -1,3 +1,4 @@
+import { SectionGate } from "@/lib/siteSettings";
 import { useEffect, useLayoutEffect, lazy, Suspense } from "react";
 import "@/App.css";
 import "@/i18n";
@@ -259,22 +260,22 @@ function App() {
             <Route path={ROUTES.marketplaceMessages} element={<Messages />} />
             <Route path={ROUTES.marketplaceNew} element={<CreateListing />} />
             <Route path={ROUTES.marketplaceEdit} element={<CreateListing />} />
-              <Route path={ROUTES.rentalsPl} element={<Rentals />} />
-            <Route path={ROUTES.rentals} element={<Rentals />} />
+              <Route path={ROUTES.rentalsPl} element={<SectionGate section="rentals"><Rentals /></SectionGate>} />
+            <Route path={ROUTES.rentals} element={<SectionGate section="rentals"><Rentals /></SectionGate>} />
             <Route path={ROUTES.openToOffers} element={<OpenToOffersPage />} />
-            <Route path={ROUTES.swaps} element={<SwapPage />} />
+            <Route path={ROUTES.swaps} element={<SectionGate section="swaps"><SwapPage /></SectionGate>} />
             <Route path={ROUTES.forum} element={<Forum />} />
             <Route path={ROUTES.forumNew} element={<NewThread />} />
             <Route path={ROUTES.thread} element={<ThreadDetail />} />
             <Route path={ROUTES.profile} element={<Profile />} />
             <Route path={ROUTES.userSearch} element={<UserSearch />} />
             <Route path={ROUTES.search} element={<Search />} />
-            <Route path={ROUTES.services} element={<Services />} />
-            <Route path={ROUTES.servicesNew} element={<AddService />} />
-            <Route path={ROUTES.service} element={<ServiceDetail />} />
-            <Route path={ROUTES.events} element={<Events />} />
-            <Route path={ROUTES.eventsNew} element={<AddEvent />} />
-            <Route path={ROUTES.event} element={<EventDetail />} />
+            <Route path={ROUTES.services} element={<SectionGate section="services"><Services /></SectionGate>} />
+            <Route path={ROUTES.servicesNew} element={<SectionGate section="services"><AddService /></SectionGate>} />
+            <Route path={ROUTES.service} element={<SectionGate section="services"><ServiceDetail /></SectionGate>} />
+            <Route path={ROUTES.events} element={<SectionGate section="events"><Events /></SectionGate>} />
+            <Route path={ROUTES.eventsNew} element={<SectionGate section="events"><AddEvent /></SectionGate>} />
+            <Route path={ROUTES.event} element={<SectionGate section="events"><EventDetail /></SectionGate>} />
             <Route path={ROUTES.quickFuel} element={<QuickFuelPage />} />
             {/* Iter 54b — B2B dashboard for workshops */}
             <Route path="/business" element={<Navigate to={ROUTES.businessDashboard} replace />} />

@@ -14,7 +14,9 @@ from db_helper import get_db
 from auth_utils import get_current_user, get_optional_user
 import storage as r2_storage
 
-router = APIRouter(prefix="/services", tags=["services"])
+from sections import section_on
+
+router = APIRouter(prefix="/services", tags=["services"], dependencies=[Depends(section_on("services"))])  # Paczka 21 A4
 
 CATEGORIES = ["workshop", "dealer", "detailing", "track", "tuning", "tow", "rental", "other"]
 

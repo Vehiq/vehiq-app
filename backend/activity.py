@@ -52,10 +52,20 @@ async def recent_activity(user_id: str, limit: int = 5):
     return items
 
 
-async def featured_listings(limit: int = 3):
+async def featured_listings(limit: int = 3, user: dict = None):
+    """Paczka 21 A3: up to 3 newest active listings from the user's country (public fields only).
+    Old filter `featured: True | missing` skipped every new listing (they store featured: False) → 'No offers'."""
+    from routers.marketplace import TYPE_ALIASES, public_listing, user_country
+    from sections import hidden_listing_types
     db = get_db()
-    items = await db.listings.find(
-        {"status": "active", "$or": [{"featured": True}, {"featured": {"$exists": False}}]},
-        {"_id": 0}
-    ).sort([("featured", -1), ("created_at", -1)]).limit(limit).to_list(limit)
-    return items
+    types = [x for v in TYPE_ALIASES.values() for x in v]
+    f = {"status": "active", "is_demo": {"$ne": True}, "type": {"$in": types, "$nin": await hidden_listing_types(db)},
+         "country": user_country(user)}
+    if user:
+        f["user_id"] = {"$ne": user["id"]}
+    items = await db.listings.find(f, {"_id": 0, "id": 1, "title": 1, "price": 1, "currency": 1, "type": 1, "photos": 1,
+                                       "location": 1, "city": 1, "make": 1, "model": 1, "year": 1, "created_at": 1}
+                                   ).sort("created_at", -1).limit(limit).to_list(limit)
+    for i in items:
+        i["has_photo"] = bool(i.pop("photos", None))
+    return [public_listing(i) for i in items]

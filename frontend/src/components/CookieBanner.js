@@ -69,17 +69,17 @@ export default function CookieBanner() {
   if (!show) return null;
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-50 px-4 pb-4 animate-fade-in pointer-events-none" data-testid="cookie-banner">
-      <div className="pointer-events-auto max-w-5xl mx-auto vehiq-card p-5 md:p-6 backdrop-blur-md border-vehiq-gold/30">
-        <div className="flex flex-col md:flex-row md:items-start gap-4">
+    <div className="fixed inset-x-0 bottom-0 z-50 md:px-4 md:pb-4 animate-fade-in pointer-events-none" data-testid="cookie-banner">
+      <div className="pointer-events-auto max-w-5xl mx-auto vehiq-card !rounded-none md:!rounded-lg px-3 py-2.5 md:p-6 backdrop-blur-md border-vehiq-gold/30 max-h-[45vh] overflow-y-auto">
+        <div className="flex flex-col md:flex-row md:items-start gap-2 md:gap-4">
           <div className="flex-1">
-            <div className="vehiq-display text-2xl text-vehiq-text mb-1">{t("cookies.title")}</div>
-            <p className="text-sm text-vehiq-muted" data-testid="cookie-message"><Trans i18nKey="cookies.message" components={{ cp: <Link to="/legal/cookie-policy" className="text-vehiq-gold underline" /> }} /></p>
+            <div className="vehiq-display text-sm md:text-2xl font-semibold text-vehiq-text md:mb-1">{t("cookies.title")}</div>
+            <p className="text-xs md:text-sm text-vehiq-muted leading-snug" data-testid="cookie-message"><Trans i18nKey="cookies.message" components={{ cp: <Link to="/legal/cookie-policy" className="text-vehiq-gold underline" /> }} /></p>
             {showSettings && (
               <div className="mt-4 space-y-2 text-sm">
                 <label className="flex items-center justify-between gap-3 p-2 rounded bg-vehiq-bg/40">
                   <span className="text-vehiq-text">{t("cookies.necessary")}</span>
-                  <span className="text-xs text-vehiq-gold uppercase tracking-wider">always on</span>
+                  <span className="text-xs text-vehiq-gold uppercase tracking-wider">{t("cookies.alwaysOn")}</span>
                 </label>
                 <label className="flex items-center justify-between gap-3 p-2 rounded bg-vehiq-bg/40">
                   <span className="text-vehiq-text">{t("cookies.analytics")}</span>
@@ -92,9 +92,9 @@ export default function CookieBanner() {
               </div>
             )}
           </div>
-          <div className="flex flex-wrap gap-2 md:flex-col md:w-56">
-            <button data-testid="cookie-accept-all" onClick={() => save(true, true)} className="vehiq-btn-primary w-full">{t("cookies.acceptAll")}</button>
-            <button data-testid="cookie-reject" onClick={() => save(false, false)} className="vehiq-btn-secondary w-full">{t("cookies.rejectNonEssential")}</button>
+          <div className="flex flex-wrap gap-2 md:flex-col md:w-56 [&>button]:!py-2 md:[&>button]:!py-3 [&>button]:text-xs md:[&>button]:text-sm">
+            <button data-testid="cookie-accept-all" onClick={() => save(true, true)} className="vehiq-btn-primary flex-1 md:w-full">{t("cookies.acceptAll")}</button>
+            <button data-testid="cookie-reject" onClick={() => save(false, false)} className="vehiq-btn-secondary flex-1 md:w-full">{t("cookies.rejectNonEssential")}</button>
             {!showSettings ? (
               <button data-testid="cookie-settings" onClick={() => setShowSettings(true)} className="text-sm text-vehiq-muted hover:text-vehiq-gold py-2">{t("cookies.settings")}</button>
             ) : (

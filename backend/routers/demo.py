@@ -97,6 +97,49 @@ SEED_VEHICLES = [
     },
 ]
 
+# Paczka 21 A3: one ready demo car (PL: km + PLN; EN: miles + GBP). No photo (never real users' photos).
+DEMO_CAR = {"make": "Volkswagen", "model": "Golf VII", "year": 2016, "engine": "1.6 TDI", "fuel": "diesel",
+            "mileage_current": 182000, "condition": "running", "status": "active"}
+# (service_type, days ago, km at service, PLN, GBP, title PL, title EN, workshop stamp)
+DEMO_HISTORY = [
+    ("oil_change", 40, 181200, 650, 140, "Olej i filtry", "Oil and filters", False),
+    ("inspection", 270, 175400, 149, 55, "Przegląd techniczny", "MOT test", False),
+    ("brake_pads", 330, 172900, 1450, 320, "Klocki i tarcze przód", "Front pads and discs", True),
+    ("tires", 420, 168300, 2400, 480, "Opony zimowe", "Winter tyres", False),
+    ("timing_belt", 610, 161000, 2900, 650, "Rozrząd z pompą wody", "Timing belt with water pump", False),
+]
+DEMO_WORKSHOP = {"pl": "Warsztat Demo (przykładowy)", "en": "Demo Workshop (sample)"}
+
+
+async def _seed_demo_car(db, user_id: str, lang: str, now) -> None:
+    en = lang == "en"
+    v_id = str(uuid.uuid4())
+    now_iso = now.isoformat()
+    await db.vehicles.insert_one({
+        **DEMO_CAR, "id": v_id, "user_id": user_id,
+        "slug": await _unique_vehicle_slug(db, _slugify(f"volkswagen-golf-vii-2016-{v_id[:6]}")),
+        "odometer_unit": "mile" if en else "km",
+        "purchase_price": 9800 if en else 46000, "purchase_price_currency": "GBP" if en else "PLN",
+        "purchase_date": (now - timedelta(days=700)).date().isoformat(), "mileage_at_purchase": 158000,
+        "photos": [], "cover_photo_index": 0, "visibility": "private", "public": False, "public_show_service": False,
+        "searchable": False, "is_demo": True, "created_at": now_iso, "updated_at": now_iso,
+    })
+    for st, days, km, pln, gbp, t_pl, t_en, stamp in DEMO_HISTORY:
+        await db.service_entries.insert_one({
+            "id": str(uuid.uuid4()), "vehicle_id": v_id, "user_id": user_id, "service_type": st, "type": st,
+            "date": (now - timedelta(days=days)).date().isoformat(), "mileage": km, "title": t_en if en else t_pl,
+            "notes": None, "cost": float(gbp if en else pln), "currency": "GBP" if en else "PLN",
+            "workshop": DEMO_WORKSHOP[lang] if stamp else None,
+            **({"business_id": "demo-workshop", "business_name": DEMO_WORKSHOP[lang], "business_slug": None, "business_verified": True} if stamp else {}),
+            "is_demo": True, "created_at": now_iso,
+        })
+    for typ, days in (("insurance" if en else "OC", 25), ("mot" if en else "przeglad", 91)):
+        await db.reminders.insert_one({
+            "id": str(uuid.uuid4()), "user_id": user_id, "vehicle_id": v_id, "type": typ, "note": None,
+            "due_date": (now + timedelta(days=days)).date().isoformat(), "notified": False, "is_demo": True, "created_at": now_iso,
+        })
+
+
 SEED_SERVICE_HISTORY = {
     "Audi RS4 B7 Cabrio": [
         {"title": "Wymiana oleju i filtrów", "cost": 850, "type": "maintenance"},
@@ -297,13 +340,12 @@ async def create_demo_account(request: Request):
     short = user_id.split("-")[0]
     email = f"demo_{short}{DEMO_EMAIL_SUFFIX}"
     lang = _demo_lang(request)
-    seed_listings = SEED_LISTINGS_EN if lang == "en" else SEED_LISTINGS
     seed_thread = SEED_THREAD_EN if lang == "en" else SEED_THREAD
 
     profile = {
         "id": user_id,
         "email": email,
-        "name": "Demo User" if lang == "en" else "Użytkownik demo",
+        "name": "GolfMk7",  # Paczka 21 A3: nick, never "User"
         "slug": f"demo-{short}",
         "password_hash": None,  # cannot log in via password
         "avatar": None,
@@ -373,8 +415,10 @@ async def create_demo_account(request: Request):
                 "created_at": now_iso,
             })
 
-    # 5. Seed rental listings (kept hidden from public marketplace via is_demo).
-    for spec in seed_listings:
+    await _seed_demo_car(db, user_id, lang, now)  # Paczka 21 A3
+
+    # 5. Paczka 21 A3: no sample rentals any more (photo-less BMW M3 / garage) — lists kept for reference only.
+    for spec in []:
         await db.listings.insert_one({
             **spec,
             "id": str(uuid.uuid4()),
@@ -421,8 +465,8 @@ async def create_demo_account(request: Request):
             "demo_expires_at": profile["demo_expires_at"],
         },
         "seeded": {
-            "vehicles": 0,  # Iter 40: demo garage starts empty
-            "listings": len(seed_listings),
+            "vehicles": 1,
+            "listings": 0,
             "threads": 1,
         },
         "cleanup": {"expired_demos_deleted": deleted},

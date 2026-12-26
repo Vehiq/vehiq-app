@@ -1,3 +1,4 @@
+import { useSiteSettings } from "@/lib/siteSettings";
 import { moneyNow } from "@/lib/units";
 import { useEffect, useState, useCallback } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -23,6 +24,8 @@ const RADII = [10, 25, 50, 100];
 
 export default function Search() {
   const { t } = useTranslation();
+  const { sections } = useSiteSettings();
+  const cats = CATS.filter((c) => !(c.id in sections) || sections[c.id]);
   const [params, setParams] = useSearchParams();
   const [q, setQ] = useState(params.get("q") || "");
   const [cat, setCat] = useState(params.get("category") || "all");
@@ -111,7 +114,7 @@ export default function Search() {
 
       <div className="flex flex-wrap gap-2 items-center justify-between">
         <div className="flex flex-wrap gap-2">
-          {CATS.map(({ id, icon: Icon }) => (
+          {cats.map(({ id, icon: Icon }) => (
             <button key={id} onClick={() => { setCat(id); run({ cat: id }); }} data-testid={`search-cat-${id}`}
               className={`px-4 py-2 rounded-md text-sm uppercase tracking-wider transition-colors inline-flex items-center gap-2 ${
                 cat === id ? "bg-vehiq-gold text-vehiq-bg" : "bg-vehiq-card text-vehiq-muted hover:text-vehiq-text border border-vehiq-border"
@@ -266,6 +269,7 @@ function PartResult({ l }) {
 }
 
 function WorkshopResult({ w }) {
+  const { t } = useTranslation();
   return (
     <Link to={`/warsztaty/${w.slug}`} className="vehiq-card p-4 hover:border-vehiq-gold transition-colors space-y-1" data-testid={`search-workshop-${w.id}`}>
       <div className="flex items-center justify-between gap-2">
@@ -273,7 +277,7 @@ function WorkshopResult({ w }) {
           <Building2 size={12} className="text-vehiq-gold" />
           {w.name}
         </div>
-        {w.verified && <span className="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-vehiq-gold-dim text-vehiq-gold">✓ Weryfikowany</span>}
+        {w.verified && <span className="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-vehiq-gold-dim text-vehiq-gold">✓ {t("search.verified")}</span>}
       </div>
       <div className="text-[11px] text-vehiq-muted uppercase tracking-wider">{w.type}</div>
       <div className="text-xs text-vehiq-muted inline-flex items-center gap-1"><MapPin size={11}/>{w.city}</div>

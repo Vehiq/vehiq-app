@@ -1,3 +1,4 @@
+import { resolveCover } from "@/lib/photos";
 import AiListingDescription from "@/components/AiListingDescription";
 import PremiumLimitModal from "@/components/PremiumLimitModal";
 import i18n from "@/i18n";
@@ -427,7 +428,7 @@ export default function CreateListing() {
             {vehicles.map((v) => {
               const isSelected = form.vehicle_id === v.id;
               const cover = (Array.isArray(v.photos) && v.photos[v.cover_photo_index || 0]) || null;
-              const coverUrl = typeof cover === "string" ? cover : cover?.url || cover?.thumbnail_url || null;
+              const coverUrl = resolveCover(v.cover_photo) || (typeof cover === "string" ? cover : cover?.url || cover?.thumbnail_url || null);
               return (
                 <button
                   key={v.id}

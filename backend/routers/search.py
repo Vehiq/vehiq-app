@@ -52,6 +52,9 @@ async def global_search(
 ):
     """Parallel search. category in {all, vehicles, users, listings, services, events, tracks}."""
     db = get_db()
+    from sections import enabled_sections, LISTING_TYPE
+    secs = await enabled_sections(db)
+    hidden = [t for k, t in LISTING_TYPE.items() if not secs[k]]
     qre = re.escape(q) if q else None
     rx = {"$regex": qre, "$options": "i"} if qre else None
 
@@ -92,7 +95,7 @@ async def global_search(
         return items
 
     async def _listings():
-        f = {"status": "active"}
+        f = {"status": "active", "type": {"$nin": hidden}}
         if rx:
             f["$or"] = [{"title": rx}, {"description": rx}]
         items = await db.listings.find(f, {"_id": 0, "id": 1, "title": 1, "price": 1, "currency": 1, "type": 1, "photos": 1,
@@ -159,9 +162,9 @@ async def global_search(
         tasks["users"] = _users()
     if category in ("all", "listings"):
         tasks["listings"] = _listings()
-    if category in ("all", "services"):
+    if category in ("all", "services") and secs["services"]:
         tasks["services"] = _services()
-    if category in ("all", "events", "tracks"):
+    if category in ("all", "events", "tracks") and secs["events"]:
         tasks["events"] = _events()
     if category in ("all", "workshops"):
         tasks["workshops"] = _workshops()

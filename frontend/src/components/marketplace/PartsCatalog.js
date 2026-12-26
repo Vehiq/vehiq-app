@@ -61,8 +61,8 @@ export function PartsCatalog({ path, setPath, country, international }) {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-4" data-testid="parts-catalog">
       <form onSubmit={searchParts} className="lg:order-2 flex gap-2 h-fit" data-testid="parts-search-form">
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("mp.partSearchPh")} className="vehiq-input flex-1 min-w-0" data-testid="parts-search-input" />
-        <input type="number" inputMode="numeric" min={1900} max={2100} value={year} onChange={(e) => setYear(e.target.value)} placeholder={t("vehicle.year")} className="vehiq-input w-24 shrink-0" data-testid="parts-search-year" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("mp.partSearchPh")} className="vehiq-input flex-1 min-w-0 text-sm px-2.5" data-testid="parts-search-input" />
+        <input type="number" inputMode="numeric" min={1900} max={2100} value={year} onChange={(e) => setYear(e.target.value)} placeholder={t("vehicle.year")} className="vehiq-input w-[72px] shrink-0 text-sm px-2" data-testid="parts-search-year" />
         <button type="submit" className="vehiq-btn-primary !px-0 w-11 h-11 shrink-0 inline-flex items-center justify-center" aria-label={t("common.search")} data-testid="parts-search-btn"><Search size={18} strokeWidth={2.5} /></button>
       </form>
       <div className="lg:order-1 min-w-0 space-y-3">

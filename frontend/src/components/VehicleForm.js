@@ -1,3 +1,4 @@
+import { useHideFab } from "@/components/FAB";
 import PremiumLimitModal from "@/components/PremiumLimitModal";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -29,6 +30,7 @@ const CONDITION_OPTIONS = [
 ];
 
 export default function VehicleForm({ initial, onSaved }) {
+  useHideFab();
   const { t } = useTranslation();
   const navigate = useNavigate();
   const isEdit = !!initial?.id;

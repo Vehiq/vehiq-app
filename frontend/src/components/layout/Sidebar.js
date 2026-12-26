@@ -1,3 +1,4 @@
+import { useSiteSettings } from "@/lib/siteSettings";
 import { useEffect, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -61,6 +62,7 @@ const GROUPS = [
 
 export default function Sidebar({ onNavigate, mobile = false }) {
   const { t } = useTranslation();
+  const { hiddenPath } = useSiteSettings();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const [unread, setUnread] = useState(0);
@@ -138,7 +140,7 @@ export default function Sidebar({ onNavigate, mobile = false }) {
                 {t(group.key)}
               </div>
               <div className="space-y-0.5">
-                {group.items.map(({ to, key, Icon, testId, showBadge }) => (
+                {group.items.filter((it) => !hiddenPath(it.to)).map(({ to, key, Icon, testId, showBadge }) => (
                   <NavLink
                     key={to}
                     to={to}

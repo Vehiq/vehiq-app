@@ -1,3 +1,4 @@
+import { useSiteSettings } from "@/lib/siteSettings";
 import i18n from "@/i18n";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -146,6 +147,7 @@ export default function Blog() {
 }
 
 function BlogCard({ post }) {
+  const showDates = useSiteSettings().on("blog_dates_visible"); // Paczka 21 B9: admin switch, default off
   return (
     <Link
       to={`/blog/${post.slug}`}
@@ -162,9 +164,11 @@ function BlogCard({ post }) {
         )}
       </div>
       <div className="p-5 flex-1 flex flex-col gap-2">
-        <div className="text-[11px] uppercase tracking-widest text-vehiq-muted inline-flex items-center gap-1.5">
-          <Calendar size={11} /> {fmtDate(post.published_at)}
-        </div>
+        {showDates && (
+          <div className="text-[11px] uppercase tracking-widest text-vehiq-muted inline-flex items-center gap-1.5" data-testid="blog-card-date">
+            <Calendar size={11} /> {fmtDate(post.published_at)}
+          </div>
+        )}
         <h2 className="vehiq-display text-xl leading-snug text-vehiq-text">{post.title}</h2>
         {post.excerpt && (
           <p className="text-sm text-vehiq-muted line-clamp-3">{post.excerpt}</p>

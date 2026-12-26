@@ -7,7 +7,23 @@ import { Plus, Car, Wrench, Store, MessagesSquare, Bot } from "lucide-react";
  * Floating Action Button — quick add menu for vehicles, service entries,
  * listings and forum threads. Hidden on mobile when bottom nav is visible.
  */
+// Paczka 21 B4: forms register themselves so the "+" never covers their buttons.
+let hideCount = 0;
+const listeners = new Set();
+export function useHideFab(active = true) {
+  useEffect(() => {
+    if (!active) return undefined;
+    hideCount += 1; listeners.forEach((f) => f(hideCount));
+    return () => { hideCount -= 1; listeners.forEach((f) => f(hideCount)); };
+  }, [active]);
+}
+const FORM_PATHS = [/^\/garage\/new$/, /^\/marketplace\/new$/, /^\/marketplace\/[^/]+\/edit$/, /^\/forum\/new$/,
+  /^\/register\/business/, /^\/business\/onboarding/, /^\/profile/, /^\/services\/new$/, /^\/events\/new$/,
+  /^\/marketplace$/, /^\/marketplace\/mine$/, /^\/forum$/]; // last ones have their own main "add" button
+
 export default function FAB() {
+  const [hidden, setHidden] = useState(hideCount);
+  useEffect(() => { listeners.add(setHidden); return () => listeners.delete(setHidden); }, []);
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
@@ -27,7 +43,8 @@ export default function FAB() {
     location.pathname.startsWith("/gv91-admin") ||
     location.pathname === "/onboarding" ||
     location.pathname === "/login" ||
-    location.pathname === "/register"
+    location.pathname === "/register" ||
+    hidden > 0 || FORM_PATHS.some((re) => re.test(location.pathname))
   ) return null;
 
   const items = [

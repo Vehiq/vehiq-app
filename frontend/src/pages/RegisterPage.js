@@ -15,7 +15,7 @@ export default function RegisterPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const [form, setForm] = useState({ name: "", email: "", password: "", location: "" });
+  const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [acceptTos, setAcceptTos] = useState(false);
   const [acceptMarketing, setAcceptMarketing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -124,10 +124,6 @@ export default function RegisterPage() {
             <div>
               <label className="vehiq-overline mb-2 block">{t("auth.password")}</label>
               <input data-testid="register-password" type="password" required minLength={8} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="vehiq-input" />
-            </div>
-            <div>
-              <label className="vehiq-overline mb-2 block">{t("auth.location")}</label>
-              <input data-testid="register-location" type="text" value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} className="vehiq-input" />
             </div>
 
             <label className="flex items-start gap-2 text-sm text-vehiq-text cursor-pointer">

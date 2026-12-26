@@ -211,8 +211,12 @@ async def sitemap_xml(site: str = "pl"):
     now_w3c = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     urls: List[str] = []
 
-    # ---- Static routes ----
+    # ---- Static routes (Paczka 21 A4: switched-off sections left out) ----
+    from sections import enabled_sections
+    secs = await enabled_sections(db) if db is not None else {"events": False}
     for path, changefreq, priority in SITEMAP_STATIC_ROUTES:
+        if path == "/events" and not secs["events"]:
+            continue
         urls.append(
             f"  <url>\n"
             f"    <loc>{xml_escape(base_url + path)}</loc>\n"

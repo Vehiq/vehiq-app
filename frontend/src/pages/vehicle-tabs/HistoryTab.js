@@ -1,3 +1,4 @@
+import { useHideFab } from "@/components/FAB";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation, Trans } from "react-i18next";
 import { Plus, X, ClipboardList, BookOpen, Copy, Check, Pencil, Trash2, FileDown } from "lucide-react";
@@ -80,6 +81,7 @@ export default function HistoryTab({ vehicle, isOwner = true }) {
 }
 
 export function AddEntryForm({ vehicleId, odometerUnit, onDone, initial = null, preset = null }) {
+  useHideFab();
   const { t } = useTranslation();
   const U = useUnits({ odometer_unit: odometerUnit });
   const base = initial || preset;

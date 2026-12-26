@@ -163,7 +163,7 @@ export default function TopBar({ onMenu }) {
               <div className="absolute right-0 top-full mt-2 w-80 max-h-96 overflow-auto bg-vehiq-card border border-vehiq-border rounded-md shadow-lg z-50" data-testid="notifications-dropdown">
                 <div className="p-3 border-b border-vehiq-border vehiq-overline">{t("nav.notifications")}</div>
                 {notifs.length === 0 ? (
-                  <div className="p-4 text-sm text-vehiq-muted">{t("common.noResults")}</div>
+                  <div className="p-4 text-sm text-vehiq-muted" data-testid="notifications-empty">{t("nav.noNotifications")}</div>
                 ) : notifs.map((n, i) => {
                   // Localized title; backend `n.title` kept as fallback for legacy clients
                   let title = n.title;

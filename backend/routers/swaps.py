@@ -26,7 +26,9 @@ from pydantic import BaseModel
 from db_helper import get_db
 from auth_utils import get_current_user
 
-router = APIRouter(prefix="/swaps", tags=["swaps"])
+from sections import section_on
+
+router = APIRouter(prefix="/swaps", tags=["swaps"], dependencies=[Depends(section_on("swaps"))])  # Paczka 21 A4
 
 
 # ---------------- Payload models ----------------

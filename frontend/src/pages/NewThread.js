@@ -4,12 +4,9 @@ import { useTranslation } from "react-i18next";
 import api from "@/lib/api";
 import { toast } from "sonner";
 import { ArrowLeft, X, Hash } from "lucide-react";
+import { ALL_MAKES } from "@/lib/catalog";
+import { POPULAR_MODELS } from "@/constants/marketplace";
 
-const POPULAR_MAKES = [
-  "Audi", "BMW", "Citroën", "Dacia", "Fiat", "Ford", "Honda", "Hyundai", "Kia",
-  "Mazda", "Mercedes-Benz", "Mitsubishi", "Nissan", "Opel", "Peugeot", "Renault",
-  "Seat", "Skoda", "Suzuki", "Toyota", "Volkswagen", "Volvo",
-];
 
 export default function NewThread() {
   const { t } = useTranslation();
@@ -128,17 +125,7 @@ export default function NewThread() {
               )}
             </div>
           ) : (
-            <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div>
-                <label className="vehiq-overline mb-2 block">{t("vehicle.make")}</label>
-                <input list="thread-makes" value={form.manualMake} onChange={(e) => setForm({...form, manualMake: e.target.value})} placeholder={t("forum.whichVehicle")} className="vehiq-input" data-testid="thread-manual-make" />
-                <datalist id="thread-makes">{POPULAR_MAKES.map(m => <option key={m} value={m} />)}</datalist>
-              </div>
-              <div>
-                <label className="vehiq-overline mb-2 block">{t("vehicle.model")}</label>
-                <input value={form.manualModel} onChange={(e) => setForm({...form, manualModel: e.target.value})} className="vehiq-input" data-testid="thread-manual-model" />
-              </div>
-            </div>
+            <ThreadVehiclePicker form={form} setForm={setForm} t={t} />
           )}
         </div>
 
@@ -172,5 +159,48 @@ export default function NewThread() {
         <button type="button" onClick={() => navigate(-1)} className="vehiq-btn-secondary">{t("common.cancel")}</button>
       </div>
     </form>
+  );
+}
+
+// Paczka 21 B7: make + model from the same list as the garage; "Other" opens a text field.
+function ThreadVehiclePicker({ form, setForm, t }) {
+  const [otherMake, setOtherMake] = useState(!!form.manualMake && !ALL_MAKES.includes(form.manualMake));
+  const models = otherMake ? [] : (POPULAR_MODELS[form.manualMake] || []);
+  const [otherModel, setOtherModel] = useState(false);
+  const freeModel = otherMake || otherModel || models.length === 0;
+  return (
+    <div className="mt-3 space-y-2">
+      <p className="text-xs text-vehiq-muted">{t("forum.whichVehicle")}</p>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="space-y-2">
+          <label className="vehiq-overline mb-2 block">{t("vehicle.make")}</label>
+          <select value={otherMake ? "__other" : form.manualMake} onChange={(e) => {
+            const v = e.target.value;
+            setOtherMake(v === "__other"); setOtherModel(false);
+            setForm({ ...form, manualMake: v === "__other" ? "" : v, manualModel: "" });
+          }} className="vehiq-input" data-testid="thread-manual-make">
+            <option value="">—</option>
+            {ALL_MAKES.map((m) => <option key={m} value={m}>{m}</option>)}
+            <option value="__other">{t("forum.otherOption")}</option>
+          </select>
+          {otherMake && <input value={form.manualMake} onChange={(e) => setForm({ ...form, manualMake: e.target.value })} maxLength={40} className="vehiq-input" data-testid="thread-manual-make-other" />}
+        </div>
+        <div className="space-y-2">
+          <label className="vehiq-overline mb-2 block">{t("vehicle.model")}</label>
+          {!freeModel && (
+            <select value={otherModel ? "__other" : form.manualModel} onChange={(e) => {
+              const v = e.target.value;
+              setOtherModel(v === "__other");
+              setForm({ ...form, manualModel: v === "__other" ? "" : v });
+            }} className="vehiq-input" data-testid="thread-manual-model">
+              <option value="">—</option>
+              {models.map((m) => <option key={m} value={m}>{m}</option>)}
+              <option value="__other">{t("forum.otherOption")}</option>
+            </select>
+          )}
+          {freeModel && <input value={form.manualModel} onChange={(e) => setForm({ ...form, manualModel: e.target.value })} maxLength={60} disabled={!form.manualMake} className="vehiq-input" data-testid={otherModel ? "thread-manual-model-other" : "thread-manual-model"} />}
+        </div>
+      </div>
+    </div>
   );
 }

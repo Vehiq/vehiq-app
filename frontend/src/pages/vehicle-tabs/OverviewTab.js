@@ -1,5 +1,5 @@
 import VehicleTerms from "@/components/VehicleTerms";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Car as CarIcon, Lock, Wrench, Upload, X, Star } from "lucide-react";
 import api, { apiErrorMessage } from "@/lib/api";
@@ -19,6 +19,8 @@ export default function OverviewTab({ vehicle, reload, actions = null }) {
   const photos = vehicle.photos || [];
   const privacy = vehicle.privacy || { profile_visible: true, show_service: true, show_costs: false, show_mileage: true };
 
+  const [lim, setLim] = useState(null); // Paczka 21 A6: real per-vehicle photo limit (admin setting)
+  useEffect(() => { api.get("/vehicles/limits").then((r) => setLim(r.data)).catch(() => {}); }, []);
   const handleUpload = async (e) => {
     const files = Array.from(e.target.files || []);
     e.target.value = "";
@@ -146,7 +148,7 @@ export default function OverviewTab({ vehicle, reload, actions = null }) {
             <Upload size={12}/> {uploading ? t("common.loading") : t("vis.uploadPhotos")}
             <input type="file" multiple accept="image/*" className="hidden" onChange={handleUpload} disabled={uploading} data-testid="overview-upload-input" />
           </label>
-          <p className="text-[10px] text-vehiq-muted mt-2">JPG/PNG/WebP/HEIC, max 10MB each, max 20 per vehicle. Auto-converted to WebP.</p>
+          <p className="text-[10px] text-vehiq-muted mt-2" data-testid="overview-upload-hint">{lim?.unlimited ? t("upl.vehicleHintUnlimited") : t("upl.vehicleHint", { max: lim?.max_photos ?? 7 })}</p>
         </div>
       </div>
 

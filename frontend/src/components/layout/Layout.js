@@ -35,6 +35,7 @@ export default function Layout() {
           <Outlet />
         </main>
         <Footer />
+        <div className="h-36 md:h-24 shrink-0" aria-hidden="true" />{/* Paczka 21 B4: room for the bottom bar + "+" */}
       </div>
 
       <BottomNav />

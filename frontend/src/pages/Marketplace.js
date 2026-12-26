@@ -142,10 +142,10 @@ export default function Marketplace() {
       <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-1 px-1 border-b border-vehiq-border" role="tablist" data-testid="mp-tabs">
         {["latest", ...LISTING_TYPES].map((k) => (
           <button key={k} type="button" role="tab" aria-selected={type === k} onClick={() => tab(k)} data-testid={`mp-tab-${k}`}
-            className={`shrink-0 px-4 h-11 text-sm border-b-2 transition-colors ${type === k ? "border-vehiq-gold text-vehiq-gold" : "border-transparent text-vehiq-muted hover:text-vehiq-text"}`}>{k === "latest" ? t("pubmp.latest") : t(`mp.types.${k}`)}</button>
+            className={`shrink-0 whitespace-nowrap px-3 sm:px-4 h-11 text-sm border-b-2 transition-colors ${type === k ? "border-vehiq-gold text-vehiq-gold" : "border-transparent text-vehiq-muted hover:text-vehiq-text"}`}>{k === "latest" ? t("pubmp.latest") : t(`mp.types.${k}`)}</button>
         ))}
       </div>
-      <form onSubmit={submit} className="vehiq-card p-4 space-y-3" data-testid="mp-filters">
+      {type !== "part" && <form onSubmit={submit} className="vehiq-card p-4 space-y-3" data-testid="mp-filters">
         <div className="grid grid-cols-2 lg:grid-cols-[2fr_1fr] gap-3 items-end">
           {type !== "part" && <input value={form.q || ""} onChange={(e) => setF("q", e.target.value)} placeholder={t("mp.phrasePh")} className="vehiq-input col-span-2 lg:col-span-1" data-testid="mp-filter-q" />}
           {type !== "part" && <input type="number" min={0} value={form.max_price || ""} onChange={(e) => setF("max_price", e.target.value)} placeholder={t("mp.maxPrice")} className="vehiq-input" data-testid="mp-filter-price-max" />}
@@ -169,7 +169,7 @@ export default function Marketplace() {
             {more && <MoreFilters type={type} f={form} set={setF} />}
           </>
         )}
-      </form>
+      </form>}
       {type === "part" ? (
         <PartsCatalog path={partPath} setPath={setPartPath} country={country} international={international} />
       ) : data === null ? <SkeletonListingGrid count={6} /> : data.items.length === 0 ? (

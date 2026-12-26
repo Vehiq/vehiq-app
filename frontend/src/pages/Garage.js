@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Plus, Car as CarIcon, Calendar, Bell, Activity, Store, ChevronRight, Lock, Wrench, Eye, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import api from "@/lib/api";
+import api, { API } from "@/lib/api";
 import { cachedGet } from "@/lib/apiCache";
 import { resolveCover } from "@/lib/photos";
 import { useAuth } from "@/contexts/AuthContext";
@@ -43,6 +43,7 @@ export default function Dashboard() {
     navigate(first ? `/garage/${first.id}?tab=ai` : "/garage", { replace: true });
   }, [vehicles, navigate]);
 
+  const greeting = useGreeting(user, t);
   const isArchived = (v) => ["archived", "sold"].includes(v?.status);
   const filtered = vehicles ? vehicles.filter((v) => (tab === "archive" ? isArchived(v) : !isArchived(v))) : null;
   const activeCount = vehicles ? vehicles.filter((v) => !isArchived(v)).length : 0;
@@ -53,10 +54,10 @@ export default function Dashboard() {
       {/* Header */}
       <div className="flex items-end justify-between flex-wrap gap-4">
         <div>
-          <div className="vehiq-overline">Sharago Garage</div>
+          <div className="vehiq-overline">{t("garage.overline")}</div>
           <h1 className="vehiq-display text-4xl sm:text-5xl text-vehiq-text mt-1">{t("garage.title")}</h1>
           <p className="text-sm text-vehiq-muted mt-1">
-            {lang === "en" ? `Welcome back, ${user?.name?.split(" ")[0]}` : `Witaj ponownie, ${user?.name?.split(" ")[0]}`}
+            {greeting}
           </p>
         </div>
         <Link to="/garage/new" className="vehiq-btn-primary inline-flex items-center gap-2" data-testid="add-vehicle-cta">
@@ -104,12 +105,6 @@ export default function Dashboard() {
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6" data-testid="garage-grid">
               {filtered.slice(0, visibleCount).map((v, idx) => <VehicleCard key={v.id} v={v} t={t} eager={idx < 8} lang={lang} />)}
-              {tab === "active" && (
-                <Link to="/garage/new" data-testid="garage-add-card" className="group h-full min-h-[200px] border-2 border-dashed border-vehiq-gold rounded-lg flex flex-col items-center justify-center hover:bg-vehiq-gold-dim transition-colors p-4 box-border">
-                  <div className="h-12 w-12 rounded-full bg-vehiq-gold-dim flex items-center justify-center mb-2"><Plus size={24} className="text-vehiq-gold" /></div>
-                  <div className="text-sm uppercase tracking-widest text-vehiq-gold text-center">{t("garage.addVehicle")}</div>
-                </Link>
-              )}
             </div>
           )}
           {filtered && filtered.length > visibleCount && (
@@ -169,24 +164,25 @@ function VehicleCard({ v, t, eager = false, lang = "pl" }) {
             <CarIcon size={64} />
           </div>
         )}
-        <div className="absolute top-3 left-3 flex gap-1.5">
+        {/* Paczka 21 B5: all badges in one wrapping row — they never overlap */}
+        <div className="absolute top-2 left-2 right-2 flex flex-wrap gap-1.5" data-testid={`vehicle-badges-${v.id}`}>
           <VisibilityBadge v={v} t={t} />
           {isProject && (
             <span className="text-[10px] uppercase tracking-widest px-2 py-1 rounded bg-vehiq-gold-dim text-vehiq-gold border border-vehiq-gold/40 inline-flex items-center gap-1" data-testid={`project-badge-${v.id}`}>
               <Wrench size={10}/> {t("vehicle.project")}
             </span>
           )}
+          {(v.status === "archived" || v.status === "sold") && (
+            <span className="text-[10px] uppercase tracking-widest px-2 py-1 rounded bg-vehiq-bg/80 text-vehiq-gold border border-vehiq-gold/30">
+              {t("vehicle.archived")}
+            </span>
+          )}
+          {v.status !== "archived" && v.status !== "sold" && v.active_listing && (
+            <span className="text-[10px] uppercase tracking-widest px-2 py-1 rounded bg-vehiq-gold text-vehiq-bg font-medium" data-testid={`for-sale-badge-${v.id}`}>
+              {t("sell.forSale")}
+            </span>
+          )}
         </div>
-        {(v.status === "archived" || v.status === "sold") && (
-          <span className="absolute top-3 right-3 text-[10px] uppercase tracking-widest px-2 py-1 rounded bg-vehiq-bg/80 text-vehiq-gold border border-vehiq-gold/30">
-            {t("vehicle.archived")}
-          </span>
-        )}
-        {v.status !== "archived" && v.status !== "sold" && v.active_listing && (
-          <span className="absolute top-3 right-3 text-[10px] uppercase tracking-widest px-2 py-1 rounded bg-vehiq-gold text-vehiq-bg font-medium" data-testid={`for-sale-badge-${v.id}`}>
-            {t("sell.forSale")}
-          </span>
-        )}
       </div>
       <div className="p-4">
         <div className="vehiq-display text-xl text-vehiq-text leading-tight break-anywhere">{v.make} {v.model}{v.year ? ` ${v.year}` : ""}</div>
@@ -324,7 +320,7 @@ function FeaturedListings({ items, loading, t }) {
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <Store size={16} className="text-vehiq-gold" />
-          <div className="vehiq-overline">{lang === "en" ? "Marketplace highlights" : "Marketplace polecane"}</div>
+          <div className="vehiq-overline">{t("garage.featuredTitle")}</div>
         </div>
         <Link to="/marketplace" className="text-xs text-vehiq-gold hover:text-vehiq-gold-hover inline-flex items-center gap-0.5">{t("common.view")} <ChevronRight size={12}/></Link>
       </div>
@@ -338,7 +334,7 @@ function FeaturedListings({ items, loading, t }) {
             <li key={l.id}>
               <Link to={`/marketplace/${l.id}`} className="flex gap-3 p-2 rounded hover:bg-vehiq-gold-dim transition-colors" data-testid={`featured-${l.id}`}>
                 <div className="h-12 w-16 rounded bg-vehiq-bg overflow-hidden flex-shrink-0">
-                  {l.photos?.[0] ? <img src={l.photos[0]} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full" />}
+                  {l.has_photo ? <img src={`${API}/marketplace/listings/${l.id}/cover`} alt="" loading="lazy" className="w-full h-full object-cover" /> : <div className="w-full h-full" />}
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="text-sm text-vehiq-text font-medium truncate">{l.title}</div>
@@ -351,4 +347,17 @@ function FeaturedListings({ items, loading, t }) {
       )}
     </div>
   );
+}
+
+// Paczka 21 A3: first visit "Welcome to Sharago!", later "Hi, {nick}!" — never "Welcome back, User".
+function useGreeting(user, t) {
+  const [first] = useState(() => {
+    if (!user?.id) return true;
+    const k = `sharago_greeted_${user.id}`;
+    const seen = localStorage.getItem(k);
+    localStorage.setItem(k, "1");
+    return !seen;
+  });
+  const nick = (user?.name || "").trim() || user?.slug;
+  return first || !nick ? t("garage.greetFirst") : t("garage.greetBack", { nick });
 }

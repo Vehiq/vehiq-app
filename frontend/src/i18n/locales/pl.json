@@ -121,13 +121,14 @@
     "openToOffers": "Chętnie odkupię",
     "groups": {
       "garage": "Garaż",
-      "marketplace": "Marketplace",
+      "marketplace": "Giełda",
       "community": "Społeczność",
       "account": "Konto",
       "business": "Firma"
     },
     "blog": "Blog",
-    "businessDashboard": "Panel firmy"
+    "businessDashboard": "Panel firmy",
+    "noNotifications": "Brak powiadomień"
   },
   "auth": {
     "loginTitle": "Twój wirtualny garaż w internecie",
@@ -138,7 +139,7 @@
     "password": "Hasło",
     "name": "Imię i nazwisko",
     "driverName": "Kierowca",
-    "driverNamePlaceholder": "Twój pseudonim / nick (np. Kierowca123)",
+    "driverNamePlaceholder": "np. GolfMk4",
     "location": "Lokalizacja",
     "continueGoogle": "Kontynuuj z Google",
     "continueFacebook": "Kontynuuj z Facebook",
@@ -158,7 +159,7 @@
     "logoutSuccess": "Wylogowano",
     "tryDemo": "Zobacz demo bez rejestracji",
     "demoLoading": "Tworzenie demo…",
-    "demoHint": "Pełny dostęp do platformy. Dane czyszczone po 24h.",
+    "demoHint": "Pełny dostęp do platformy. Dane demo są usuwane po 7 dniach.",
     "demoStarted": "Demo gotowe! Twój wirtualny garaż czeka.",
     "demoFailed": "Nie udało się utworzyć demo. Spróbuj za chwilę.",
     "demoRateLimited": "Zbyt wiele kont demo. Spróbuj ponownie za godzinę.",
@@ -194,7 +195,11 @@
     "totalVehicles": "Pojazdy",
     "totalKm": "Łącznie przejechane",
     "totalSpent": "Wydatki łącznie",
-    "loadMore": "Pokaż więcej ({{count}})"
+    "loadMore": "Pokaż więcej ({{count}})",
+    "overline": "Twój garaż",
+    "featuredTitle": "Polecane z giełdy",
+    "greetFirst": "Witaj w Sharago!",
+    "greetBack": "Cześć, {{nick}}!"
   },
   "vehicle": {
     "make": "Marka",
@@ -463,10 +468,11 @@
     "noVehiclesYet": "Najpierw dodaj pojazd do garażu, aby go powiązać.",
     "whichVehicle": "Jakiego auta dotyczy?",
     "tags": "Tagi",
-    "tagsHint": "np. silnik, skrzynia biegów, elektryk — Enter aby dodać",
+    "tagsHint": "np. silnik, skrzynia",
     "filterMake": "Marka",
     "filterModel": "Model",
-    "allMakes": "Wszystkie marki"
+    "allMakes": "Wszystkie marki",
+    "otherOption": "Inny"
   },
   "userSearch": {
     "overline": "Społeczność",
@@ -529,7 +535,8 @@
       "events": "Zloty",
       "parts": "Części",
       "workshops": "Warsztaty"
-    }
+    },
+    "verified": "Weryfikowany"
   },
   "services": {
     "title": "Usługi motoryzacyjne",
@@ -633,7 +640,12 @@
     "contact": "Kontakt",
     "copyright": "© 2026 Sharago. Wszelkie prawa zastrzeżone.",
     "cookiePolicy": "Polityka cookies",
-    "cookieSettings": "Ustawienia cookies"
+    "cookieSettings": "Ustawienia cookies",
+    "tagline": "Sharago – wirtualny garaż dla ludzi od aut.",
+    "provider": "Usługodawca: Piksel Jakub Zdybicki, NIP 715-181-28-34",
+    "findWorkshop": "Znajdź warsztat",
+    "forWorkshops": "Dla warsztatów",
+    "forDealers": "Dla dealerów"
   },
   "cookies": {
     "title": "Używamy plików cookies",
@@ -644,7 +656,8 @@
     "necessary": "Niezbędne",
     "analytics": "Analityczne",
     "marketing": "Marketingowe",
-    "save": "Zapisz wybór"
+    "save": "Zapisz wybór",
+    "alwaysOn": "zawsze włączone"
   },
   "onboarding": {
     "welcomeTitle": "Witaj w swoim wirtualnym garażu",
@@ -659,7 +672,7 @@
     "step2": {
       "title": "Dodaj zdjęcie (opcjonalne)",
       "desc": "Pokaż swoje auto. Możesz pominąć i dodać później.",
-      "uploadHint": "Kliknij, aby wybrać zdjęcie (max 5 MB)"
+      "uploadHint": "Kliknij, aby wybrać zdjęcie (maks. 15 MB)"
     },
     "step3": {
       "title": "Przebieg i data zakupu",
@@ -741,7 +754,7 @@
   "privacy": {
     "title": "Prywatność",
     "profileTitle": "Prywatność profilu publicznego",
-    "profileHint": "Te ustawienia kontrolują co widzą inni użytkownicy na Twoim publicznym profilu (/u/{slug}). Wrażliwe dane (email, telefon, VIN, koszty, P&L, historia serwisowa) są ZAWSZE ukryte.",
+    "profileHint": "Te ustawienia kontrolują, co widzą inni użytkownicy na Twoim publicznym profilu (/u/{slug}). Wrażliwe dane (email, telefon, VIN, koszty, P&L, historia serwisowa) są ZAWSZE ukryte.",
     "profileSettings": {
       "profile_public": "Pokazuj mój profil publicznie",
       "show_total_km": "Pokazuj łączny przebieg",
@@ -828,7 +841,7 @@
     }
   },
   "founding": {
-    "title": "Founding Member",
+    "title": "Członek założyciel",
     "subtitle": "Jesteś jednym z pierwszych 100 użytkowników Sharago — dziękujemy!",
     "counterLabel": "miejsc pozostało ze 100",
     "open": "Program otwarty",
@@ -1038,7 +1051,9 @@
     "processError": "Błąd przetwarzania zdjęcia",
     "remove": "Usuń zdjęcie",
     "drop": "<b>Przeciągnij zdjęcia tutaj</b> lub kliknij aby wybrać",
-    "count": "{{n}}/{{max}} zdjęć · JPG/PNG do 15 MB"
+    "count": "{{n}}/{{max}} zdjęć · JPG, PNG lub WebP do 15 MB",
+    "vehicleHint": "JPG, PNG, WebP lub HEIC, do 10 MB każde, maks. {{max}} zdjęć na auto. Zapisywane jako WebP.",
+    "vehicleHintUnlimited": "JPG, PNG, WebP lub HEIC, do 10 MB każde. Zapisywane jako WebP."
   },
   "qr": {
     "close": "Zamknij",
@@ -1059,7 +1074,7 @@
   },
   "offers": {
     "title": "Chętnie odkupię",
-    "subtitle": "Auta których właściciele są otwarci na oferty kupna — nawet gdy nie są aktywnie wystawione na sprzedaż.",
+    "subtitle": "Auta, których właściciele są otwarci na oferty kupna — nawet gdy nie są aktywnie wystawione na sprzedaż.",
     "empty": "Brak aut otwartych na oferty",
     "emptyDesc": "Jeszcze nikt nie zaznaczył swojego auta jako otwarte na oferty."
   },
@@ -1095,7 +1110,7 @@
     "ctaTitle": "Zarządzaj swoim autem w Sharago",
     "ctaBtn": "Załóż darmowe konto",
     "more": "Więcej wpisów na blogu",
-    "intro": "Artykuły dla właścicieli pojazdów — serwis, ekonomia eksploatacji, kupno i sprzedaż, projekty garażowe oraz to, co dzieje się w platformie Sharago.",
+    "intro": "Artykuły dla właścicieli aut – serwis, koszty, kupno i sprzedaż, projekty i nowości w Sharago.",
     "loadMore": "Załaduj więcej",
     "ctaDesc": "Historia serwisowa, koszty, przebieg, ogłoszenia i społeczność — wszystko w jednym miejscu. Darmowa rejestracja, bez karty.",
     "share": "Udostępnij"
@@ -1651,7 +1666,7 @@
     },
     "noPart": "Nie ma tej części? Dodaj ogłoszenie",
     "addPartListing": "Dodaj ogłoszenie części",
-    "partSearchPh": "Nazwa części lub numer OEM",
+    "partSearchPh": "Nazwa części lub nr OEM",
     "backToCatalog": "Wróć do katalogu",
     "partRequired": "Wybierz kategorię części i co najmniej jeden model, do którego pasuje",
     "listingLimit": "Osiągnięto limit aktywnych ogłoszeń ({{max}})",
@@ -1687,7 +1702,7 @@
   "bizReg": {
     "required": "Uzupełnij wymagane pola",
     "title": "Zarejestruj firmę bezpłatnie",
-    "subtitle": "Bez karty. Bez zobowiązań. Aktywacja automatyczna po pierwszym użyciu.",
+    "subtitle": "Bez karty i bez zobowiązań. Profil pojawi się na mapie po weryfikacji przez nasz zespół (zwykle do 2 dni roboczych).",
     "type": "Typ działalności",
     "name": "Nazwa firmy *",
     "website": "Strona www",
@@ -1768,7 +1783,42 @@
   },
   "landing": {
     "heroH1": "Buduj. Naprawiaj. Sprzedawaj. Historia zostaje.",
-    "heroSub": "Twój darmowy garaż online – historia serwisowa, przypomnienia o przeglądzie i OC oraz giełda dla ludzi od aut."
+    "heroSub": "Twój darmowy garaż online – historia serwisowa, przypomnienia o przeglądzie i OC oraz giełda dla ludzi od aut.",
+    "ctaRegister": "Załóż darmowy garaż",
+    "ctaDemo": "Zobacz demo",
+    "ctaNote": "Za darmo w fazie testów. Bez karty.",
+    "heroJoin": "Dołącz do pierwszych 100 kierowców, którzy budują Sharago razem z nami.",
+    "featuresTitle": "Co dostajesz",
+    "features": {
+      "service": {
+        "title": "Historia serwisowa",
+        "desc": "Każda naprawa z datą, przebiegiem i kosztem. Przy sprzedaży pokazujesz kupującemu historię bez kosztów – link albo PDF."
+      },
+      "reminders": {
+        "title": "Przypomnienia",
+        "desc": "Jeden mail 7 dni przed końcem OC, przeglądu albo innego terminu. Bez spamu."
+      },
+      "marketplace": {
+        "title": "Giełda",
+        "desc": "Auta, części i auta na części. Wystawienie za darmo, bez prowizji, kontakt bezpośrednio ze sprzedającym."
+      },
+      "ai": {
+        "title": "AI Mechanik",
+        "desc": "Opisz objaw, a AI podpowie, co sprawdzić – na podstawie danych i historii Twojego auta. W becie 1 pytanie tygodniowo."
+      }
+    },
+    "foundingTitle": "Pierwsi. Zawsze.",
+    "foundingText": "Sharago jest budowane przez kierowców dla kierowców. Szukamy pierwszych 100 osób, które chcą nie tylko korzystać z platformy — ale ją współtworzyć.",
+    "foundingCta": "Chcę być jednym z pierwszych →",
+    "demoTitle": "Sprawdź bez rejestracji",
+    "demoText": "Demo z przykładowym autem i historią. Dane demo są usuwane po {{period}}. Nic nie zapisujesz na stałe.",
+    "demoPeriod_one": "{{count}} dniu",
+    "demoPeriod_few": "{{count}} dniach",
+    "demoPeriod_many": "{{count}} dniach",
+    "demoPeriod_other": "{{count}} dniach",
+    "demoBtn": "Wypróbuj demo teraz",
+    "appShotAlt": "Zrzut ekranu aplikacji Sharago – historia serwisowa auta demo",
+    "appShotTermsAlt": "Zrzut ekranu aplikacji Sharago – terminy OC i przeglądu auta demo"
   },
   "pubnav": {
     "marketplace": "Giełda",
@@ -1800,5 +1850,10 @@
     "code": "Kod generacji",
     "add": "Dodaj generację",
     "hide": "Ukryj"
+  },
+  "overline": {
+    "community": "Społeczność Sharago",
+    "marketplace": "Giełda Sharago",
+    "network": "Sieć Sharago"
   }
 }

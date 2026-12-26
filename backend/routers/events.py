@@ -13,7 +13,9 @@ from auth_utils import get_current_user, get_optional_user
 from routers.services import haversine, _slug, _unique_slug
 import storage as r2_storage
 
-router = APIRouter(prefix="/events", tags=["events"])
+from sections import section_on
+
+router = APIRouter(prefix="/events", tags=["events"], dependencies=[Depends(section_on("events"))])  # Paczka 21 A4
 
 EVENT_TYPES = ["meet", "track", "show", "rally", "other"]
 

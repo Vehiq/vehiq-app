@@ -1,3 +1,4 @@
+import { useSiteSettings } from "@/lib/siteSettings";
 import i18n from "@/i18n";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -43,6 +44,7 @@ function readingTime(text) {
 }
 
 export default function BlogPost() {
+  const showDates = useSiteSettings().on("blog_dates_visible"); // Paczka 21 B9
   const { slug } = useParams();
   const navigate = useNavigate();
   const [post, setPost] = useState(null);
@@ -142,7 +144,7 @@ export default function BlogPost() {
             <p className="text-lg text-vehiq-muted leading-relaxed">{post.excerpt}</p>
           )}
           <div className="flex flex-wrap items-center gap-4 text-xs text-vehiq-muted uppercase tracking-widest pt-2">
-            <span className="inline-flex items-center gap-1.5"><Calendar size={11}/> {fmtDate(post.published_at)}</span>
+            {showDates && <span className="inline-flex items-center gap-1.5" data-testid="blog-post-date"><Calendar size={11}/> {fmtDate(post.published_at)}</span>}
             <span className="inline-flex items-center gap-1.5"><Clock size={11}/> {minutes} min czytania</span>
             <span>{post.author}</span>
           </div>

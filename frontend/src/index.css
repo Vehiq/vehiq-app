@@ -57,6 +57,7 @@
     background: #0D1626;
     color: #FFFFFF;
     font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-variant-numeric: lining-nums tabular-nums; /* Paczka 21 B1: lining/tabular digits */
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -108,7 +109,7 @@
     letter-spacing: 0.2em;
     color: #2B7FE8;
   }
-  .vehiq-display { font-family: "Cormorant Garamond", serif; }
+  .vehiq-display { font-family: "DM Sans", sans-serif; font-weight: 600; letter-spacing: -0.02em; } /* Paczka 21 B1: one typeface */
 }
 
 /* hide default browser scrollbar look on dark theme */
@@ -124,7 +125,8 @@
   font-size: 1rem;
 }
 .blog-markdown h1, .blog-markdown h2, .blog-markdown h3, .blog-markdown h4 {
-  font-family: "Cormorant Garamond", serif;
+  font-family: "DM Sans", sans-serif;
+  font-weight: 600;
   color: #FFFFFF;
   margin-top: 2rem;
   margin-bottom: 0.75rem;

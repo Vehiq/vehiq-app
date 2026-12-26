@@ -35,7 +35,7 @@ module.exports = {
       },
       fontFamily: {
         sans: ['"DM Sans"', 'sans-serif'],
-        serif: ['"Cormorant Garamond"', 'serif'],
+        serif: ['"DM Sans"', 'sans-serif'], // Paczka 21 B1: serif removed
       },
       borderRadius: {
         lg: 'var(--radius)',

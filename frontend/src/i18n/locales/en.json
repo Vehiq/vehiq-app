@@ -127,7 +127,8 @@
       "business": "Business"
     },
     "blog": "Blog",
-    "businessDashboard": "Business dashboard"
+    "businessDashboard": "Business dashboard",
+    "noNotifications": "No notifications"
   },
   "auth": {
     "loginTitle": "Your virtual garage online",
@@ -138,7 +139,7 @@
     "password": "Password",
     "name": "Full name",
     "driverName": "Driver",
-    "driverNamePlaceholder": "Your nickname (e.g. Driver123)",
+    "driverNamePlaceholder": "e.g. GolfMk4",
     "location": "Location",
     "continueGoogle": "Continue with Google",
     "continueFacebook": "Continue with Facebook",
@@ -158,7 +159,7 @@
     "logoutSuccess": "Logged out",
     "tryDemo": "Try the demo – no sign-up",
     "demoLoading": "Creating demo…",
-    "demoHint": "Full platform access. Data is wiped after 24h.",
+    "demoHint": "Full platform access. Demo data is deleted after 7 days.",
     "demoStarted": "Demo ready! Your virtual garage awaits.",
     "demoFailed": "Couldn't create demo. Please try again.",
     "demoRateLimited": "Too many demo accounts. Try again in an hour.",
@@ -194,7 +195,11 @@
     "totalVehicles": "Vehicles",
     "totalKm": "Total distance",
     "totalSpent": "Total spent",
-    "loadMore": "Show more ({{count}})"
+    "loadMore": "Show more ({{count}})",
+    "overline": "Sharago Garage",
+    "featuredTitle": "Marketplace highlights",
+    "greetFirst": "Welcome to Sharago!",
+    "greetBack": "Hi, {{nick}}!"
   },
   "vehicle": {
     "make": "Make",
@@ -462,10 +467,11 @@
     "noVehiclesYet": "Add a vehicle to your garage first to link it.",
     "whichVehicle": "Which vehicle is this about?",
     "tags": "Tags",
-    "tagsHint": "e.g. engine, gearbox, electric — Enter to add",
+    "tagsHint": "e.g. engine, gearbox",
     "filterMake": "Make",
     "filterModel": "Model",
-    "allMakes": "All makes"
+    "allMakes": "All makes",
+    "otherOption": "Other"
   },
   "userSearch": {
     "overline": "Community",
@@ -528,7 +534,8 @@
       "events": "Events",
       "parts": "Parts",
       "workshops": "Workshops"
-    }
+    },
+    "verified": "Verified"
   },
   "services": {
     "title": "Automotive services",
@@ -632,7 +639,12 @@
     "contact": "Contact",
     "copyright": "© 2026 Sharago. All rights reserved.",
     "cookiePolicy": "Cookie Policy",
-    "cookieSettings": "Cookie settings"
+    "cookieSettings": "Cookie settings",
+    "tagline": "Sharago – the virtual garage for car people.",
+    "provider": "Service provider: Piksel Jakub Zdybicki, Tax ID (NIP) 715-181-28-34",
+    "findWorkshop": "Find a workshop",
+    "forWorkshops": "For workshops",
+    "forDealers": "For dealers"
   },
   "cookies": {
     "title": "We use cookies",
@@ -643,7 +655,8 @@
     "necessary": "Necessary",
     "analytics": "Analytics",
     "marketing": "Marketing",
-    "save": "Save choice"
+    "save": "Save choice",
+    "alwaysOn": "always on"
   },
   "onboarding": {
     "welcomeTitle": "Welcome to your virtual garage",
@@ -658,7 +671,7 @@
     "step2": {
       "title": "Add a photo (optional)",
       "desc": "Show off your ride. You can skip and add it later.",
-      "uploadHint": "Click to choose a photo (max 5 MB)"
+      "uploadHint": "Click to choose a photo (max 15 MB)"
     },
     "step3": {
       "title": "Mileage and purchase date",
@@ -1035,7 +1048,9 @@
     "processError": "Couldn't process the photo",
     "remove": "Remove photo",
     "drop": "<b>Drag photos here</b> or click to choose",
-    "count": "{{n}}/{{max}} photos · JPG/PNG up to 15 MB"
+    "count": "{{n}}/{{max}} photos · JPG, PNG or WebP up to 15 MB",
+    "vehicleHint": "JPG, PNG, WebP or HEIC, up to 10 MB each, max {{max}} photos per car. Saved as WebP.",
+    "vehicleHintUnlimited": "JPG, PNG, WebP or HEIC, up to 10 MB each. Saved as WebP."
   },
   "qr": {
     "close": "Close",
@@ -1644,7 +1659,7 @@
     },
     "noPart": "Can't find the part? Add a listing",
     "addPartListing": "Add a part listing",
-    "partSearchPh": "Part name or OEM number",
+    "partSearchPh": "Part name or OEM no.",
     "backToCatalog": "Back to the catalogue",
     "partRequired": "Choose a part category and at least one model it fits",
     "listingLimit": "Active listing limit reached ({{max}})",
@@ -1680,7 +1695,7 @@
   "bizReg": {
     "required": "Fill in the required fields",
     "title": "Register your business for free",
-    "subtitle": "No card. No commitment. Activated automatically on first use.",
+    "subtitle": "No card, no commitment. Your profile appears on the map after we verify it (usually within 2 working days).",
     "type": "Business type",
     "name": "Business name *",
     "website": "Website",
@@ -1761,7 +1776,40 @@
   },
   "landing": {
     "heroH1": "Build it. Fix it. Sell it. Keep the story.",
-    "heroSub": "Your free online garage – service history, MOT & insurance reminders and a marketplace for car people."
+    "heroSub": "Your free online garage – service history, MOT & insurance reminders and a marketplace for car people.",
+    "ctaRegister": "Create your free garage",
+    "ctaDemo": "Try the demo",
+    "ctaNote": "Free during the testing phase. No card needed.",
+    "heroJoin": "Join the first 100 drivers building Sharago together with us.",
+    "featuresTitle": "What you get",
+    "features": {
+      "service": {
+        "title": "Service history",
+        "desc": "Every repair with date, mileage and cost. When you sell, share the history without costs – as a link or PDF."
+      },
+      "reminders": {
+        "title": "Reminders",
+        "desc": "One email 7 days before your MOT, insurance or any other date is due. No spam."
+      },
+      "marketplace": {
+        "title": "Marketplace",
+        "desc": "Cars, parts and cars for parts. Free to list, no commission, you deal directly with the seller."
+      },
+      "ai": {
+        "title": "AI Mechanic",
+        "desc": "Describe a symptom and get suggestions on what to check, based on your car's details and history. 1 question per week during beta."
+      }
+    },
+    "foundingTitle": "First. Always.",
+    "foundingText": "Sharago is built by drivers, for drivers. We are looking for the first 100 people who want not just to use the platform — but to build it together with us.",
+    "foundingCta": "I want to be one of the first →",
+    "demoTitle": "Try it without signing up",
+    "demoText": "A demo with a sample car and its history. Demo data is deleted after {{period}}. Nothing is saved permanently.",
+    "demoPeriod_one": "{{count}} day",
+    "demoPeriod_other": "{{count}} days",
+    "demoBtn": "Try the demo now",
+    "appShotAlt": "Screenshot of the Sharago app – service history of the demo car",
+    "appShotTermsAlt": "Screenshot of the Sharago app – insurance and MOT due dates of the demo car"
   },
   "pubnav": {
     "marketplace": "Marketplace",
@@ -1793,5 +1841,10 @@
     "code": "Generation code",
     "add": "Add generation",
     "hide": "Hide"
+  },
+  "overline": {
+    "community": "Sharago Community",
+    "marketplace": "Sharago Marketplace",
+    "network": "Sharago Network"
   }
 }

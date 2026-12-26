@@ -12,6 +12,7 @@ from auth_utils import get_current_user, get_optional_user
 from email_service import send_email, fire_and_forget, send_notification, tpl_new_message
 from activity import log_activity
 from sanitizer import sanitize_plain
+from sections import hidden_listing_types
 from generations_service import merged, apply_to_fit, branch_codes, covering, overrides as gen_overrides
 
 router = APIRouter(prefix="/marketplace", tags=["marketplace"])
@@ -428,6 +429,9 @@ async def list_listings(
         f["is_demo"] = {"$ne": True}
     if ids:
         f["id"] = {"$in": [i for i in ids.split(",") if i][:100]}
+    hidden = await hidden_listing_types(db)  # Paczka 21 A4: listings of switched-off sections stay in the DB, not shown
+    if hidden:
+        f.setdefault("$and", []).append({"type": {"$nin": hidden}})
     if type:
         types = [t.strip() for t in type.split(",") if t.strip()]
         expanded = sorted({x for t in types for x in TYPE_ALIASES.get(t, [t])})
@@ -589,6 +593,8 @@ async def get_listing(listing_id: str, authorization: Optional[str] = Header(Non
     user = await get_optional_user(authorization)
     if (user and user["id"] == l.get("user_id")) or await viewer_is_admin(authorization, user):
         return l
+    if l.get("type") in await hidden_listing_types(db):
+        raise HTTPException(status_code=404, detail="Listing not found")
     # Paczka 18: ended / sold / deleted listings → 410 for everyone but the owner ("no longer available" page).
     if l.get("status") != "active":
         raise HTTPException(status_code=410, detail="listing_inactive")
